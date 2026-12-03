@@ -247,6 +247,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     useState<WorkspaceView>("dashboard");
   const [isLoadingAnnual, setIsLoadingAnnual] = useState(false);
   const [tab, setTab] = useState<MovementTab>("income");
+  const [showIncomeSchedules, setShowIncomeSchedules] = useState(
+    Platform.OS === "web",
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [budgetLoadFailed, setBudgetLoadFailed] = useState(false);
   const [showAccountSettings, setShowAccountSettings] = useState(false);
@@ -1273,50 +1276,62 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
       const annualExpenses: ExpenseEntry[] = [];
       const annualAdjustments: BudgetAdjustment[] = [];
       const annualIncomeCorrections: IncomeCorrection[] = [];
-      for (const period of relevantPeriods) {
-        const [
-          periodIncomes,
-          periodExpenses,
-          periodAdjustments,
-          periodIncomeCorrections,
-        ] = await Promise.all([
-          allPages((offset) =>
-            spendwiseApi.listIncomes(
-              accessToken,
-              selectedBudgetId,
-              period.id,
-              offset,
-            ),
-          ),
-          allPages((offset) =>
-            spendwiseApi.listExpenses(
-              accessToken,
-              selectedBudgetId,
-              period.id,
-              offset,
-            ),
-          ),
-          allPages((offset) =>
-            spendwiseApi.listAdjustments(
-              accessToken,
-              selectedBudgetId,
-              period.id,
-              offset,
-            ),
-          ),
-          allPages((offset) =>
-            spendwiseApi.listIncomeCorrections(
-              accessToken,
-              selectedBudgetId,
-              period.id,
-              offset,
-            ),
-          ),
-        ]);
-        annualIncomes.push(...periodIncomes);
-        annualExpenses.push(...periodExpenses);
-        annualAdjustments.push(...periodAdjustments);
-        annualIncomeCorrections.push(...periodIncomeCorrections);
+      for (let index = 0; index < relevantPeriods.length; index += 3) {
+        const periodResults = await Promise.all(
+          relevantPeriods.slice(index, index + 3).map(async (period) => {
+            const [
+              periodIncomes,
+              periodExpenses,
+              periodAdjustments,
+              periodIncomeCorrections,
+            ] = await Promise.all([
+              allPages((offset) =>
+                spendwiseApi.listIncomes(
+                  accessToken,
+                  selectedBudgetId,
+                  period.id,
+                  offset,
+                ),
+              ),
+              allPages((offset) =>
+                spendwiseApi.listExpenses(
+                  accessToken,
+                  selectedBudgetId,
+                  period.id,
+                  offset,
+                ),
+              ),
+              allPages((offset) =>
+                spendwiseApi.listAdjustments(
+                  accessToken,
+                  selectedBudgetId,
+                  period.id,
+                  offset,
+                ),
+              ),
+              allPages((offset) =>
+                spendwiseApi.listIncomeCorrections(
+                  accessToken,
+                  selectedBudgetId,
+                  period.id,
+                  offset,
+                ),
+              ),
+            ]);
+            return {
+              periodIncomes,
+              periodExpenses,
+              periodAdjustments,
+              periodIncomeCorrections,
+            };
+          }),
+        );
+        for (const result of periodResults) {
+          annualIncomes.push(...result.periodIncomes);
+          annualExpenses.push(...result.periodExpenses);
+          annualAdjustments.push(...result.periodAdjustments);
+          annualIncomeCorrections.push(...result.periodIncomeCorrections);
+        }
       }
       if (requestId !== annualRequestId.current) return;
       const nextAnnualSummary = calculateAnnualSummary(
@@ -2334,13 +2349,39 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                     {tab === "income" ? (
                       <>
                         <View style={styles.card}>
-                          <Text style={styles.sectionTitle}>
-                            {t("schedule.title")}
-                          </Text>
-                          <Text style={styles.muted}>
-                            {t("schedule.description")}
-                          </Text>
-                          {incomeSchedules.length ? (
+                          {isNative ? (
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityState={{
+                                expanded: showIncomeSchedules,
+                              }}
+                              onPress={() =>
+                                setShowIncomeSchedules((current) => !current)
+                              }
+                              style={styles.scheduleHeader}
+                            >
+                              <Text style={styles.sectionTitle}>
+                                {t("schedule.title")}
+                              </Text>
+                              <Text style={styles.link}>
+                                {t(
+                                  showIncomeSchedules
+                                    ? "schedule.collapse"
+                                    : "schedule.expand",
+                                )}
+                              </Text>
+                            </Pressable>
+                          ) : (
+                            <Text style={styles.sectionTitle}>
+                              {t("schedule.title")}
+                            </Text>
+                          )}
+                          {showIncomeSchedules ? (
+                            <>
+                              <Text style={styles.muted}>
+                                {t("schedule.description")}
+                              </Text>
+                              {incomeSchedules.length ? (
                             <View style={styles.scheduleList}>
                               {incomeSchedules.map((schedule) => {
                                 const pending =
@@ -2436,6 +2477,8 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                                 );
                               })}
                             </View>
+                              ) : null}
+                            </>
                           ) : null}
                         </View>
                       </>
@@ -4872,6 +4915,12 @@ const styles = StyleSheet.create({
   yearInput: { width: 100 },
   list: { backgroundColor: "#fff", borderRadius: 12, paddingHorizontal: 14 },
   scheduleList: { marginTop: 8, borderTopColor: "#edf1ed", borderTopWidth: 1 },
+  scheduleHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
   scheduleItem: {
     minHeight: 64,
     flexDirection: "row",

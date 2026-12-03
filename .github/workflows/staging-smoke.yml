@@ -1,6 +1,8 @@
 name: Staging smoke checks
 
 on:
+  schedule:
+    - cron: "23 8 * * *"
   workflow_dispatch:
 
 permissions:
@@ -12,6 +14,7 @@ concurrency:
 
 jobs:
   smoke:
+    if: ${{ (github.event_name == 'schedule' && vars.STAGING_SMOKE_ENABLED == 'true') || github.event_name == 'workflow_dispatch' }}
     name: Verify deployed staging endpoints
     runs-on: ubuntu-24.04
     environment: staging

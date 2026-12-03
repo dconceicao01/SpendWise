@@ -61,9 +61,13 @@ Aplicar expiração aos sete dias e verificar a remoção efetiva de objetos ant
 - Trimestralmente: executar restauro completo isolado, medir RTO, validar integridade e registar evidência sem dados pessoais.
 - Antes de aumentar o piloto ou sair do plano gratuito: rever capacidade, custos, localização, contrato, retenção e objetivos de recuperação.
 
-## Estado
+## Estado da validação
 
-O workflow e os scripts estão preparados, mas permanecem inativos até configurar o GitHub Environment, projeto Supabase, bucket EU e segredos. Não existe ainda um servidor self-hosted de recuperação nem alertas externos. Não declarar o serviço recuperável nem os objetivos RPO/RTO atingidos até executar um backup manual completo, restaurar Auth e dados num destino isolado e medir o exercício.
+O procedimento e os scripts estão versionados, mas não há evidência de uma execução de backup bem-sucedida nem de um restauro completo. A automação depende da configuração do GitHub Environment, URL de base de dados, bucket EU, ciclo de vida e chaves; o interruptor permanece desligado até essa configuração e a revisão do primeiro artefacto. Também falta provisionar um destino self-hosted isolado para a recuperação. Portanto, frescura/RPO, retenção efetiva e RTO não estão validados, e o projeto não deve ser considerado recuperável com base apenas neste runbook.
+
+O exercício real é bloqueado até existirem esses recursos e credenciais e até o runner conseguir executar o procedimento. Não usar a base ativa de staging ou produção como destino de restauro. Após provisionar o destino isolado, executar primeiro backup manual cifrado, restaurar dados e Auth, reconciliar contagens e fluxos, e guardar apenas tempos, checksums e resultados sem dados pessoais. O ambiente local deste checkout também não tem o motor Docker disponível, por isso não permite validar agora a recuperação local do Supabase.
+
+O workflow mostra falhas em GitHub Actions; não existe alerta externo configurado para falhas ou idade de backup. Configurar notificação operacional antes de depender da meta RPO de 24 horas.
 
 ## Referências do fornecedor
 

@@ -2,7 +2,7 @@
 
 O SpendWise é uma aplicação multiplataforma de orçamentos por envelopes: cada utilizador define categorias e percentagens para distribuir rendimentos registados e acompanha despesas e saldos virtuais. Orçamentos podem ser individuais ou partilhados. Num orçamento partilhado, os rendimentos de todos os membros alimentam o mesmo fundo comum e são distribuídos pelas categorias e percentagens escolhidas pelo grupo. O produto não movimenta dinheiro nem se liga a bancos: os valores servem apenas para organização e acompanhamento.
 
-> **Estado:** MVP em desenvolvimento para web, Android e iOS. Já existem fluxos de autenticação, orçamentos, alocações, movimentos, partilha e direitos de dados, com CI. O ambiente de staging é usado para testes; produção ainda não foi provisionada.
+> **Estado:** MVP em desenvolvimento para web, Android e iOS. Já existem fluxos de autenticação, orçamentos, alocações, movimentos, partilha e direitos de dados. O staging Vercel/Supabase está disponível para testes sintéticos; produção ainda não foi provisionada.
 
 **Períodos do orçamento:** ao criar um orçamento, o utilizador escolhe a data de início e a frequência (semanal, quinzenal de 14 dias, mensal, de 2 em 2, de 3 em 3 ou de 6 em 6 meses, ou anual). Os ciclos usam essa data como referência; em meses curtos, o dia é limitado ao último dia do mês. A data de fim é opcional e editável. Um job diário cria os períodos vencidos antes do job de rendimentos recorrentes. Cada período é independente: saldos positivos e negativos ficam no período onde ocorreram e não alteram o saldo inicial do seguinte. Rendimentos, despesas e ajustes ficam associados a um período. As estatísticas anuais podem agregar os movimentos pela data efetiva, mesmo quando um período atravessa dois anos; uma correção mantém a data e o período originais. Alterar a distribuição cria uma nova versão: rendimentos passados mantêm os snapshots originais. Ao renomear uma categoria com histórico, o editor cria uma categoria nova e arquiva a antiga para preservar a identificação histórica.
 
@@ -54,7 +54,7 @@ O MVP usa um monorepo com aplicações independentes por camada:
 Consultar os READMEs de `frontend/` e `backend/` para os comandos locais. O ambiente Supabase local em `Database/` usa Docker e é tratado na tarefa MVP-06.
 
 - **Local:** frontend, API e Supabase local; dados sintéticos.
-- **Staging:** projeto Supabase isolado em Paris, utilizadores de teste e dados sintéticos. Cada PR tem verificações automáticas e preview quando suportado.
+- **Staging:** projetos Vercel separados para web/API e projeto Supabase isolado em Paris, utilizadores de teste e dados sintéticos. PRs têm verificações automáticas; um smoke check periódico opcional valida os endpoints após configuração no GitHub Environment.
 - **Piloto:** projeto Supabase isolado em Paris no plano Free, apenas para afluência inicial baixa e com aceitação operacional das pausas/limites do plano; não usar como promessa de SLA.
 - **Produção:** projeto Supabase separado, segredos separados, acesso operacional restrito, backups/restauro validados e promoção aprovada; plano e fornecedores devem ser reavaliados antes de escalar.
 
@@ -80,9 +80,10 @@ Esta documentação é uma base de engenharia, não um parecer jurídico nem uma
 
 ## Próximos marcos
 
-1. Rever e integrar os PRs da fundação do MVP e concluir a cobertura E2E/acessibilidade.
-2. Clarificar e provisionar um ambiente de staging isolado com projeto Supabase próprio e dados sintéticos.
-3. Preparar promoção de artefacto validado, rollback/roll-forward, backups e recuperação antes do piloto.
+1. Concluir a revisão da experiência de dashboard e mobile e corrigir os bloqueios de CI dos PRs em aberto.
+2. Ativar e observar o smoke check diário do staging depois de validar as URLs no Environment `staging`.
+3. Configurar backup cifrado e executar um restauro completo de Auth e dados num destino isolado; RPO/RTO continuam por validar até esse exercício.
+4. Definir promoção de artefacto e rollback antes de provisionar produção.
 
 ## Equipa de trabalho
 

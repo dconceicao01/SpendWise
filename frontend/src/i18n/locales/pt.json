@@ -299,6 +299,8 @@
   "schedule": {
     "title": "Rendimentos recorrentes",
     "description": "Os rendimentos recorrentes são registos virtuais criados automaticamente. O SpendWise não movimenta dinheiro.",
+    "expand": "Mostrar",
+    "collapse": "Ocultar",
     "single": "Pontual",
     "recurring": "Recorrente",
     "recurringDescription": "O cron cria registos virtuais na frequência escolhida e associa cada um ao período correspondente; se não existir um, fica pendente.",
