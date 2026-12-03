@@ -1,27 +1,27 @@
-# Preparar e verificar staging
+# Verificar staging
 
 ## Âmbito
 
-Este runbook prepara a validação de um staging persistente, separado de produção e com dados sintéticos. O piloto pessoal aprovado na Vercel usa projetos web e API separados, com `frontend/` e `backend/` como diretórios raiz. A Vercel pode publicar ambos através da integração GitHub; este workflow não publica, não migra dados e não escreve na base de dados. Executa apenas verificações HTTP depois de o deploy estar concluído.
+O staging SpendWise está publicado para testes pessoais, separado de produção e destinado a dados sintéticos. O piloto usa projetos Vercel separados para web e API, com um projeto Supabase próprio em Paris. Este workflow não publica, não migra dados e não escreve na base de dados; executa verificações HTTP depois do deploy.
 
 O endereço canónico do web staging é `https://spendwise-web-staging.vercel.app`. Usar este domínio nos testes manuais; aliases automáticos de Preview por branch não fazem parte da allowlist CORS da API.
 
 Quando presentes na branch selecionada, usar os ficheiros `frontend/vercel.json` e `backend/vercel.json` para a configuração versionada. Nunca apontar previews, staging ou testes para o projeto Supabase de produção.
 
-## Configuração externa necessária
+## Configuração e operação
 
-1. Criar/configurar projetos Vercel separados com root directories `frontend/` e `backend/`; ligar a integração GitHub e confirmar que o deploy de `develop` terminou. O projeto web executa `pnpm build:web` e publica `dist/`; o projeto API constrói `backend/Dockerfile.vercel` como container e define `PORT=8080` em runtime.
-2. Criar um projeto Supabase de staging independente em Paris (`eu-west-3`), aplicar as migrações aprovadas e usar apenas contas/dados sintéticos.
-3. Configurar os valores de staging nos ambientes Preview dos projetos Vercel. O projeto web recebe `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e `EXPO_PUBLIC_SPENDWISE_API_URL`. O projeto API recebe `PORT=8080`, `SUPABASE_ISSUER_URI`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SPENDWISE_CORS_ALLOWED_ORIGINS` com a origem HTTPS exata do web staging e `SPENDWISE_INVITATION_BASE_URL` no domínio web.
-4. Manter `SUPABASE_SECRET_KEY` (`sb_secret_...`) apenas como variável secreta server-side do projeto API, e só se o fluxo Auth Admin de eliminação a exigir. Nunca a definir no projeto web, em variáveis `EXPO_PUBLIC_*`, ou nos previews com valores de produção. O backend envia-a apenas em `apikey`, sem `Authorization: Bearer`.
-5. Em GitHub, criar/usar o Environment `staging` e definir `STAGING_WEB_URL=https://spendwise-web-staging.vercel.app`; definir `STAGING_API_URL` com a origem HTTPS canónica da API de staging. Não incluir caminho, credenciais, query string ou fragmento.
-6. Configurar o SMTP Brevo, o remetente verificado, os callbacks e os templates no projeto Supabase de staging conforme o [runbook de email Auth](email-auth-brevo.md). Usa apenas destinatários de teste e não reutilizes a SMTP key de produção.
+1. Manter os projetos Vercel web e API ligados ao repositório, com as raízes `frontend/` e `backend/`. O web publica `dist/`; a API usa `backend/Dockerfile.vercel` e `PORT=8080`.
+2. Manter o projeto Supabase de staging independente em Paris (`eu-west-3`), com as migrações aprovadas e apenas contas/dados sintéticos.
+3. Rever as variáveis próprias de cada ambiente nos projetos Vercel. O projeto API usa `SUPABASE_ISSUER_URI`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SPENDWISE_CORS_ALLOWED_ORIGINS` com a origem HTTPS exata do web staging e `SPENDWISE_INVITATION_BASE_URL` no domínio web.
+4. Manter `SUPABASE_SECRET_KEY` (`sb_secret_...`) apenas como variável secreta server-side da API, se o fluxo Auth Admin de eliminação a exigir. Nunca a definir no projeto web, em variáveis `EXPO_PUBLIC_*` ou com valores de produção nos previews. O backend envia-a apenas em `apikey`, sem `Authorization: Bearer`.
+5. No GitHub Environment `staging`, definir `STAGING_WEB_URL=https://spendwise-web-staging.vercel.app` e `STAGING_API_URL` com a origem HTTPS canónica da API. Não incluir caminho, credenciais, query string ou fragmento. Na variável de Actions do repositório, definir `STAGING_SMOKE_ENABLED=true` para ativar a verificação diária; ausente ou diferente de `true`, a agenda fica inerte. A agenda corre na branch por omissão (`main`).
+6. Manter SMTP Brevo, remetente verificado, callbacks e templates no projeto Supabase de staging conforme o [runbook de email Auth](email-auth-brevo.md). Usar apenas destinatários de teste e não reutilizar credenciais de produção.
 
-Os passos de criação de projetos, configuração da integração Vercel e introdução de variáveis são ações nos dashboards dos fornecedores; não são efetuados por este repositório. Não ativar faturação nem exceder quotas do plano gratuito aprovado.
+As variáveis e credenciais dos fornecedores são geridas nos respetivos dashboards. Não ativar faturação nem exceder quotas do plano gratuito aprovado.
 
 ## Executar o smoke check
 
-Depois de confirmar que os dois deployments de `develop` estão prontos, abrir **GitHub → Actions → Staging smoke checks → Run workflow** e escolher a branch `develop`.
+O workflow também pode ser executado manualmente em **GitHub → Actions → Staging smoke checks → Run workflow**. A verificação agendada corre diariamente quando ativada, na branch por omissão. O relatório de falha fica no GitHub Actions; não há alerta externo configurado.
 
 O job não recebe tokens de utilizador nem chaves Supabase. Verifica:
 
