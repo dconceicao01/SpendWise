@@ -220,6 +220,17 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   );
   const [annualSummaryBudgetId, setAnnualSummaryBudgetId] = useState("");
   const [annualMonths, setAnnualMonths] = useState<MonthlySummary[]>([]);
+  const [annualIncomeEntries, setAnnualIncomeEntries] = useState<IncomeEntry[]>(
+    [],
+  );
+  const [annualExpenseEntries, setAnnualExpenseEntries] = useState<
+    ExpenseEntry[]
+  >([]);
+  const [annualAdjustmentEntries, setAnnualAdjustmentEntries] = useState<
+    BudgetAdjustment[]
+  >([]);
+  const [annualIncomeCorrectionEntries, setAnnualIncomeCorrectionEntries] =
+    useState<IncomeCorrection[]>([]);
   const [dashboardMonthSummary, setDashboardMonthSummary] =
     useState<MonthlySummary | null>(null);
   const [dashboardMonthBudgetId, setDashboardMonthBudgetId] = useState("");
@@ -368,6 +379,74 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   const annualHasActivity = annualMonths.some(
     (item) => item.income !== 0 || item.expense !== 0 || item.adjustment !== 0,
   );
+  const annualCategoryStats = useMemo(() => {
+    const yearPrefix = `${annualYear}-`;
+    const incomes = annualIncomeEntries.filter((item) =>
+      item.occurred_on.startsWith(yearPrefix),
+    );
+    const expenses = annualExpenseEntries.filter((item) =>
+      item.spent_on.startsWith(yearPrefix),
+    );
+    const yearlyAdjustments = annualAdjustmentEntries.filter((item) =>
+      item.occurred_on.startsWith(yearPrefix),
+    );
+    const incomeCorrections = annualIncomeCorrectionEntries.filter((item) =>
+      item.occurred_on.startsWith(yearPrefix),
+    );
+    const balances = calculatePeriodCategoryBalances(
+      categories,
+      incomes,
+      expenses,
+      yearlyAdjustments,
+      incomeCorrections,
+    );
+    const categoryShares = calculateExpenseCategoryShares(balances);
+    const labelShares = calculateExpenseLabelShares(categories, expenses);
+    return {
+      categoryShares,
+      labelShares,
+      topCategory: categoryShares[0],
+      topExpenseLabel: labelShares.reduce<ExpenseLabelShare | null>(
+        (top, item) => (!top || item.amount > top.amount ? item : top),
+        null,
+      ),
+    };
+  }, [
+    annualYear,
+    annualIncomeEntries,
+    annualExpenseEntries,
+    annualAdjustmentEntries,
+    annualIncomeCorrectionEntries,
+    categories,
+  ]);
+  const annualTrendStats = useMemo(() => {
+    const activeMonths = annualMonths.filter(
+      (item) =>
+        item.income !== 0 || item.expense !== 0 || item.adjustment !== 0,
+    );
+    return {
+      averageExpense: activeMonths.length
+        ? activeMonths.reduce((total, item) => total + item.expense, 0) /
+          activeMonths.length
+        : 0,
+      highestExpenseMonth: annualMonths.reduce<MonthlySummary | null>(
+        (highest, item) =>
+          item.expense > 0 && (!highest || item.expense > highest.expense)
+            ? item
+            : highest,
+        null,
+      ),
+    };
+  }, [annualMonths]);
+  const annualRemaining = annualSummary
+    ? annualSummary.income - annualSummary.expense + annualSummary.adjustment
+    : 0;
+  const annualRemainingPercentage =
+    annualSummary && annualSummary.income > 0
+      ? (annualRemaining / annualSummary.income) * 100
+      : null;
+  const annualDataReady =
+    annualSummary !== null && annualSummaryBudgetId === selectedBudgetId;
   const dashboardStatsReady = dashboardMonthBudgetId === selectedBudgetId;
 
   const loadBudgets = useCallback(async () => {
@@ -1256,6 +1335,10 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
       );
       setAnnualSummary(nextAnnualSummary);
       setAnnualMonths(nextAnnualMonths);
+      setAnnualIncomeEntries(annualIncomes);
+      setAnnualExpenseEntries(annualExpenses);
+      setAnnualAdjustmentEntries(annualAdjustments);
+      setAnnualIncomeCorrectionEntries(annualIncomeCorrections);
       setAnnualSummaryBudgetId(selectedBudgetId);
       if (year === new Date().getFullYear()) {
         const currentMonth = nextAnnualMonths.find(
@@ -2236,7 +2319,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       )}
                       {isLoadingAnnual ? (
                         <Text style={styles.muted}>{t("common.loading")}</Text>
-                      ) : annualHasActivity ? (
+                      ) : annualDataReady && annualHasActivity ? (
                         <AnnualBarChart months={annualMonths} />
                       ) : (
                         <Text style={styles.muted}>
@@ -3247,7 +3330,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                             format={formatAmount}
                           />
                           <Summary
-                            label={t("dashboard.netChange")}
+                            label={t("dashboard.annualRemaining")}
                             value={
                               annualSummary.income -
                               annualSummary.expense +
@@ -3260,13 +3343,91 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       <Text style={styles.sectionTitle}>
                         {t("dashboard.annualChartTitle")}
                       </Text>
+                      {annualDataReady ? (
+                        <View style={styles.statisticsMetrics}>
+                          <StatisticsMetric
+                            label={t("dashboard.averageMonthlyExpense")}
+                            value={formatAmount.format(
+                              annualTrendStats.averageExpense,
+                            )}
+                          />
+                          <StatisticsMetric
+                            label={t("dashboard.highestExpenseMonth")}
+                            value={
+                              annualTrendStats.highestExpenseMonth
+                                ? `${new Intl.DateTimeFormat(i18n.language, { month: "short" }).format(new Date(`${annualTrendStats.highestExpenseMonth.month}-01T12:00:00`))} · ${formatAmount.format(annualTrendStats.highestExpenseMonth.expense)}`
+                                : formatAmount.format(0)
+                            }
+                          />
+                          <StatisticsMetric
+                            label={t("dashboard.remainingRate")}
+                            value={
+                              annualRemainingPercentage === null
+                                ? "—"
+                                : `${percentageFormat.format(annualRemainingPercentage)}%`
+                            }
+                          />
+                          <StatisticsMetric
+                            label={t("dashboard.topExpenseCategory")}
+                            value={
+                              annualCategoryStats.topCategory
+                                ? `${annualCategoryStats.topCategory.category.name} · ${formatAmount.format(annualCategoryStats.topCategory.amount)}`
+                                : formatAmount.format(0)
+                            }
+                          />
+                          <StatisticsMetric
+                            label={t("dashboard.topExpenseLabel")}
+                            value={
+                              annualCategoryStats.topExpenseLabel
+                                ? `${annualCategoryStats.topExpenseLabel.category.name} · ${annualCategoryStats.topExpenseLabel.label} · ${formatAmount.format(annualCategoryStats.topExpenseLabel.amount)}`
+                                : formatAmount.format(0)
+                            }
+                          />
+                        </View>
+                      ) : null}
                       {isLoadingAnnual ? (
                         <Text style={styles.muted}>{t("common.loading")}</Text>
-                      ) : annualHasActivity ? (
+                      ) : annualDataReady && annualHasActivity ? (
                         <AnnualBarChart months={annualMonths} />
                       ) : (
                         <Text style={styles.muted}>
                           {t("dashboard.noChartData")}
+                        </Text>
+                      )}
+                      <Text style={styles.sectionTitle}>
+                        {t("dashboard.annualExpenseByCategory")}
+                      </Text>
+                      {annualDataReady &&
+                      annualCategoryStats.categoryShares.length ? (
+                        <ExpenseCategoryDonut
+                          items={annualCategoryStats.categoryShares}
+                          total={annualCategoryStats.categoryShares.reduce(
+                            (total, item) => total + item.amount,
+                            0,
+                          )}
+                          format={formatAmount}
+                        />
+                      ) : (
+                        <Text style={styles.muted}>
+                          {isLoadingAnnual
+                            ? t("common.loading")
+                            : t("dashboard.noAnnualCategoryExpenses")}
+                        </Text>
+                      )}
+                      <Text style={styles.sectionTitle}>
+                        {t("dashboard.annualExpenseByLabel")}
+                      </Text>
+                      {annualDataReady &&
+                      annualCategoryStats.labelShares.length ? (
+                        <ExpenseLabelBreakdown
+                          items={annualCategoryStats.labelShares}
+                          format={formatAmount}
+                        />
+                      ) : (
+                        <Text style={styles.muted}>
+                          {isLoadingAnnual
+                            ? t("common.loading")
+                            : t("dashboard.noAnnualLabelExpenses")}
                         </Text>
                       )}
                       {annualSummary &&
@@ -4128,7 +4289,11 @@ function AnnualBarChart({ months }: { months: MonthlySummary[] }) {
   const language = i18n.language;
   const largestValue = Math.max(
     1,
-    ...months.flatMap((month) => [month.income, month.expense]),
+    ...months.flatMap((month) => [
+      month.income,
+      month.expense,
+      Math.max(0, month.remaining),
+    ]),
   );
   const numberFormat = new Intl.NumberFormat(language, {
     maximumFractionDigits: 2,
@@ -4146,24 +4311,32 @@ function AnnualBarChart({ months }: { months: MonthlySummary[] }) {
           <View style={[styles.legendSwatch, styles.expenseSwatch]} />
           <Text style={styles.muted}>{t("dashboard.expenseLegend")}</Text>
         </View>
+        <View style={styles.legendItem}>
+          <View style={[styles.legendSwatch, styles.remainingSwatch]} />
+          <Text style={styles.muted}>{t("dashboard.remainingTitle")}</Text>
+        </View>
       </View>
       <View style={styles.chart}>
         {months.map((item) => {
           const date = new Date(`${item.month}-01T12:00:00`);
           const label = monthFormat.format(date).replace(".", "");
-          const incomeHeight = Math.max(
-            2,
-            Math.round((item.income / largestValue) * 88),
-          );
-          const expenseHeight = Math.max(
-            2,
-            Math.round((item.expense / largestValue) * 88),
-          );
+          const incomeHeight =
+            item.income > 0
+              ? Math.max(2, Math.round((item.income / largestValue) * 88))
+              : 0;
+          const expenseHeight =
+            item.expense > 0
+              ? Math.max(2, Math.round((item.expense / largestValue) * 88))
+              : 0;
+          const remainingHeight =
+            item.remaining > 0
+              ? Math.max(2, Math.round((item.remaining / largestValue) * 88))
+              : 0;
           return (
             <View
               key={item.month}
               accessible
-              accessibilityLabel={`${label}: ${t("dashboard.incomeLegend")} ${numberFormat.format(item.income)}, ${t("dashboard.expenseLegend")} ${numberFormat.format(item.expense)}`}
+              accessibilityLabel={`${label}: ${t("dashboard.incomeLegend")} ${numberFormat.format(item.income)}, ${t("dashboard.expenseLegend")} ${numberFormat.format(item.expense)}, ${t("dashboard.remainingTitle")} ${numberFormat.format(item.remaining)}`}
               style={styles.chartColumn}
             >
               <View style={styles.chartBars}>
@@ -4179,6 +4352,13 @@ function AnnualBarChart({ months }: { months: MonthlySummary[] }) {
                     styles.chartBar,
                     styles.expenseBar,
                     { height: expenseHeight },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.chartBar,
+                    styles.remainingBar,
+                    { height: remainingHeight },
                   ]}
                 />
               </View>
@@ -4652,6 +4832,7 @@ const styles = StyleSheet.create({
   legendSwatch: { width: 10, height: 10, borderRadius: 3 },
   incomeSwatch: { backgroundColor: "#285c3c" },
   expenseSwatch: { backgroundColor: "#d27b4b" },
+  remainingSwatch: { backgroundColor: "#779a62" },
   chart: {
     minHeight: 128,
     flexDirection: "row",
@@ -4671,12 +4852,13 @@ const styles = StyleSheet.create({
   },
   chartBar: {
     width: 7,
-    minHeight: 2,
+    minHeight: 0,
     borderTopLeftRadius: 3,
     borderTopRightRadius: 3,
   },
   incomeBar: { backgroundColor: "#285c3c" },
   expenseBar: { backgroundColor: "#d27b4b" },
+  remainingBar: { backgroundColor: "#779a62" },
   chartMonth: { color: "#627168", fontSize: 10, textTransform: "capitalize" },
   tabs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   balanceValue: { alignItems: "flex-end", gap: 2 },
