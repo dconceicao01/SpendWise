@@ -360,7 +360,7 @@
     "categoryProgress": "Allocation and balance by category",
     "categoryShare": "{{percentage}}% of expenses",
     "categoryChartAccessible": "Expense distribution by category",
-    "annualCategoryChartAccessible": "Annual expense distribution by category",
+    "annualCategoryChartAccessible": "Annual category spending chart",
     "noCategoryExpenses": "No expenses in this period yet.",
     "categoryProgressAccessible": "{{category}}: spent {{spent}}, allocated {{allocated}}, balance {{remaining}}",
     "previewTitle": "Monthly and annual statistics",
