@@ -360,6 +360,7 @@
     "categoryProgress": "Alocação e saldo por categoria",
     "categoryShare": "{{percentage}}% das despesas",
     "categoryChartAccessible": "Distribuição das despesas por categoria",
+    "annualCategoryChartAccessible": "Distribuição anual das despesas por categoria",
     "noCategoryExpenses": "Ainda não há despesas neste período.",
     "categoryProgressAccessible": "{{category}}: gasto {{spent}}, alocado {{allocated}}, saldo {{remaining}}",
     "previewTitle": "Estatísticas do mês e do ano",

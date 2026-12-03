@@ -3294,6 +3294,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       {expenseCategoryShares.length ? (
                         <ExpenseCategoryDonut
                           items={expenseCategoryShares}
+                          accessibilityLabel={t(
+                            "dashboard.categoryChartAccessible",
+                          )}
                           total={periodExpenseTotal}
                           format={formatAmount}
                         />
@@ -3447,6 +3450,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       annualCategoryStats.categoryShares.length ? (
                         <ExpenseCategoryDonut
                           items={annualCategoryStats.categoryShares}
+                          accessibilityLabel={t(
+                            "dashboard.annualCategoryChartAccessible",
+                          )}
                           total={annualCategoryStats.categoryShares.reduce(
                             (total, item) => total + item.amount,
                             0,
@@ -4122,10 +4128,12 @@ function ExpenseCategoryDonut({
   items,
   total,
   format,
+  accessibilityLabel,
 }: {
   items: ExpenseCategoryShare[];
   total: number;
   format: Intl.NumberFormat;
+  accessibilityLabel: string;
 }) {
   const { t, i18n } = useTranslation();
   const radius = 58;
@@ -4143,7 +4151,7 @@ function ExpenseCategoryDonut({
       <View style={styles.donutGraphic}>
         <Svg
           accessible
-          accessibilityLabel={t("dashboard.categoryChartAccessible")}
+          accessibilityLabel={accessibilityLabel}
           height={168}
           viewBox="0 0 168 168"
           width={168}
