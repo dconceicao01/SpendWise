@@ -1853,11 +1853,24 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
       );
     }
     return (
-      <AccountSettings
-        accessToken={accessToken}
-        onBack={() => setShowAccountSettings(false)}
-        onSignOut={onSignOut}
-      />
+      <View style={styles.mobileWorkspaceShell}>
+        <View style={styles.page}>
+          <DesktopNavigation
+            current="profile"
+            onSelect={(destination) => {
+              if (destination === "profile") return;
+              setShowAccountSettings(false);
+              setWorkspaceView(destination);
+            }}
+            t={t}
+          />
+          <AccountSettings
+            accessToken={accessToken}
+            onBack={() => setShowAccountSettings(false)}
+            onSignOut={onSignOut}
+          />
+        </View>
+      </View>
     );
   }
 
@@ -1876,7 +1889,17 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
           <View>
             {!isNative ? <Text style={styles.eyebrow}>SPENDWISE</Text> : null}
             <Text style={[styles.brand, isCompact && styles.brandCompact]}>
-              {t("budget.title")}
+              {workspaceView === "dashboard"
+                ? t("mobileNav.home")
+                : workspaceView === "movement"
+                  ? t("mobileNav.movements")
+                  : workspaceView === "statistics"
+                    ? t("dashboard.statisticsTitle")
+                    : workspaceView === "invoices"
+                      ? t("movement.invoiceListTitle")
+                      : workspaceView === "savings"
+                        ? t("savings.title")
+                        : t("budget.title")}
             </Text>
           </View>
           <View
@@ -1898,13 +1921,6 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
             {!isNative ? (
               <>
                 <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t("account.openSettings")}
-                  onPress={() => setShowAccountSettings(true)}
-                >
-                  <Text style={styles.link}>{t("account.openSettings")}</Text>
-                </Pressable>
-                <Pressable
                   onPress={onSignOut}
                   accessibilityRole="button"
                   accessibilityLabel={t("common.signOut")}
@@ -1922,6 +1938,25 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
           <Text style={styles.disclaimerTitle}>{t("budget.virtualTitle")}</Text>
           <Text style={styles.disclaimerText}>{t("budget.virtualNotice")}</Text>
         </View>
+        {!isNative && !isCreatingBudget && !editingBudgetId ? (
+          <DesktopNavigation
+            current={
+              workspaceView === "savings"
+                ? "budgets"
+                : workspaceView === "invoices"
+                  ? "movement"
+                  : workspaceView
+            }
+            onSelect={(destination) => {
+              if (destination === "profile") {
+                setShowAccountSettings(true);
+                return;
+              }
+              setWorkspaceView(destination);
+            }}
+            t={t}
+          />
+        ) : null}
         {notice && !budgetLoadFailed ? (
           <Text
             accessibilityLiveRegion="polite"
@@ -1931,14 +1966,29 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
           </Text>
         ) : null}
 
-        {!isNative &&
-        !isCreatingBudget &&
+        {!isCreatingBudget &&
         !editingBudgetId &&
         !budgetLoadFailed &&
-        workspaceView !== "dashboard" ? (
-          <BackToDashboardButton
-            label={t("dashboard.backToDashboard")}
-            onPress={() => setWorkspaceView("dashboard")}
+        (workspaceView === "budgets" || workspaceView === "savings") ? (
+          <SectionNavigation
+            view={workspaceView}
+            selectedMovement={tab}
+            onSelect={(section) => {
+              if (section === "budgets" || section === "savings") {
+                setWorkspaceView(section);
+              } else if (section === "invoices") {
+                setInvoiceMonth("");
+                setRequestedInvoices([]);
+                setInvoiceListFailed(false);
+                setWorkspaceView("invoices");
+                void loadRequestedInvoices(invoiceYear, "");
+              } else {
+                setTab(section);
+                setFieldErrors({});
+                setWorkspaceView("movement");
+              }
+            }}
+            t={t}
           />
         ) : null}
 
@@ -2141,12 +2191,25 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                 onPress={() => setWorkspaceView("budgets")}
               />
             ) : null}
-            {isNative && workspaceView === "movement" ? (
-              <MovementTypeSelector
-                selected={tab}
-                onSelect={(item) => {
-                  setTab(item);
-                  setFieldErrors({});
+            {!isCreatingBudget &&
+            !editingBudgetId &&
+            !budgetLoadFailed &&
+            (workspaceView === "movement" || workspaceView === "invoices") ? (
+              <SectionNavigation
+                view={workspaceView}
+                selectedMovement={tab}
+                onSelect={(section) => {
+                  if (section === "invoices") {
+                    setInvoiceMonth("");
+                    setRequestedInvoices([]);
+                    setInvoiceListFailed(false);
+                    setWorkspaceView("invoices");
+                    void loadRequestedInvoices(invoiceYear, "");
+                  } else {
+                    setTab(section);
+                    setFieldErrors({});
+                    setWorkspaceView("movement");
+                  }
                 }}
                 t={t}
               />
@@ -2330,43 +2393,6 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                         </Text>
                       </Pressable>
                     </View>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t("dashboard.invoiceCardTitle")}
-                      onPress={() => {
-                        setInvoiceMonth("");
-                        setRequestedInvoices([]);
-                        setInvoiceListFailed(false);
-                        setWorkspaceView("invoices");
-                        void loadRequestedInvoices(invoiceYear, "");
-                      }}
-                      style={[styles.card, styles.invoiceDashboardCard]}
-                    >
-                      <Text style={styles.sectionTitle}>
-                        {t("dashboard.invoiceCardTitle")}
-                      </Text>
-                      <Text style={styles.muted}>
-                        {t("dashboard.invoiceCardDescription")}
-                      </Text>
-                      <Text style={styles.link}>
-                        {t("dashboard.openInvoices")}
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => setWorkspaceView("savings")}
-                      style={styles.card}
-                    >
-                      <Text style={styles.sectionTitle}>
-                        {t("savings.title")}
-                      </Text>
-                      <Text style={styles.muted}>
-                        {t("savings.dashboardDescription")}
-                      </Text>
-                      <Text style={styles.link}>
-                        {t("savings.openGoals", { count: savingsGoals.length })}
-                      </Text>
-                    </Pressable>
                     <View style={styles.card}>
                       <Text style={styles.sectionTitle}>
                         {t("dashboard.periodBalances")}
@@ -2762,23 +2788,6 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                           ) : null}
                         </View>
                       </>
-                    ) : null}
-                    {!isNative ? (
-                      <View style={styles.tabs}>
-                        {(["income", "expense", "adjustment"] as const).map(
-                          (item) => (
-                            <Choice
-                              key={item}
-                              label={t(`movement.${item}`)}
-                              selected={tab === item}
-                              onPress={() => {
-                                setTab(item);
-                                setFieldErrors({});
-                              }}
-                            />
-                          ),
-                        )}
-                      </View>
                     ) : null}
                     <View style={styles.card}>
                       <Text style={styles.sectionTitle}>
@@ -4078,7 +4087,13 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
       </ScrollView>
       {isNative && !isCreatingBudget && !editingBudgetId ? (
         <MobileNavigation
-          current={workspaceView === "invoices" ? "movement" : workspaceView}
+          current={
+            workspaceView === "invoices"
+              ? "movement"
+              : workspaceView === "savings"
+                ? "budgets"
+                : workspaceView
+          }
           onSelect={(destination) => {
             if (destination === "profile") {
               setShowAccountSettings(true);
@@ -4194,25 +4209,108 @@ function MobileNavigation({
   );
 }
 
-function MovementTypeSelector({
-  selected,
+function DesktopNavigation({
+  current,
   onSelect,
   t,
 }: {
-  selected: MovementTab;
-  onSelect: (tab: MovementTab) => void;
+  current: MobileDestination;
+  onSelect: (destination: MobileDestination) => void;
   t: TFunction;
 }) {
+  const destinations: {
+    key: MobileDestination;
+    label: string;
+  }[] = [
+    { key: "budgets", label: t("mobileNav.budgets") },
+    { key: "movement", label: t("mobileNav.movements") },
+    { key: "dashboard", label: t("mobileNav.home") },
+    { key: "statistics", label: t("mobileNav.statistics") },
+    { key: "profile", label: t("mobileNav.profile") },
+  ];
+
   return (
-    <View style={styles.tabs}>
-      {(["income", "expense", "adjustment"] as const).map((item) => (
-        <Choice
-          key={item}
-          label={t(`movement.${item}`)}
-          selected={selected === item}
-          onPress={() => onSelect(item)}
-        />
+    <View style={styles.desktopNavigation} accessibilityRole="tablist">
+      {destinations.map((destination) => (
+        <Pressable
+          key={destination.key}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: current === destination.key }}
+          onPress={() => onSelect(destination.key)}
+          style={[
+            styles.desktopNavigationItem,
+            current === destination.key && styles.desktopNavigationItemSelected,
+          ]}
+        >
+          <Text
+            style={[
+              styles.desktopNavigationText,
+              current === destination.key && styles.desktopNavigationTextSelected,
+            ]}
+          >
+            {destination.label}
+          </Text>
+        </Pressable>
       ))}
+    </View>
+  );
+}
+
+type WorkspaceSection = "budgets" | "savings" | MovementTab | "invoices";
+
+function SectionNavigation({
+  view,
+  selectedMovement,
+  onSelect,
+  t,
+}: {
+  view: WorkspaceView;
+  selectedMovement: MovementTab;
+  onSelect: (section: WorkspaceSection) => void;
+  t: TFunction;
+}) {
+  const sections: { key: WorkspaceSection; label: string }[] =
+    view === "budgets" || view === "savings"
+      ? [
+          { key: "budgets", label: t("workspaceSections.budgets") },
+          { key: "savings", label: t("workspaceSections.savings") },
+        ]
+      : view === "movement" || view === "invoices"
+        ? [
+            { key: "income", label: t("workspaceSections.income") },
+            { key: "expense", label: t("workspaceSections.expenses") },
+            { key: "adjustment", label: t("workspaceSections.adjustments") },
+            { key: "invoices", label: t("workspaceSections.invoices") },
+          ]
+        : [];
+
+  if (!sections.length) return null;
+
+  return (
+    <View style={styles.workspaceSectionNavigation}>
+      <Text style={styles.workspaceSectionLabel}>
+        {view === "budgets" || view === "savings"
+          ? t("mobileNav.budgets")
+          : t("mobileNav.movements")}
+      </Text>
+      <View style={styles.rowWrap}>
+        {sections.map((section) => (
+          <Choice
+            key={section.key}
+            label={section.label}
+            selected={
+              section.key === "budgets"
+                ? view === "budgets"
+                : section.key === "savings"
+                  ? view === "savings"
+                  : section.key === "invoices"
+                    ? view === "invoices"
+                    : view === "movement" && section.key === selectedMovement
+            }
+            onPress={() => onSelect(section.key)}
+          />
+        ))}
+      </View>
     </View>
   );
 }
@@ -4261,26 +4359,6 @@ function SecondaryActionButton({
       style={styles.secondaryAction}
     >
       <Text style={styles.secondaryActionText}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function BackToDashboardButton({
-  label,
-  onPress,
-}: {
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={styles.backToDashboardAction}
-    >
-      <Text style={styles.backToDashboardArrow}>←</Text>
-      <Text style={styles.backToDashboardText}>{label}</Text>
     </Pressable>
   );
 }
@@ -4732,6 +4810,43 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#f5f7f2",
   },
+  desktopNavigation: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    padding: 6,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#dce5dd",
+    backgroundColor: "#fff",
+  },
+  desktopNavigationItem: {
+    minHeight: 42,
+    flex: 1,
+    minWidth: 110,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    borderRadius: 10,
+  },
+  desktopNavigationItemSelected: { backgroundColor: "#e6f0e7" },
+  desktopNavigationText: {
+    color: "#627168",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  desktopNavigationTextSelected: { color: "#285c3c", fontWeight: "800" },
+  workspaceSectionNavigation: {
+    gap: 7,
+    paddingTop: 2,
+  },
+  workspaceSectionLabel: {
+    color: "#627168",
+    fontSize: 12,
+    fontWeight: "700",
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
+  },
   mobileTabBar: {
     minHeight: 64,
     flexDirection: "row",
@@ -4832,21 +4947,6 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   secondaryActionText: { color: "#285c3c", fontSize: 15, fontWeight: "700" },
-  backToDashboardAction: {
-    minHeight: 44,
-    flexDirection: "row",
-    alignSelf: "flex-start",
-    alignItems: "center",
-    gap: 8,
-    borderWidth: 1,
-    borderColor: "#9fb8a4",
-    borderRadius: 10,
-    backgroundColor: "#e6f0e7",
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-  },
-  backToDashboardArrow: { color: "#285c3c", fontSize: 19, lineHeight: 22 },
-  backToDashboardText: { color: "#285c3c", fontSize: 15, fontWeight: "700" },
   cancelAction: {
     minHeight: 42,
     alignSelf: "flex-start",
@@ -5056,7 +5156,6 @@ const styles = StyleSheet.create({
   },
   summaryItemCompact: { flexBasis: "46%", minWidth: 0, padding: 12 },
   summaryItemWideCompact: { flexBasis: "100%", minWidth: 0, padding: 14 },
-  invoiceDashboardCard: { borderLeftWidth: 4, borderLeftColor: "#43805a" },
   summaryValue: { color: "#18291f", fontSize: 18, fontWeight: "700" },
   cardHint: { color: "#627168", fontSize: 13, lineHeight: 19 },
   cardRecentList: { gap: 5, marginTop: 4 },

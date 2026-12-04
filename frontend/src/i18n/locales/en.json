@@ -18,6 +18,14 @@
     "movements": "Activity",
     "statistics": "Statistics"
   },
+  "workspaceSections": {
+    "budgets": "My budgets",
+    "savings": "Savings goals",
+    "income": "Income",
+    "expenses": "Expenses",
+    "adjustments": "Adjustments",
+    "invoices": "Invoices"
+  },
   "savings": {
     "title": "Savings goals",
     "dashboardDescription": "Set aside virtual amounts for personal or shared goals.",
