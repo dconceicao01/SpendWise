@@ -8,6 +8,8 @@ import pt.spendwise.api.budget.BudgetCategoryResponse;
 import pt.spendwise.api.budget.BudgetPeriodResponse;
 import pt.spendwise.api.budget.BudgetResponse;
 import pt.spendwise.api.budget.ExpenseLabelResponse;
+import pt.spendwise.api.budget.SavingsGoalResponse;
+import pt.spendwise.api.budget.SavingsReservationResponse;
 
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record BudgetDataExport(
@@ -20,7 +22,9 @@ public record BudgetDataExport(
         List<ExportExpense> expenses,
         List<ExportAdjustment> adjustments,
         List<ExportIncomeCorrection> incomeCorrections,
-        List<ExportIncomeSchedule> incomeSchedules) {
+        List<ExportIncomeSchedule> incomeSchedules,
+        List<SavingsGoalResponse> savingsGoals,
+        List<SavingsReservationResponse> savingsReservations) {
 
     public BudgetDataExport {
         periods = List.copyOf(periods);
@@ -32,5 +36,7 @@ public record BudgetDataExport(
         adjustments = List.copyOf(adjustments);
         incomeCorrections = List.copyOf(incomeCorrections);
         incomeSchedules = List.copyOf(incomeSchedules);
+        savingsGoals = List.copyOf(savingsGoals);
+        savingsReservations = List.copyOf(savingsReservations);
     }
 }

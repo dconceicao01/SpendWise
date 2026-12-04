@@ -6,6 +6,8 @@ O SpendWise trata dados de conta e informação sobre hábitos de orçamento e v
 
 Esta página traduz requisitos em controlos de produto e engenharia; não certifica conformidade. A entidade que operar o serviço tem de identificar o responsável pelo tratamento, finalidades e bases legais, informar as pessoas, estabelecer contratos, atender direitos e avaliar riscos reais. Obter revisão jurídica/DPO antes de produção.
 
+Metas e reservas de poupança são dados pessoais sobre hábitos de orçamento, mesmo sendo valores virtuais. São visíveis apenas aos membros ativos do orçamento, incluídas na exportação de dados e preservadas com o histórico partilhado enquanto o orçamento existir; não devem ser incluídas em analytics, notificações ou logs operacionais.
+
 ## Matriz de controlo
 
 | Área | Requisito de produto/engenharia | Evidência antes de produção |

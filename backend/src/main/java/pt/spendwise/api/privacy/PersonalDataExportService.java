@@ -15,6 +15,7 @@ import pt.spendwise.api.budget.BudgetService;
 import pt.spendwise.api.budget.IncomeScheduleResponse;
 import pt.spendwise.api.budget.IncomeScheduleService;
 import pt.spendwise.api.budget.ExpenseLabelService;
+import pt.spendwise.api.budget.SavingsGoalService;
 
 @Service
 public class PersonalDataExportService {
@@ -29,6 +30,7 @@ public class PersonalDataExportService {
     private final BudgetMovementService movementService;
     private final IncomeScheduleService scheduleService;
     private final ExpenseLabelService expenseLabelService;
+    private final SavingsGoalService savingsGoalService;
 
     public PersonalDataExportService(
             PrivacyExportRepository exportRepository,
@@ -38,7 +40,8 @@ public class PersonalDataExportService {
             AllocationSetService allocationService,
             BudgetMovementService movementService,
             IncomeScheduleService scheduleService,
-            ExpenseLabelService expenseLabelService) {
+            ExpenseLabelService expenseLabelService,
+            SavingsGoalService savingsGoalService) {
         this.exportRepository = exportRepository;
         this.budgetService = budgetService;
         this.periodService = periodService;
@@ -47,6 +50,7 @@ public class PersonalDataExportService {
         this.movementService = movementService;
         this.scheduleService = scheduleService;
         this.expenseLabelService = expenseLabelService;
+        this.savingsGoalService = savingsGoalService;
     }
 
     public PersonalDataExport exportForCurrentUser() {
@@ -89,7 +93,9 @@ public class PersonalDataExportService {
                         .toList(),
                 allPages(offset -> scheduleService.list(budgetId, PAGE_SIZE, offset)).stream()
                         .map(this::exportSchedule)
-                        .toList());
+                        .toList(),
+                savingsGoalService.listGoals(budgetId),
+                savingsGoalService.listReservations(budgetId));
     }
 
     private ExportIncomeSchedule exportSchedule(IncomeScheduleResponse row) {

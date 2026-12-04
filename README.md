@@ -15,8 +15,9 @@ O SpendWise é uma aplicação multiplataforma de orçamentos por envelopes: cad
 3. **Categorias e alocações** — categorias criadas pelo utilizador e percentagens configuráveis que totalizam 100%; cada rendimento regista um snapshot da distribuição aplicada.
 4. **Rendimentos** — registo manual e agendamentos configuráveis pelo utilizador; cada entrada associa-se a um período e, em orçamentos partilhados, integra o fundo comum.
 5. **Despesas e ajustes** — movimentos associados ao período e à categoria; ajustes auditáveis preservam o histórico original.
-6. **Dashboard e estatísticas** — rendimentos, despesas e valor virtual não gasto do mês; saldo de cada categoria no período; estatísticas de despesas por categoria e tipo; gráfico anual de rendimentos, despesas e saldo não gasto; média mensal de despesas, mês com maior despesa, categoria/tipo com mais gastos e distribuição anual por categoria/tipo. O valor não gasto é a soma virtual dos saldos e não transita para o período seguinte. “Poupanças” pode ser apenas uma categoria definida pelo utilizador.
-7. **Privacidade e suporte** — exportação, correção e pedidos de apagamento de dados, gestão de consentimentos quando aplicável e canal de contacto.
+6. **Dashboard e estatísticas** — rendimentos, despesas e valor virtual não gasto do mês; saldo de cada categoria no período; estatísticas de despesas por categoria e tipo; gráfico anual de rendimentos, despesas e saldo não gasto; média mensal de despesas, mês com maior despesa, categoria/tipo com mais gastos e distribuição anual por categoria/tipo. O valor não gasto é a soma virtual dos saldos e não transita para o período seguinte.
+7. **Objetivos de poupança** — objetivos pessoais ou partilhados com reservas pontuais e percentagens automáticas aplicadas ao montante positivo não gasto no fecho do período. As reservas ficam ligadas ao período, acumulam progresso no objetivo e não são despesas nem movimentos de dinheiro real.
+8. **Privacidade e suporte** — exportação, correção e pedidos de apagamento de dados, gestão de consentimentos quando aplicável e canal de contacto.
 
 ### Fora do MVP
 

@@ -1,0 +1,13 @@
+package pt.spendwise.api.budget;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotNull;
+import java.math.BigDecimal;
+import java.util.UUID;
+
+public record CreateSavingsReservationRequest(
+        @NotNull @JsonProperty("goal_id") UUID goalId,
+        @NotNull @JsonProperty("period_id") UUID periodId,
+        @NotNull @DecimalMin(value = "0.0001") @Digits(integer = 15, fraction = 4) BigDecimal amount) {}
