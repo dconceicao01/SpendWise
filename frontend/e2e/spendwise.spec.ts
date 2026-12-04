@@ -340,10 +340,12 @@ async function mockBudgetApi(page: Page) {
     }
 
     const resource = path.match(
-      /^\/budgets\/[^/]+\/(periods|categories|allocation-sets|income-schedules|incomes|income-corrections|expenses|adjustments|invitations)(?:\/(.*))?$/,
+      /^\/budgets\/[^/]+\/(periods|categories|allocation-sets|income-schedules|incomes|income-corrections|expenses|adjustments|invitations|savings-goals)(?:\/(.*))?$/,
     );
     if (!resource) return respond({ error: "Unexpected test request" }, 404);
     const [, name, resourceId] = resource;
+
+    if (name === "savings-goals" && method === "GET") return respond([]);
 
     if (name === "invitations" && method === "GET") {
       return respond(
