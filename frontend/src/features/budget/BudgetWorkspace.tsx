@@ -4245,7 +4245,8 @@ function DesktopNavigation({
           <Text
             style={[
               styles.desktopNavigationText,
-              current === destination.key && styles.desktopNavigationTextSelected,
+              current === destination.key &&
+                styles.desktopNavigationTextSelected,
             ]}
           >
             {destination.label}
