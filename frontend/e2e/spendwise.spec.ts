@@ -741,10 +741,9 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await expect(
     page.getByText(/Invoice requested · Issuing company NIPC: 509123456/),
   ).toBeVisible();
-  await page.getByLabel("Back to dashboard").click();
-  await page.getByRole("button", { name: "Requested invoices" }).click();
+  await page.getByRole("button", { name: "Invoices", exact: true }).click();
   await expect(
-    page.getByText("Requested invoices", { exact: true }),
+    page.getByText("Requested invoices", { exact: true }).first(),
   ).toBeVisible();
   await page.getByLabel("Year").fill(String(year));
   await page.getByRole("button", { name: "View invoices" }).click();
@@ -752,9 +751,9 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await page.getByLabel("Month").fill("6");
   await page.getByRole("button", { name: "View invoices" }).click();
   await expect(page.getByText("509123456")).toBeVisible();
-  await page.getByLabel("Back to dashboard").click();
+  await page.getByRole("tab", { name: "Home" }).click();
   await page.getByRole("button", { name: "View all statistics" }).click();
-  await expect(page.getByText("Statistics")).toBeVisible();
+  await expect(page.getByText("Statistics").first()).toBeVisible();
   await page.getByRole("button", { name: "View summary" }).click();
   await expect(page.getByText(/1,000\.00/).last()).toBeVisible();
   await expect(page.getByText(/200\.00/).last()).toBeVisible();
@@ -779,7 +778,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   expect(state.movements.expenses[0]?.invoice_status).toBe("REQUESTED");
   expect(state.movements.expenses[0]?.supplier_nipc).toBe("509123456");
 
-  await page.getByRole("button", { name: "Profile and privacy" }).click();
+  await page.getByRole("tab", { name: "Profile" }).click();
   await expect(page.getByText("My profile")).toBeVisible();
   await page.getByLabel("Name").fill("Updated Pilot");
   await page.getByRole("button", { name: "Save" }).click();

@@ -18,6 +18,14 @@
     "movements": "Movimentos",
     "statistics": "Estatísticas"
   },
+  "workspaceSections": {
+    "budgets": "Os meus orçamentos",
+    "savings": "Objetivos de poupança",
+    "income": "Rendimentos",
+    "expenses": "Despesas",
+    "adjustments": "Ajustes",
+    "invoices": "Faturas"
+  },
   "savings": {
     "title": "Objetivos de poupança",
     "dashboardDescription": "Reserva valores virtuais para objetivos pessoais ou partilhados.",
