@@ -151,6 +151,29 @@ export type IncomeSchedule = {
   status: IncomeScheduleStatus;
 };
 
+export type SavingsGoal = {
+  id: string;
+  budget_id: string;
+  name: string;
+  target_amount: number;
+  target_date: string | null;
+  automatic_percentage: number | null;
+  archived_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type SavingsReservation = {
+  id: string;
+  budget_id: string;
+  goal_id: string;
+  period_id: string;
+  reservation_type: "MANUAL" | "AUTOMATIC";
+  amount: number;
+  percentage_snapshot: number | null;
+  created_at: string;
+};
+
 export class SpendWiseApiError extends Error {
   constructor(readonly status: number) {
     super("SpendWise API request failed");
@@ -249,6 +272,38 @@ export const spendwiseApi = {
       { method: "POST" },
     ),
   listBudgets: (token: string) => request<Budget[]>(token, "/budgets"),
+  listSavingsGoals: (token: string, budgetId: string) =>
+    request<SavingsGoal[]>(token, `/budgets/${budgetId}/savings-goals`),
+  listSavingsReservations: (token: string, budgetId: string) =>
+    request<SavingsReservation[]>(
+      token,
+      `/budgets/${budgetId}/savings-goals/reservations`,
+    ),
+  createSavingsGoal: (
+    token: string,
+    budgetId: string,
+    input: {
+      name: string;
+      target_amount: number;
+      target_date: string | null;
+      automatic_percentage: number | null;
+    },
+  ) =>
+    request<SavingsGoal>(
+      token,
+      `/budgets/${budgetId}/savings-goals`,
+      jsonBody(input),
+    ),
+  reserveForSavingsGoal: (
+    token: string,
+    budgetId: string,
+    input: { goal_id: string; period_id: string; amount: number },
+  ) =>
+    request<SavingsReservation>(
+      token,
+      `/budgets/${budgetId}/savings-goals/reservations`,
+      jsonBody(input),
+    ),
   renameBudget: (token: string, budgetId: string, name: string) =>
     request<Budget>(token, `/budgets/${budgetId}`, {
       method: "PATCH",

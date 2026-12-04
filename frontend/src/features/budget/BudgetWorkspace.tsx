@@ -46,6 +46,8 @@ import {
   type IncomeSchedule,
   type IncomeScheduleFrequency,
   type MonthlyShortMonthBehavior,
+  type SavingsGoal,
+  type SavingsReservation,
 } from "@/lib/spendwise-api";
 
 type Props = { accessToken: string; onSignOut: () => void; userEmail?: string };
@@ -56,7 +58,7 @@ type DraftCategory = {
 };
 type MovementTab = "income" | "expense" | "adjustment";
 type WorkspaceView =
-  "budgets" | "dashboard" | "movement" | "statistics" | "invoices";
+  "budgets" | "dashboard" | "movement" | "statistics" | "invoices" | "savings";
 type MobileDestination = WorkspaceView | "profile";
 type BudgetAllocationSummary = {
   items: { categoryId: string; name: string; percentage: number }[];
@@ -212,6 +214,16 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   const [isLoadingInvoices, setIsLoadingInvoices] = useState(false);
   const [invoiceListFailed, setInvoiceListFailed] = useState(false);
   const [adjustments, setAdjustments] = useState<BudgetAdjustment[]>([]);
+  const [savingsGoals, setSavingsGoals] = useState<SavingsGoal[]>([]);
+  const [savingsReservations, setSavingsReservations] = useState<
+    SavingsReservation[]
+  >([]);
+  const [savingsGoalName, setSavingsGoalName] = useState("");
+  const [savingsGoalTarget, setSavingsGoalTarget] = useState("");
+  const [savingsGoalAutoPercent, setSavingsGoalAutoPercent] = useState("");
+  const [savingsGoalTargetDate, setSavingsGoalTargetDate] = useState("");
+  const [savingsReservationGoalId, setSavingsReservationGoalId] = useState("");
+  const [savingsReservationAmount, setSavingsReservationAmount] = useState("");
   const [annualYear, setAnnualYear] = useState(
     String(new Date().getFullYear()),
   );
@@ -367,6 +379,23 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   );
   const periodRemaining =
     periodIncomeTotal - periodExpenseTotal + periodAdjustmentTotal;
+  const selectedPeriodReservations = savingsReservations.filter(
+    (item) => item.period_id === selectedPeriodId,
+  );
+  const availableToReserve = Math.max(
+    periodRemaining -
+      selectedPeriodReservations.reduce((sum, item) => sum + item.amount, 0),
+    0,
+  );
+  const savingsProgressByGoal = savingsReservations.reduce<
+    Record<string, number>
+  >(
+    (totals, item) => ({
+      ...totals,
+      [item.goal_id]: (totals[item.goal_id] ?? 0) + item.amount,
+    }),
+    {},
+  );
   const currentMonthKey = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
   const currentMonthIncomes = dashboardMonthIncomes
     .filter((item) => item.occurred_on.startsWith(currentMonthKey))
@@ -471,15 +500,23 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
       setIsLoadingWorkspace(true);
       setWorkspaceLoadFailed(false);
       try {
-        const [nextPeriods, nextCategories, nextSchedules, nextAllocationSets] =
-          await Promise.all([
-            spendwiseApi.listPeriods(accessToken, budgetId),
-            spendwiseApi.listCategories(accessToken, budgetId),
-            allPages((offset) =>
-              spendwiseApi.listIncomeSchedules(accessToken, budgetId, offset),
-            ),
-            spendwiseApi.listAllocationSets(accessToken, budgetId),
-          ]);
+        const [
+          nextPeriods,
+          nextCategories,
+          nextSchedules,
+          nextAllocationSets,
+          nextSavingsGoals,
+          nextSavingsReservations,
+        ] = await Promise.all([
+          spendwiseApi.listPeriods(accessToken, budgetId),
+          spendwiseApi.listCategories(accessToken, budgetId),
+          allPages((offset) =>
+            spendwiseApi.listIncomeSchedules(accessToken, budgetId, offset),
+          ),
+          spendwiseApi.listAllocationSets(accessToken, budgetId),
+          spendwiseApi.listSavingsGoals(accessToken, budgetId),
+          spendwiseApi.listSavingsReservations(accessToken, budgetId),
+        ]);
         const labelGroups = await Promise.all(
           nextCategories.map(
             async (category) =>
@@ -499,6 +536,8 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
         setExpenseLabelsByCategory(Object.fromEntries(labelGroups));
         setIncomeSchedules(nextSchedules);
         setAllocationSets(nextAllocationSets);
+        setSavingsGoals(nextSavingsGoals);
+        setSavingsReservations(nextSavingsReservations);
         setBudgetAllocationSummaries((current) => ({
           ...current,
           [budgetId]: {
@@ -943,6 +982,82 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
           ? t("budget.sessionError")
           : t("budget.setupError"),
       );
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function submitSavingsGoal() {
+    if (!selectedBudgetId) return;
+    const parsedTarget = numberValue(savingsGoalTarget);
+    const parsedPercent = savingsGoalAutoPercent.trim()
+      ? Number(savingsGoalAutoPercent.replace(",", "."))
+      : null;
+    if (
+      !savingsGoalName.trim() ||
+      !parsedTarget ||
+      (parsedPercent !== null &&
+        (!Number.isFinite(parsedPercent) ||
+          parsedPercent <= 0 ||
+          parsedPercent > 100)) ||
+      (savingsGoalTargetDate && !isValidDate(savingsGoalTargetDate))
+    ) {
+      setIsError(true);
+      setNotice(t("savings.invalidGoal"));
+      return;
+    }
+    setIsSaving(true);
+    setIsError(false);
+    setNotice("");
+    try {
+      await spendwiseApi.createSavingsGoal(accessToken, selectedBudgetId, {
+        name: savingsGoalName.trim(),
+        target_amount: parsedTarget,
+        target_date: savingsGoalTargetDate || null,
+        automatic_percentage: parsedPercent,
+      });
+      setSavingsGoalName("");
+      setSavingsGoalTarget("");
+      setSavingsGoalAutoPercent("");
+      setSavingsGoalTargetDate("");
+      await loadWorkspace(selectedBudgetId);
+      setNotice(t("savings.goalCreated"));
+    } catch {
+      setIsError(true);
+      setNotice(t("savings.goalCreateError"));
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function submitSavingsReservation() {
+    if (!selectedBudgetId || !selectedPeriodId || !savingsReservationGoalId)
+      return;
+    const parsedAmount = numberValue(savingsReservationAmount);
+    if (!parsedAmount || parsedAmount > availableToReserve) {
+      setIsError(true);
+      setNotice(t("savings.amountExceedsAvailable"));
+      return;
+    }
+    setIsSaving(true);
+    setIsError(false);
+    setNotice("");
+    try {
+      await spendwiseApi.reserveForSavingsGoal(accessToken, selectedBudgetId, {
+        goal_id: savingsReservationGoalId,
+        period_id: selectedPeriodId,
+        amount: parsedAmount,
+      });
+      setSavingsReservationAmount("");
+      const reservations = await spendwiseApi.listSavingsReservations(
+        accessToken,
+        selectedBudgetId,
+      );
+      setSavingsReservations(reservations);
+      setNotice(t("savings.reservationCreated"));
+    } catch {
+      setIsError(true);
+      setNotice(t("savings.reservationError"));
     } finally {
       setIsSaving(false);
     }
@@ -2043,12 +2158,16 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                     ? t("dashboard.statisticsTitle")
                     : workspaceView === "invoices"
                       ? t("movement.invoiceListTitle")
-                      : t(`movement.${tab}`)}
+                      : workspaceView === "savings"
+                        ? t("savings.title")
+                        : t(`movement.${tab}`)}
                 </Text>
                 <Text style={styles.muted}>
                   {workspaceView === "invoices"
                     ? t("movement.invoiceListDescription")
-                    : t("dashboard.detailDescription")}
+                    : workspaceView === "savings"
+                      ? t("savings.description")
+                      : t("dashboard.detailDescription")}
                 </Text>
               </View>
             ) : null}
@@ -2122,10 +2241,14 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                 />
               </View>
             )}
-            {!activeCategories.length && workspaceView !== "invoices" ? (
+            {!activeCategories.length &&
+            workspaceView !== "invoices" &&
+            workspaceView !== "savings" ? (
               <Text style={styles.muted}>{t("budget.noAllocation")}</Text>
             ) : null}
-            {canRecordMovements || workspaceView === "invoices" ? (
+            {canRecordMovements ||
+            workspaceView === "invoices" ||
+            workspaceView === "savings" ? (
               <>
                 {workspaceView === "dashboard" ? (
                   <>
@@ -2227,6 +2350,21 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       </Text>
                       <Text style={styles.link}>
                         {t("dashboard.openInvoices")}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setWorkspaceView("savings")}
+                      style={styles.card}
+                    >
+                      <Text style={styles.sectionTitle}>
+                        {t("savings.title")}
+                      </Text>
+                      <Text style={styles.muted}>
+                        {t("savings.dashboardDescription")}
+                      </Text>
+                      <Text style={styles.link}>
+                        {t("savings.openGoals", { count: savingsGoals.length })}
                       </Text>
                     </Pressable>
                     <View style={styles.card}>
@@ -2343,6 +2481,145 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       )}
                     </Pressable>
                   </>
+                ) : null}
+                {workspaceView === "savings" ? (
+                  <View style={styles.card}>
+                    <Text style={styles.muted}>{t("savings.description")}</Text>
+                    <Text style={styles.sectionTitle}>
+                      {t("savings.createGoal")}
+                    </Text>
+                    <Text style={styles.label}>{t("savings.goalName")}</Text>
+                    <TextInput
+                      value={savingsGoalName}
+                      onChangeText={setSavingsGoalName}
+                      maxLength={120}
+                      style={styles.input}
+                    />
+                    <Text style={styles.label}>
+                      {t("savings.targetAmount")}
+                    </Text>
+                    <TextInput
+                      value={savingsGoalTarget}
+                      onChangeText={setSavingsGoalTarget}
+                      keyboardType="decimal-pad"
+                      style={styles.input}
+                    />
+                    <Text style={styles.label}>
+                      {t("savings.targetDateOptional")}
+                    </Text>
+                    <DateInput
+                      value={savingsGoalTargetDate}
+                      onChangeText={setSavingsGoalTargetDate}
+                      style={styles.input}
+                    />
+                    <Text style={styles.label}>
+                      {t("savings.automaticPercentageOptional")}
+                    </Text>
+                    <TextInput
+                      value={savingsGoalAutoPercent}
+                      onChangeText={setSavingsGoalAutoPercent}
+                      keyboardType="decimal-pad"
+                      style={styles.input}
+                    />
+                    <Text style={styles.muted}>
+                      {t("savings.automaticHelp")}
+                    </Text>
+                    <ActionButton
+                      disabled={isSaving}
+                      label={
+                        isSaving ? t("common.saving") : t("savings.createGoal")
+                      }
+                      onPress={() => void submitSavingsGoal()}
+                    />
+                    {notice ? (
+                      <Text style={isError ? styles.error : styles.muted}>
+                        {notice}
+                      </Text>
+                    ) : null}
+                    <Text style={styles.sectionTitle}>
+                      {t("savings.reserveTitle")}
+                    </Text>
+                    <Text style={styles.muted}>
+                      {t("savings.availableToReserve", {
+                        amount: formatAmount.format(availableToReserve),
+                      })}
+                    </Text>
+                    {savingsGoals.map((goal) => {
+                      const saved = savingsProgressByGoal[goal.id] ?? 0;
+                      return (
+                        <View key={goal.id} style={styles.entry}>
+                          <View style={styles.entryText}>
+                            <Text style={styles.entryTitle}>{goal.name}</Text>
+                            <Text style={styles.muted}>
+                              {t("savings.goalProgress", {
+                                saved: formatAmount.format(saved),
+                                target: formatAmount.format(goal.target_amount),
+                              })}
+                            </Text>
+                            {goal.automatic_percentage !== null ? (
+                              <Text style={styles.muted}>
+                                {t("savings.automaticPercentage", {
+                                  percent: percentageFormat.format(
+                                    goal.automatic_percentage,
+                                  ),
+                                })}
+                              </Text>
+                            ) : null}
+                            <TextInput
+                              accessibilityLabel={t(
+                                "savings.reservationAmount",
+                              )}
+                              value={
+                                savingsReservationGoalId === goal.id
+                                  ? savingsReservationAmount
+                                  : ""
+                              }
+                              onFocus={() =>
+                                setSavingsReservationGoalId(goal.id)
+                              }
+                              onChangeText={(value) => {
+                                setSavingsReservationGoalId(goal.id);
+                                setSavingsReservationAmount(value);
+                              }}
+                              keyboardType="decimal-pad"
+                              placeholder={t("savings.reservationAmount")}
+                              style={styles.input}
+                            />
+                            <ActionButton
+                              disabled={
+                                isSaving || savingsReservationGoalId !== goal.id
+                              }
+                              label={t("savings.reserveAction")}
+                              onPress={() => void submitSavingsReservation()}
+                            />
+                          </View>
+                        </View>
+                      );
+                    })}
+                    {!savingsGoals.length ? (
+                      <Text style={styles.muted}>{t("savings.noGoals")}</Text>
+                    ) : null}
+                    <Text style={styles.sectionTitle}>
+                      {t("savings.reservationsTitle")}
+                    </Text>
+                    {selectedPeriodReservations.map((reservation) => (
+                      <View key={reservation.id} style={styles.entry}>
+                        <Text style={styles.entryTitle}>
+                          {savingsGoals.find(
+                            (goal) => goal.id === reservation.goal_id,
+                          )?.name ?? t("savings.title")}
+                        </Text>
+                        <Text style={styles.entryAmount}>
+                          {formatAmount.format(reservation.amount)}
+                        </Text>
+                        <Text style={styles.muted}>
+                          {reservation.reservation_type === "AUTOMATIC"
+                            ? t("savings.automaticReservation")
+                            : t("savings.manualReservation")}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
                 ) : null}
                 {workspaceView === "movement" ? (
                   <>

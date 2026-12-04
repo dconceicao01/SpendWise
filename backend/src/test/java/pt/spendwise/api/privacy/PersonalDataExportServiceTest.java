@@ -19,6 +19,7 @@ import pt.spendwise.api.budget.IncomeScheduleService;
 import pt.spendwise.api.budget.IncomeCorrectionAllocationResponse;
 import pt.spendwise.api.budget.IncomeCorrectionResponse;
 import pt.spendwise.api.budget.ExpenseLabelService;
+import pt.spendwise.api.budget.SavingsGoalService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -37,6 +38,7 @@ class PersonalDataExportServiceTest {
     private BudgetMovementService movementService;
     private IncomeScheduleService scheduleService;
     private ExpenseLabelService expenseLabelService;
+    private SavingsGoalService savingsGoalService;
     private PersonalDataExportService service;
 
     @BeforeEach
@@ -49,8 +51,9 @@ class PersonalDataExportServiceTest {
         movementService = mock(BudgetMovementService.class);
         scheduleService = mock(IncomeScheduleService.class);
         expenseLabelService = mock(ExpenseLabelService.class);
+        savingsGoalService = mock(SavingsGoalService.class);
         service = new PersonalDataExportService(exportRepository, budgetService, periodService, categoryService,
-                allocationService, movementService, scheduleService, expenseLabelService);
+                allocationService, movementService, scheduleService, expenseLabelService, savingsGoalService);
     }
 
     @Test
