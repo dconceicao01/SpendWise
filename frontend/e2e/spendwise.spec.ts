@@ -778,7 +778,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   expect(state.movements.expenses[0]?.invoice_status).toBe("REQUESTED");
   expect(state.movements.expenses[0]?.supplier_nipc).toBe("509123456");
 
-  await page.getByRole("button", { name: "Profile and privacy" }).click();
+  await page.getByRole("tab", { name: "Profile" }).click();
   await expect(page.getByText("My profile")).toBeVisible();
   await page.getByLabel("Name").fill("Updated Pilot");
   await page.getByRole("button", { name: "Save" }).click();
