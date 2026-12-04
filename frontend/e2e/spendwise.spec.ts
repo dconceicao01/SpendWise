@@ -753,7 +753,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await expect(page.getByText("509123456")).toBeVisible();
   await page.getByRole("tab", { name: "Home" }).click();
   await page.getByRole("button", { name: "View all statistics" }).click();
-  await expect(page.getByText("Statistics")).toBeVisible();
+  await expect(page.getByText("Statistics").first()).toBeVisible();
   await page.getByRole("button", { name: "View summary" }).click();
   await expect(page.getByText(/1,000\.00/).last()).toBeVisible();
   await expect(page.getByText(/200\.00/).last()).toBeVisible();
