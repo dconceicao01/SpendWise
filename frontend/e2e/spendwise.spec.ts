@@ -743,7 +743,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   ).toBeVisible();
   await page.getByRole("button", { name: "Invoices", exact: true }).click();
   await expect(
-    page.getByText("Requested invoices", { exact: true }),
+    page.getByText("Requested invoices", { exact: true }).first(),
   ).toBeVisible();
   await page.getByLabel("Year").fill(String(year));
   await page.getByRole("button", { name: "View invoices" }).click();
