@@ -2205,7 +2205,11 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                     setInvoiceListFailed(false);
                     setWorkspaceView("invoices");
                     void loadRequestedInvoices(invoiceYear, "");
-                  } else {
+                  } else if (
+                    section === "income" ||
+                    section === "expense" ||
+                    section === "adjustment"
+                  ) {
                     setTab(section);
                     setFieldErrors({});
                     setWorkspaceView("movement");
