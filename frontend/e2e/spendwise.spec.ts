@@ -291,6 +291,28 @@ async function mockBudgetApi(page: Page) {
       state.budgets = [budget];
       return respond(budget, 201);
     }
+    if (/^\/budgets\/[^/]+\/statistics\/period$/.test(path)) {
+      return respond({
+        periodId: new URL(request.url()).searchParams.get("periodId"),
+        income: 0,
+        expense: 0,
+        adjustment: 0,
+        categories: [],
+        labels: [],
+      });
+    }
+    if (/^\/budgets\/[^/]+\/statistics\/annual$/.test(path)) {
+      const requestUrl = new URL(request.url());
+      return respond({
+        year: Number(requestUrl.searchParams.get("year")),
+        income: 0,
+        expense: 0,
+        adjustment: 0,
+        months: [],
+        categories: [],
+        labels: [],
+      });
+    }
     if (/^\/budgets\/[^/]+$/.test(path) && method === "PATCH") {
       const input = request.postDataJSON() as {
         name: string;
@@ -345,6 +367,20 @@ async function mockBudgetApi(page: Page) {
     if (!resource) return respond({ error: "Unexpected test request" }, 404);
     const [, name, resourceId] = resource;
 
+    if (
+      name === "savings-goals" &&
+      method === "GET" &&
+      resourceId === "reservations/period-total"
+    ) {
+      return respond(0);
+    }
+    if (
+      name === "savings-goals" &&
+      method === "GET" &&
+      resourceId?.startsWith("reservations")
+    ) {
+      return respond([]);
+    }
     if (name === "savings-goals" && method === "GET") return respond([]);
 
     if (name === "invitations" && method === "GET") {
@@ -833,6 +869,7 @@ test("creates and revokes a one-time invitation for a shared budget", async ({
   await page.getByLabel("Category name").fill("General");
   await page.getByRole("button", { name: "Save budget" }).click();
 
+  await page.getByRole("tab", { name: "Budgets" }).first().click();
   await expect(page.getByText("Manage invitations")).toBeVisible();
   await page.getByLabel("Invited email").fill("friend@example.test");
   await page.getByRole("radio", { name: "View only" }).click();
