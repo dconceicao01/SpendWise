@@ -749,7 +749,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await expect(page.getByText("Income correction recorded.")).toBeVisible();
   await expect(page.getByText("June income adjustment")).toBeVisible();
 
-  await page.getByRole("button", { name: "Recurring" }).click();
+  await page.getByRole("button", { name: "Recurring", exact: true }).click();
   await page.getByLabel("Amount").fill("900");
   await page.getByLabel("First entry date (YYYY-MM-DD)").fill(`${year}-07-01`);
   await page
