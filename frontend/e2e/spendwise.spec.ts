@@ -292,13 +292,60 @@ async function mockBudgetApi(page: Page) {
       return respond(budget, 201);
     }
     if (/^\/budgets\/[^/]+\/statistics\/period$/.test(path)) {
+      const income =
+        state.movements.incomes.reduce(
+          (total, item) => total + item.amount,
+          0,
+        ) +
+        state.movements.incomeCorrections.reduce(
+          (total, item) => total + item.amount_delta,
+          0,
+        );
+      const expense = state.movements.expenses.reduce(
+        (total, item) => total + item.amount,
+        0,
+      );
+      const adjustment = state.movements.adjustments.reduce(
+        (total, item) => total + item.amount_delta,
+        0,
+      );
       return respond({
         periodId: new URL(request.url()).searchParams.get("periodId"),
-        income: 0,
-        expense: 0,
-        adjustment: 0,
-        categories: [],
-        labels: [],
+        income,
+        expense,
+        adjustment,
+        categories: state.categories.map((category) => {
+          const allocated = state.movements.incomes.reduce(
+            (total, item) =>
+              total +
+              item.allocation_snapshot
+                .filter((snapshot) => snapshot.category_id === category.id)
+                .reduce((sum, snapshot) => sum + snapshot.allocated_amount, 0),
+            0,
+          );
+          const spent = state.movements.expenses
+            .filter((item) => item.category_id === category.id)
+            .reduce((total, item) => total + item.amount, 0);
+          const adjusted = state.movements.adjustments
+            .filter((item) => item.category_id === category.id)
+            .reduce((total, item) => total + item.amount_delta, 0);
+          return {
+            category_id: category.id,
+            allocated,
+            allocated_amount: allocated,
+            spent,
+            spent_amount: spent,
+            adjusted,
+            adjusted_amount: adjusted,
+            balance_amount: allocated - spent + adjusted,
+          };
+        }),
+        labels: state.movements.expenses.map((item) => ({
+          category_id: item.category_id,
+          label_id: item.label_id,
+          label_name: item.label.name,
+          amount: item.amount,
+        })),
       });
     }
     if (/^\/budgets\/[^/]+\/statistics\/annual$/.test(path)) {
@@ -908,7 +955,8 @@ test("creates and revokes a one-time invitation for a shared budget", async ({
   await page.getByRole("button", { name: "Save budget" }).click();
 
   expect(state.budgets[0]?.budget_type).toBe("SHARED");
-  await page.getByRole("button", { name: "View all budgets" }).click();
+  await page.getByRole("tab", { name: "Budgets", exact: true }).first().click();
+  await expect(page.getByText("Select a budget")).toBeVisible();
   await expect(page.getByText("Manage invitations")).toBeVisible();
   await page.getByLabel("Invited email").fill("friend@example.test");
   await page.getByRole("radio", { name: "View only" }).click();
