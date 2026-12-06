@@ -40,6 +40,7 @@ export function AccountSettings({
     Record<string, string>
   >({});
   const [acknowledged, setAcknowledged] = useState(false);
+  const [showDeleteSection, setShowDeleteSection] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -248,7 +249,19 @@ export function AccountSettings({
       ) : null}
 
       <View style={[styles.card, styles.dangerCard]}>
-        <Text style={styles.dangerTitle}>{t("account.deleteTitle")}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showDeleteSection }}
+          onPress={() => setShowDeleteSection((current) => !current)}
+          style={styles.deleteSectionHeader}
+        >
+          <Text style={styles.dangerTitle}>{t("account.deleteTitle")}</Text>
+          <Text style={styles.deleteSectionToggle}>
+            {showDeleteSection ? t("schedule.collapse") : t("schedule.expand")}
+          </Text>
+        </Pressable>
+        {showDeleteSection ? (
+        <>
         <Text style={styles.description}>{t("account.deleteDescription")}</Text>
         {options.map((option) => (
           <View key={option.budgetId} style={styles.transfer}>
@@ -295,6 +308,8 @@ export function AccountSettings({
           label={isDeleting ? t("account.deleting") : t("account.deleteButton")}
           onPress={deleteAccount}
         />
+        </>
+        ) : null}
       </View>
     </ScrollView>
   );
@@ -401,6 +416,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dangerCard: { borderColor: "#e5c7c3" },
+  deleteSectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  deleteSectionToggle: { color: "#8d2c23", fontWeight: "700", textDecorationLine: "underline" },
   sectionTitle: { color: "#18291f", fontSize: 20, fontWeight: "700" },
   dangerTitle: { color: "#8d2c23", fontSize: 20, fontWeight: "700" },
   description: { color: "#4c5d52", fontSize: 15, lineHeight: 22 },

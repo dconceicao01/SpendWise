@@ -174,6 +174,38 @@ export type SavingsReservation = {
   created_at: string;
 };
 
+export type AnnualStatisticsResponse = {
+  year: number;
+  income: number;
+  expense: number;
+  adjustment: number;
+  months: {
+    month_start: string;
+    income_amount: number;
+    expense_amount: number;
+    adjustment_amount: number;
+  }[];
+  categories: { category_id: string; amount: number }[];
+  labels: { category_id: string; label_id: string; label_name: string; amount: number }[];
+};
+
+export type PeriodStatisticsResponse = {
+  periodId: string;
+  income: number;
+  expense: number;
+  adjustment: number;
+  categories: {
+    category_id: string;
+    allocated_amount: number;
+    spent_amount: number;
+    adjusted_amount: number;
+    balance_amount: number;
+  }[];
+  labels: { category_id: string; label_id: string; label_name: string; amount: number }[];
+};
+
+export type SavingsGoalTotal = { goal_id: string; reserved_amount: number };
+
 export class SpendWiseApiError extends Error {
   constructor(readonly status: number) {
     super("SpendWise API request failed");
@@ -227,7 +259,7 @@ function jsonPutBody(value: unknown): Pick<RequestInit, "method" | "body"> {
 function movementQuery(periodId: string, offset = 0) {
   const params = new URLSearchParams({
     periodId,
-    limit: "100",
+    limit: "20",
     offset: String(offset),
   });
   return `?${params.toString()}`;
@@ -274,11 +306,19 @@ export const spendwiseApi = {
   listBudgets: (token: string) => request<Budget[]>(token, "/budgets"),
   listSavingsGoals: (token: string, budgetId: string) =>
     request<SavingsGoal[]>(token, `/budgets/${budgetId}/savings-goals`),
-  listSavingsReservations: (token: string, budgetId: string) =>
+  listSavingsReservations: (token: string, budgetId: string, periodId: string, offset = 0) =>
     request<SavingsReservation[]>(
       token,
-      `/budgets/${budgetId}/savings-goals/reservations`,
+      `/budgets/${budgetId}/savings-goals/reservations?periodId=${encodeURIComponent(periodId)}&limit=20&offset=${offset}`,
     ),
+  listSavingsGoalTotals: (token: string, budgetId: string) =>
+    request<SavingsGoalTotal[]>(token, `/budgets/${budgetId}/savings-goals/totals`),
+  getSavingsPeriodReservationTotal: (token: string, budgetId: string, periodId: string) =>
+    request<number>(token, `/budgets/${budgetId}/savings-goals/reservations/period-total?periodId=${encodeURIComponent(periodId)}`),
+  getAnnualStatistics: (token: string, budgetId: string, year: number) =>
+    request<AnnualStatisticsResponse>(token, `/budgets/${budgetId}/statistics/annual?year=${year}`),
+  getPeriodStatistics: (token: string, budgetId: string, periodId: string) =>
+    request<PeriodStatisticsResponse>(token, `/budgets/${budgetId}/statistics/period?periodId=${encodeURIComponent(periodId)}`),
   createSavingsGoal: (
     token: string,
     budgetId: string,
@@ -461,7 +501,7 @@ export const spendwiseApi = {
   listIncomeSchedules: (token: string, budgetId: string, offset = 0) =>
     request<IncomeSchedule[]>(
       token,
-      `/budgets/${budgetId}/income-schedules?limit=100&offset=${offset}`,
+      `/budgets/${budgetId}/income-schedules?limit=20&offset=${offset}`,
     ),
   createIncomeSchedule: (
     token: string,
@@ -529,7 +569,7 @@ export const spendwiseApi = {
   ) =>
     request<ExpenseEntry[]>(
       token,
-      `/budgets/${budgetId}/expenses/invoices?year=${year}${month === null ? "" : `&month=${month}`}&limit=100&offset=${offset}`,
+      `/budgets/${budgetId}/expenses/invoices?year=${year}${month === null ? "" : `&month=${month}`}&limit=20&offset=${offset}`,
     ),
   updateExpenseLabel: (
     token: string,

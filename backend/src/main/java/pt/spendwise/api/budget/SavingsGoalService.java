@@ -2,13 +2,16 @@ package pt.spendwise.api.budget;
 
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.server.ResponseStatusException;
 import pt.spendwise.api.authorization.BudgetAction;
 import pt.spendwise.api.authorization.BudgetAuthorizationService;
 
 @Service
 public class SavingsGoalService {
+    private static final int MAX_PAGE_SIZE = 100;
     private final SavingsGoalRepository repository;
     private final BudgetAuthorizationService authorizationService;
 
@@ -25,6 +28,27 @@ public class SavingsGoalService {
     public List<SavingsReservationResponse> listReservations(UUID budgetId) {
         authorizationService.requireAllowed(budgetId, BudgetAction.READ);
         return repository.findReservations(budgetId);
+    }
+
+    public List<SavingsReservationResponse> listReservations(UUID budgetId, UUID periodId, int limit, int offset) {
+        authorizationService.requireAllowed(budgetId, BudgetAction.READ);
+        if (periodId == null || limit < 1 || offset < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reservation page is invalid");
+        }
+        return repository.findReservations(budgetId, periodId, Math.min(limit, MAX_PAGE_SIZE), offset);
+    }
+
+    public List<SavingsGoalTotalResponse> listGoalTotals(UUID budgetId) {
+        authorizationService.requireAllowed(budgetId, BudgetAction.READ);
+        return repository.findGoalTotals(budgetId);
+    }
+
+    public java.math.BigDecimal periodReservationTotal(UUID budgetId, UUID periodId) {
+        authorizationService.requireAllowed(budgetId, BudgetAction.READ);
+        if (periodId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Period is required");
+        }
+        return repository.findPeriodReservationTotal(budgetId, periodId);
     }
 
     public SavingsGoalResponse createGoal(UUID budgetId, CreateSavingsGoalRequest request) {
