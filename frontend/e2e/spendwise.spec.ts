@@ -757,6 +757,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
     .fill("Recurring salary");
   await page.getByRole("button", { name: "Create recurring income" }).click();
   await expect(page.getByText("Recurring income created.")).toBeVisible();
+  await page.getByRole("button", { name: "Recurring income" }).click();
   await expect(page.getByText("Recurring salary")).toBeVisible();
 
   await page.getByRole("button", { name: "Expenses" }).click();
@@ -856,7 +857,7 @@ test("creates and revokes a one-time invitation for a shared budget", async ({
   const year = new Date().getFullYear();
   await enableEnglish(page);
   await mockSignIn(page);
-  await mockBudgetApi(page);
+  const state = await mockBudgetApi(page);
   await page.goto("/");
   await signIn(page);
 
@@ -869,7 +870,8 @@ test("creates and revokes a one-time invitation for a shared budget", async ({
   await page.getByLabel("Category name").fill("General");
   await page.getByRole("button", { name: "Save budget" }).click();
 
-  await page.getByRole("tab", { name: "Budgets" }).first().click();
+  expect(state.budgets[0]?.budget_type).toBe("SHARED");
+  await page.getByRole("button", { name: "View all budgets" }).click();
   await expect(page.getByText("Manage invitations")).toBeVisible();
   await page.getByLabel("Invited email").fill("friend@example.test");
   await page.getByRole("radio", { name: "View only" }).click();

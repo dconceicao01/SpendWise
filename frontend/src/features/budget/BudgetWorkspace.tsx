@@ -2942,33 +2942,28 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                     {tab === "income" ? (
                       <>
                         <View style={styles.card}>
-                          {isNative ? (
-                            <Pressable
-                              accessibilityRole="button"
-                              accessibilityState={{
-                                expanded: showIncomeSchedules,
-                              }}
-                              onPress={() =>
-                                setShowIncomeSchedules((current) => !current)
-                              }
-                              style={styles.scheduleHeader}
-                            >
-                              <Text style={styles.sectionTitle}>
-                                {t("schedule.title")}
-                              </Text>
-                              <Text style={styles.link}>
-                                {t(
-                                  showIncomeSchedules
-                                    ? "schedule.collapse"
-                                    : "schedule.expand",
-                                )}
-                              </Text>
-                            </Pressable>
-                          ) : (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t("schedule.title")}
+                            accessibilityState={{
+                              expanded: showIncomeSchedules,
+                            }}
+                            onPress={() =>
+                              setShowIncomeSchedules((current) => !current)
+                            }
+                            style={styles.scheduleHeader}
+                          >
                             <Text style={styles.sectionTitle}>
                               {t("schedule.title")}
                             </Text>
-                          )}
+                            <Text style={styles.link}>
+                              {t(
+                                showIncomeSchedules
+                                  ? "schedule.collapse"
+                                  : "schedule.expand",
+                              )}
+                            </Text>
+                          </Pressable>
                           {showIncomeSchedules ? (
                             <>
                               <Text style={styles.muted}>
