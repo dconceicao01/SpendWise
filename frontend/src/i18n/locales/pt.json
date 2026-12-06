@@ -9,7 +9,10 @@
     "switchLanguage": "Mudar idioma para {{language}}",
     "languagePortuguese": "português",
     "languageEnglish": "inglês",
-    "error": "Não foi possível concluir esta operação. Tenta novamente."
+    "error": "Não foi possível concluir esta operação. Tenta novamente.",
+    "loadMore": "Ver mais",
+    "previous": "Período anterior",
+    "next": "Período seguinte"
   },
   "mobileNav": {
     "budgets": "Orçamentos",

@@ -291,6 +291,111 @@ async function mockBudgetApi(page: Page) {
       state.budgets = [budget];
       return respond(budget, 201);
     }
+    if (/^\/budgets\/[^/]+\/statistics\/period$/.test(path)) {
+      const income =
+        state.movements.incomes.reduce(
+          (total, item) => total + item.amount,
+          0,
+        ) +
+        state.movements.incomeCorrections.reduce(
+          (total, item) => total + item.amount_delta,
+          0,
+        );
+      const expense = state.movements.expenses.reduce(
+        (total, item) => total + item.amount,
+        0,
+      );
+      const adjustment = state.movements.adjustments.reduce(
+        (total, item) => total + item.amount_delta,
+        0,
+      );
+      return respond({
+        periodId: new URL(request.url()).searchParams.get("periodId"),
+        income,
+        expense,
+        adjustment,
+        categories: state.categories.map((category) => {
+          const allocated = state.movements.incomes.reduce(
+            (total, item) =>
+              total +
+              item.allocation_snapshot
+                .filter((snapshot) => snapshot.category_id === category.id)
+                .reduce((sum, snapshot) => sum + snapshot.allocated_amount, 0),
+            0,
+          );
+          const spent = state.movements.expenses
+            .filter((item) => item.category_id === category.id)
+            .reduce((total, item) => total + item.amount, 0);
+          const adjusted = state.movements.adjustments
+            .filter((item) => item.category_id === category.id)
+            .reduce((total, item) => total + item.amount_delta, 0);
+          return {
+            category_id: category.id,
+            allocated,
+            allocated_amount: allocated,
+            spent,
+            spent_amount: spent,
+            adjusted,
+            adjusted_amount: adjusted,
+            balance_amount: allocated - spent + adjusted,
+          };
+        }),
+        labels: state.movements.expenses.map((item) => ({
+          category_id: item.category_id,
+          label_id: item.label_id,
+          label_name: item.label.name,
+          amount: item.amount,
+        })),
+      });
+    }
+    if (/^\/budgets\/[^/]+\/statistics\/annual$/.test(path)) {
+      const requestUrl = new URL(request.url());
+      const year = Number(requestUrl.searchParams.get("year"));
+      const income =
+        state.movements.incomes.reduce(
+          (total, item) => total + item.amount,
+          0,
+        ) +
+        state.movements.incomeCorrections.reduce(
+          (total, item) => total + item.amount_delta,
+          0,
+        );
+      const expense = state.movements.expenses.reduce(
+        (total, item) => total + item.amount,
+        0,
+      );
+      const adjustment = state.movements.adjustments.reduce(
+        (total, item) => total + item.amount_delta,
+        0,
+      );
+      return respond({
+        year,
+        income,
+        expense,
+        adjustment,
+        months: [
+          {
+            month_start: `${year}-06-01`,
+            income_amount: income,
+            expense_amount: expense,
+            adjustment_amount: adjustment,
+          },
+        ],
+        categories: expense
+          ? [{ category_id: categoryId, amount: expense }]
+          : [],
+        labels: expense
+          ? [
+              {
+                category_id: categoryId,
+                label_id: groceryLabelId,
+                label_name: "Groceries",
+                amount: expense,
+              },
+            ]
+          : [],
+      });
+    }
     if (/^\/budgets\/[^/]+$/.test(path) && method === "PATCH") {
       const input = request.postDataJSON() as {
         name: string;
@@ -345,6 +450,20 @@ async function mockBudgetApi(page: Page) {
     if (!resource) return respond({ error: "Unexpected test request" }, 404);
     const [, name, resourceId] = resource;
 
+    if (
+      name === "savings-goals" &&
+      method === "GET" &&
+      resourceId === "reservations/period-total"
+    ) {
+      return respond(0);
+    }
+    if (
+      name === "savings-goals" &&
+      method === "GET" &&
+      resourceId?.startsWith("reservations")
+    ) {
+      return respond([]);
+    }
     if (name === "savings-goals" && method === "GET") return respond([]);
 
     if (name === "invitations" && method === "GET") {
@@ -713,7 +832,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await expect(page.getByText("Income correction recorded.")).toBeVisible();
   await expect(page.getByText("June income adjustment")).toBeVisible();
 
-  await page.getByRole("button", { name: "Recurring" }).click();
+  await page.getByRole("button", { name: "Recurring", exact: true }).click();
   await page.getByLabel("Amount").fill("900");
   await page.getByLabel("First entry date (YYYY-MM-DD)").fill(`${year}-07-01`);
   await page
@@ -721,6 +840,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
     .fill("Recurring salary");
   await page.getByRole("button", { name: "Create recurring income" }).click();
   await expect(page.getByText("Recurring income created.")).toBeVisible();
+  await page.getByRole("button", { name: /^Recurring income Show$/ }).click();
   await expect(page.getByText("Recurring salary")).toBeVisible();
 
   await page.getByRole("button", { name: "Expenses" }).click();
@@ -757,6 +877,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await page.getByRole("button", { name: "View summary" }).click();
   await expect(page.getByText(/1,000\.00/).last()).toBeVisible();
   await expect(page.getByText(/200\.00/).last()).toBeVisible();
+  await page.getByRole("button", { name: /Expenses by category/ }).click();
   await expect(page.getByText("Expenses by category")).toBeVisible();
   await expect(
     page.getByText("Expenses by type within each category"),
@@ -785,6 +906,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await expect(page.getByText("Profile updated.")).toBeVisible();
   expect(state.profile.full_name).toBe("Updated Pilot");
 
+  await page.getByRole("button", { name: "Delete account" }).click();
   await expect(
     page.getByRole("button", { name: "Request account deletion" }),
   ).toBeDisabled();
@@ -820,7 +942,7 @@ test("creates and revokes a one-time invitation for a shared budget", async ({
   const year = new Date().getFullYear();
   await enableEnglish(page);
   await mockSignIn(page);
-  await mockBudgetApi(page);
+  const state = await mockBudgetApi(page);
   await page.goto("/");
   await signIn(page);
 
@@ -833,6 +955,9 @@ test("creates and revokes a one-time invitation for a shared budget", async ({
   await page.getByLabel("Category name").fill("General");
   await page.getByRole("button", { name: "Save budget" }).click();
 
+  expect(state.budgets[0]?.budget_type).toBe("SHARED");
+  await page.getByRole("tab", { name: "Budgets", exact: true }).first().click();
+  await expect(page.getByText("Select a budget")).toBeVisible();
   await expect(page.getByText("Manage invitations")).toBeVisible();
   await page.getByLabel("Invited email").fill("friend@example.test");
   await page.getByRole("radio", { name: "View only" }).click();
