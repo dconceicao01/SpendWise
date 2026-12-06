@@ -303,14 +303,50 @@ async function mockBudgetApi(page: Page) {
     }
     if (/^\/budgets\/[^/]+\/statistics\/annual$/.test(path)) {
       const requestUrl = new URL(request.url());
+      const year = Number(requestUrl.searchParams.get("year"));
+      const income =
+        state.movements.incomes.reduce(
+          (total, item) => total + item.amount,
+          0,
+        ) +
+        state.movements.incomeCorrections.reduce(
+          (total, item) => total + item.amount_delta,
+          0,
+        );
+      const expense = state.movements.expenses.reduce(
+        (total, item) => total + item.amount,
+        0,
+      );
+      const adjustment = state.movements.adjustments.reduce(
+        (total, item) => total + item.amount_delta,
+        0,
+      );
       return respond({
-        year: Number(requestUrl.searchParams.get("year")),
-        income: 0,
-        expense: 0,
-        adjustment: 0,
-        months: [],
-        categories: [],
-        labels: [],
+        year,
+        income,
+        expense,
+        adjustment,
+        months: [
+          {
+            month_start: `${year}-06-01`,
+            income_amount: income,
+            expense_amount: expense,
+            adjustment_amount: adjustment,
+          },
+        ],
+        categories: expense
+          ? [{ category_id: categoryId, amount: expense }]
+          : [],
+        labels: expense
+          ? [
+              {
+                category_id: categoryId,
+                label_id: groceryLabelId,
+                label_name: "Groceries",
+                amount: expense,
+              },
+            ]
+          : [],
       });
     }
     if (/^\/budgets\/[^/]+$/.test(path) && method === "PATCH") {
