@@ -201,7 +201,11 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   const [invoiceMonth, setInvoiceMonth] = useState("");
   const [isLoadingInvoices, setIsLoadingInvoices] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [hasMoreMovements, setHasMoreMovements] = useState({ income: false, expense: false, adjustment: false });
+  const [hasMoreMovements, setHasMoreMovements] = useState({
+    income: false,
+    expense: false,
+    adjustment: false,
+  });
   const [hasMoreInvoices, setHasMoreInvoices] = useState(false);
   const [hasMoreSchedules, setHasMoreSchedules] = useState(false);
   const [invoiceListFailed, setInvoiceListFailed] = useState(false);
@@ -210,9 +214,13 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   const [savingsReservations, setSavingsReservations] = useState<
     SavingsReservation[]
   >([]);
-  const [savingsGoalTotals, setSavingsGoalTotals] = useState<SavingsGoalTotal[]>([]);
-  const [savingsPeriodReservedTotal, setSavingsPeriodReservedTotal] = useState(0);
-  const [hasMoreSavingsReservations, setHasMoreSavingsReservations] = useState(false);
+  const [savingsGoalTotals, setSavingsGoalTotals] = useState<
+    SavingsGoalTotal[]
+  >([]);
+  const [savingsPeriodReservedTotal, setSavingsPeriodReservedTotal] =
+    useState(0);
+  const [hasMoreSavingsReservations, setHasMoreSavingsReservations] =
+    useState(false);
   const [savingsGoalName, setSavingsGoalName] = useState("");
   const [showSavingsGoalForm, setShowSavingsGoalForm] = useState(false);
   const [savingsGoalTarget, setSavingsGoalTarget] = useState("");
@@ -228,8 +236,10 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   );
   const [annualSummaryBudgetId, setAnnualSummaryBudgetId] = useState("");
   const [annualMonths, setAnnualMonths] = useState<MonthlySummary[]>([]);
-  const [annualStatistics, setAnnualStatistics] = useState<AnnualStatisticsResponse | null>(null);
-  const [periodStatistics, setPeriodStatistics] = useState<PeriodStatisticsResponse | null>(null);
+  const [annualStatistics, setAnnualStatistics] =
+    useState<AnnualStatisticsResponse | null>(null);
+  const [periodStatistics, setPeriodStatistics] =
+    useState<PeriodStatisticsResponse | null>(null);
   const [dashboardMonthSummary, setDashboardMonthSummary] =
     useState<MonthlySummary | null>(null);
   const [dashboardMonthBudgetId, setDashboardMonthBudgetId] = useState("");
@@ -344,16 +354,25 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     0,
   );
 
-  const selectedPeriod = periods.find((period) => period.id === selectedPeriodId);
+  const selectedPeriod = periods.find(
+    (period) => period.id === selectedPeriodId,
+  );
   const orderedPeriods = useMemo(
-    () => [...periods].sort((left, right) => left.starts_on.localeCompare(right.starts_on)),
+    () =>
+      [...periods].sort((left, right) =>
+        left.starts_on.localeCompare(right.starts_on),
+      ),
     [periods],
   );
-  const selectedPeriodIndex = orderedPeriods.findIndex((period) => period.id === selectedPeriodId);
+  const selectedPeriodIndex = orderedPeriods.findIndex(
+    (period) => period.id === selectedPeriodId,
+  );
   const periodStatisticsReady = periodStatistics?.periodId === selectedPeriodId;
   const categoryBalances = periodStatisticsReady
     ? categories.map((category) => {
-        const summary = periodStatistics.categories.find((item) => item.category_id === category.id);
+        const summary = periodStatistics.categories.find(
+          (item) => item.category_id === category.id,
+        );
         return {
           category,
           allocated: summary?.allocated_amount ?? 0,
@@ -371,16 +390,34 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     periodLabelTotals.set(key, (periodLabelTotals.get(key) ?? 0) + item.amount);
   });
   const expenseLabelShares: ExpenseLabelShare[] = periodStatisticsReady
-    ? periodStatistics.labels.flatMap((item) => {
-        const category = categories.find((candidate) => candidate.id === item.category_id);
-        return category
-          ? [{ category, label: item.label_name, amount: item.amount, percentage: item.amount / (periodLabelTotals.get(item.category_id) || 1) * 100 }]
-          : [];
-      }).sort((left, right) => right.amount - left.amount)
+    ? periodStatistics.labels
+        .flatMap((item) => {
+          const category = categories.find(
+            (candidate) => candidate.id === item.category_id,
+          );
+          return category
+            ? [
+                {
+                  category,
+                  label: item.label_name,
+                  amount: item.amount,
+                  percentage:
+                    (item.amount /
+                      (periodLabelTotals.get(item.category_id) || 1)) *
+                    100,
+                },
+              ]
+            : [];
+        })
+        .sort((left, right) => right.amount - left.amount)
     : [];
   const periodIncomeTotal = periodStatisticsReady ? periodStatistics.income : 0;
-  const periodExpenseTotal = periodStatisticsReady ? periodStatistics.expense : 0;
-  const periodAdjustmentTotal = periodStatisticsReady ? periodStatistics.adjustment : 0;
+  const periodExpenseTotal = periodStatisticsReady
+    ? periodStatistics.expense
+    : 0;
+  const periodAdjustmentTotal = periodStatisticsReady
+    ? periodStatistics.adjustment
+    : 0;
   const periodRemaining =
     periodIncomeTotal - periodExpenseTotal + periodAdjustmentTotal;
   const selectedPeriodReservations = savingsReservations.filter(
@@ -411,20 +448,48 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   const annualCategoryStats = useMemo(() => {
     const categoryTotals = annualStatistics?.categories ?? [];
     const total = categoryTotals.reduce((sum, item) => sum + item.amount, 0);
-    const categoryShares: ExpenseCategoryShare[] = categoryTotals.flatMap((item) => {
-      const category = categories.find((candidate) => candidate.id === item.category_id);
-      return category && item.amount > 0
-        ? [{ category, amount: item.amount, percentage: total ? item.amount / total * 100 : 0 }]
-        : [];
-    }).sort((left, right) => right.amount - left.amount);
+    const categoryShares: ExpenseCategoryShare[] = categoryTotals
+      .flatMap((item) => {
+        const category = categories.find(
+          (candidate) => candidate.id === item.category_id,
+        );
+        return category && item.amount > 0
+          ? [
+              {
+                category,
+                amount: item.amount,
+                percentage: total ? (item.amount / total) * 100 : 0,
+              },
+            ]
+          : [];
+      })
+      .sort((left, right) => right.amount - left.amount);
     const labelTotals = new Map<string, number>();
-    annualStatistics?.labels.forEach((item) => labelTotals.set(item.category_id, (labelTotals.get(item.category_id) ?? 0) + item.amount));
-    const labelShares: ExpenseLabelShare[] = (annualStatistics?.labels ?? []).flatMap((item) => {
-      const category = categories.find((candidate) => candidate.id === item.category_id);
-      return category
-        ? [{ category, label: item.label_name, amount: item.amount, percentage: item.amount / (labelTotals.get(item.category_id) || 1) * 100 }]
-        : [];
-    }).sort((left, right) => right.amount - left.amount);
+    annualStatistics?.labels.forEach((item) =>
+      labelTotals.set(
+        item.category_id,
+        (labelTotals.get(item.category_id) ?? 0) + item.amount,
+      ),
+    );
+    const labelShares: ExpenseLabelShare[] = (annualStatistics?.labels ?? [])
+      .flatMap((item) => {
+        const category = categories.find(
+          (candidate) => candidate.id === item.category_id,
+        );
+        return category
+          ? [
+              {
+                category,
+                label: item.label_name,
+                amount: item.amount,
+                percentage:
+                  (item.amount / (labelTotals.get(item.category_id) || 1)) *
+                  100,
+              },
+            ]
+          : [];
+      })
+      .sort((left, right) => right.amount - left.amount);
     return {
       categoryShares,
       labelShares,
@@ -557,13 +622,46 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
         nextSavingsReservations,
         nextSavingsPeriodTotal,
       ] = await Promise.all([
-        spendwiseApi.listIncomes(accessToken, selectedBudgetId, selectedPeriodId, 0),
-        spendwiseApi.listExpenses(accessToken, selectedBudgetId, selectedPeriodId, 0),
-        spendwiseApi.listAdjustments(accessToken, selectedBudgetId, selectedPeriodId, 0),
-        spendwiseApi.listIncomeCorrections(accessToken, selectedBudgetId, selectedPeriodId, 0),
-        spendwiseApi.getPeriodStatistics(accessToken, selectedBudgetId, selectedPeriodId),
-        spendwiseApi.listSavingsReservations(accessToken, selectedBudgetId, selectedPeriodId, 0),
-        spendwiseApi.getSavingsPeriodReservationTotal(accessToken, selectedBudgetId, selectedPeriodId),
+        spendwiseApi.listIncomes(
+          accessToken,
+          selectedBudgetId,
+          selectedPeriodId,
+          0,
+        ),
+        spendwiseApi.listExpenses(
+          accessToken,
+          selectedBudgetId,
+          selectedPeriodId,
+          0,
+        ),
+        spendwiseApi.listAdjustments(
+          accessToken,
+          selectedBudgetId,
+          selectedPeriodId,
+          0,
+        ),
+        spendwiseApi.listIncomeCorrections(
+          accessToken,
+          selectedBudgetId,
+          selectedPeriodId,
+          0,
+        ),
+        spendwiseApi.getPeriodStatistics(
+          accessToken,
+          selectedBudgetId,
+          selectedPeriodId,
+        ),
+        spendwiseApi.listSavingsReservations(
+          accessToken,
+          selectedBudgetId,
+          selectedPeriodId,
+          0,
+        ),
+        spendwiseApi.getSavingsPeriodReservationTotal(
+          accessToken,
+          selectedBudgetId,
+          selectedPeriodId,
+        ),
       ]);
       if (requestId !== movementRequestId.current) return;
       setIncomes(nextIncomes);
@@ -576,7 +674,11 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
       setSavingsPeriodReservedTotal(nextSavingsPeriodTotal);
       setDashboardMonthIncomes(nextIncomes);
       setDashboardMonthExpenses(nextExpenses);
-      setHasMoreMovements({ income: nextIncomes.length === 20, expense: nextExpenses.length === 20, adjustment: nextAdjustments.length === 20 });
+      setHasMoreMovements({
+        income: nextIncomes.length === 20,
+        expense: nextExpenses.length === 20,
+        adjustment: nextAdjustments.length === 20,
+      });
     } catch (error) {
       if (requestId !== movementRequestId.current) return;
       throw error;
@@ -584,11 +686,22 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   }, [accessToken, selectedBudgetId, selectedPeriodId]);
 
   const loadMoreSavingsReservations = useCallback(async () => {
-    if (!selectedBudgetId || !selectedPeriodId || isLoadingMore || !hasMoreSavingsReservations) return;
+    if (
+      !selectedBudgetId ||
+      !selectedPeriodId ||
+      isLoadingMore ||
+      !hasMoreSavingsReservations
+    )
+      return;
     const requestId = movementRequestId.current;
     setIsLoadingMore(true);
     try {
-      const next = await spendwiseApi.listSavingsReservations(accessToken, selectedBudgetId, selectedPeriodId, savingsReservations.length);
+      const next = await spendwiseApi.listSavingsReservations(
+        accessToken,
+        selectedBudgetId,
+        selectedPeriodId,
+        savingsReservations.length,
+      );
       if (requestId !== movementRequestId.current) return;
       setSavingsReservations((current) => [...current, ...next]);
       setHasMoreSavingsReservations(next.length === 20);
@@ -598,7 +711,15 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     } finally {
       setIsLoadingMore(false);
     }
-  }, [accessToken, hasMoreSavingsReservations, isLoadingMore, savingsReservations.length, selectedBudgetId, selectedPeriodId, t]);
+  }, [
+    accessToken,
+    hasMoreSavingsReservations,
+    isLoadingMore,
+    savingsReservations.length,
+    selectedBudgetId,
+    selectedPeriodId,
+    t,
+  ]);
 
   const loadMoreMovements = useCallback(async () => {
     if (!selectedBudgetId || !selectedPeriodId || isLoadingMore) return;
@@ -607,23 +728,52 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     try {
       if (tab === "income" && hasMoreMovements.income) {
         const [next, nextCorrections] = await Promise.all([
-          spendwiseApi.listIncomes(accessToken, selectedBudgetId, selectedPeriodId, incomes.length),
-          spendwiseApi.listIncomeCorrections(accessToken, selectedBudgetId, selectedPeriodId, incomeCorrections.length),
+          spendwiseApi.listIncomes(
+            accessToken,
+            selectedBudgetId,
+            selectedPeriodId,
+            incomes.length,
+          ),
+          spendwiseApi.listIncomeCorrections(
+            accessToken,
+            selectedBudgetId,
+            selectedPeriodId,
+            incomeCorrections.length,
+          ),
         ]);
         if (requestId !== movementRequestId.current) return;
         setIncomes((current) => [...current, ...next]);
         setIncomeCorrections((current) => [...current, ...nextCorrections]);
-        setHasMoreMovements((current) => ({ ...current, income: next.length === 20 }));
+        setHasMoreMovements((current) => ({
+          ...current,
+          income: next.length === 20,
+        }));
       } else if (tab === "expense" && hasMoreMovements.expense) {
-        const next = await spendwiseApi.listExpenses(accessToken, selectedBudgetId, selectedPeriodId, expenses.length);
+        const next = await spendwiseApi.listExpenses(
+          accessToken,
+          selectedBudgetId,
+          selectedPeriodId,
+          expenses.length,
+        );
         if (requestId !== movementRequestId.current) return;
         setExpenses((current) => [...current, ...next]);
-        setHasMoreMovements((current) => ({ ...current, expense: next.length === 20 }));
+        setHasMoreMovements((current) => ({
+          ...current,
+          expense: next.length === 20,
+        }));
       } else if (tab === "adjustment" && hasMoreMovements.adjustment) {
-        const next = await spendwiseApi.listAdjustments(accessToken, selectedBudgetId, selectedPeriodId, adjustments.length);
+        const next = await spendwiseApi.listAdjustments(
+          accessToken,
+          selectedBudgetId,
+          selectedPeriodId,
+          adjustments.length,
+        );
         if (requestId !== movementRequestId.current) return;
         setAdjustments((current) => [...current, ...next]);
-        setHasMoreMovements((current) => ({ ...current, adjustment: next.length === 20 }));
+        setHasMoreMovements((current) => ({
+          ...current,
+          adjustment: next.length === 20,
+        }));
       }
     } catch {
       setIsError(true);
@@ -631,7 +781,19 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     } finally {
       setIsLoadingMore(false);
     }
-  }, [accessToken, adjustments.length, expenses.length, hasMoreMovements, incomeCorrections.length, incomes.length, isLoadingMore, selectedBudgetId, selectedPeriodId, tab, t]);
+  }, [
+    accessToken,
+    adjustments.length,
+    expenses.length,
+    hasMoreMovements,
+    incomeCorrections.length,
+    incomes.length,
+    isLoadingMore,
+    selectedBudgetId,
+    selectedPeriodId,
+    tab,
+    t,
+  ]);
 
   const loadRequestedInvoices = useCallback(
     async (yearValue = invoiceYear, monthValue = invoiceMonth) => {
@@ -718,14 +880,27 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     } finally {
       setIsLoadingMore(false);
     }
-  }, [accessToken, hasMoreInvoices, invoiceMonth, invoiceYear, isLoadingMore, requestedInvoices.length, selectedBudgetId, t]);
+  }, [
+    accessToken,
+    hasMoreInvoices,
+    invoiceMonth,
+    invoiceYear,
+    isLoadingMore,
+    requestedInvoices.length,
+    selectedBudgetId,
+    t,
+  ]);
 
   const loadMoreSchedules = useCallback(async () => {
     if (!selectedBudgetId || isLoadingMore || !hasMoreSchedules) return;
     const requestId = workspaceRequestId.current;
     setIsLoadingMore(true);
     try {
-      const next = await spendwiseApi.listIncomeSchedules(accessToken, selectedBudgetId, incomeSchedules.length);
+      const next = await spendwiseApi.listIncomeSchedules(
+        accessToken,
+        selectedBudgetId,
+        incomeSchedules.length,
+      );
       if (requestId !== workspaceRequestId.current) return;
       setIncomeSchedules((current) => [...current, ...next]);
       setHasMoreSchedules(next.length === 20);
@@ -735,7 +910,14 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     } finally {
       setIsLoadingMore(false);
     }
-  }, [accessToken, hasMoreSchedules, incomeSchedules.length, isLoadingMore, selectedBudgetId, t]);
+  }, [
+    accessToken,
+    hasMoreSchedules,
+    incomeSchedules.length,
+    isLoadingMore,
+    selectedBudgetId,
+    t,
+  ]);
 
   useEffect(() => {
     let active = true;
@@ -1107,9 +1289,18 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
       });
       setSavingsReservationAmount("");
       const [reservations, totals, periodTotal] = await Promise.all([
-        spendwiseApi.listSavingsReservations(accessToken, selectedBudgetId, selectedPeriodId, 0),
+        spendwiseApi.listSavingsReservations(
+          accessToken,
+          selectedBudgetId,
+          selectedPeriodId,
+          0,
+        ),
         spendwiseApi.listSavingsGoalTotals(accessToken, selectedBudgetId),
-        spendwiseApi.getSavingsPeriodReservationTotal(accessToken, selectedBudgetId, selectedPeriodId),
+        spendwiseApi.getSavingsPeriodReservationTotal(
+          accessToken,
+          selectedBudgetId,
+          selectedPeriodId,
+        ),
       ]);
       setSavingsReservations(reservations);
       setHasMoreSavingsReservations(reservations.length === 20);
@@ -1447,21 +1638,36 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     const year = Number(annualYear);
     setIsLoadingAnnual(true);
     try {
-      const summary = await spendwiseApi.getAnnualStatistics(accessToken, selectedBudgetId, year);
+      const summary = await spendwiseApi.getAnnualStatistics(
+        accessToken,
+        selectedBudgetId,
+        year,
+      );
       if (requestId !== annualRequestId.current) return;
       const nextAnnualSummary = {
         income: summary.income,
         expense: summary.expense,
         adjustment: summary.adjustment,
       };
-      const nextAnnualMonths: MonthlySummary[] = Array.from({ length: 12 }, (_, index) => {
-        const month = `${year}-${String(index + 1).padStart(2, "0")}`;
-        const row = summary.months.find((item) => item.month_start.startsWith(month));
-        const income = row?.income_amount ?? 0;
-        const expense = row?.expense_amount ?? 0;
-        const adjustment = row?.adjustment_amount ?? 0;
-        return { month, income, expense, adjustment, remaining: income - expense + adjustment };
-      });
+      const nextAnnualMonths: MonthlySummary[] = Array.from(
+        { length: 12 },
+        (_, index) => {
+          const month = `${year}-${String(index + 1).padStart(2, "0")}`;
+          const row = summary.months.find((item) =>
+            item.month_start.startsWith(month),
+          );
+          const income = row?.income_amount ?? 0;
+          const expense = row?.expense_amount ?? 0;
+          const adjustment = row?.adjustment_amount ?? 0;
+          return {
+            month,
+            income,
+            expense,
+            adjustment,
+            remaining: income - expense + adjustment,
+          };
+        },
+      );
       setAnnualSummary(nextAnnualSummary);
       setAnnualMonths(nextAnnualMonths);
       setAnnualStatistics(summary);
@@ -1480,7 +1686,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     } finally {
       if (requestId === annualRequestId.current) setIsLoadingAnnual(false);
     }
-  }, [accessToken, annualYear, selectedBudgetId, t]);
+  }, [accessToken, annualYear, currentMonthKey, selectedBudgetId, t]);
 
   useEffect(() => {
     if (
@@ -1947,11 +2153,19 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
             onPress={() => setShowVirtualNotice((current) => !current)}
             style={styles.disclaimerToggle}
           >
-            <Text style={styles.disclaimerTitle}>{t("budget.virtualTitle")}</Text>
-            <Text style={styles.link}>{showVirtualNotice ? t("schedule.collapse") : t("schedule.expand")}</Text>
+            <Text style={styles.disclaimerTitle}>
+              {t("budget.virtualTitle")}
+            </Text>
+            <Text style={styles.link}>
+              {showVirtualNotice
+                ? t("schedule.collapse")
+                : t("schedule.expand")}
+            </Text>
           </Pressable>
           {showVirtualNotice ? (
-            <Text style={styles.disclaimerText}>{t("budget.virtualNotice")}</Text>
+            <Text style={styles.disclaimerText}>
+              {t("budget.virtualNotice")}
+            </Text>
           ) : null}
         </View>
         {!isNative && !isCreatingBudget && !editingBudgetId ? (
@@ -2254,7 +2468,8 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                 </Text>
               </View>
             ) : null}
-            {workspaceView === "budgets" && selectedBudget?.budget_type === "SHARED" ? (
+            {workspaceView === "budgets" &&
+            selectedBudget?.budget_type === "SHARED" ? (
               <BudgetInvitations
                 accessToken={accessToken}
                 budgetId={selectedBudget.id}
@@ -2277,7 +2492,11 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                 <Text style={styles.sectionTitle}>{t("budget.period")}</Text>
                 {workspaceView === "dashboard" ? (
                   <Text style={styles.muted}>
-                    {periods.find((period) => period.id === selectedPeriodId)?.starts_on ?? ""} – {periods.find((period) => period.id === selectedPeriodId)?.ends_on ?? ""}
+                    {periods.find((period) => period.id === selectedPeriodId)
+                      ?.starts_on ?? ""}{" "}
+                    –{" "}
+                    {periods.find((period) => period.id === selectedPeriodId)
+                      ?.ends_on ?? ""}
                   </Text>
                 ) : (
                   <View style={styles.periodNavigation}>
@@ -2285,7 +2504,12 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       accessibilityRole="button"
                       accessibilityLabel={t("common.previous")}
                       disabled={selectedPeriodIndex <= 0}
-                      onPress={() => selectPeriod(orderedPeriods[selectedPeriodIndex - 1]?.id ?? selectedPeriodId)}
+                      onPress={() =>
+                        selectPeriod(
+                          orderedPeriods[selectedPeriodIndex - 1]?.id ??
+                            selectedPeriodId,
+                        )
+                      }
                       style={styles.periodNavigationButton}
                     >
                       <Text style={styles.periodNavigationArrow}>‹</Text>
@@ -2296,8 +2520,16 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={t("common.next")}
-                      disabled={selectedPeriodIndex < 0 || selectedPeriodIndex >= orderedPeriods.length - 1}
-                      onPress={() => selectPeriod(orderedPeriods[selectedPeriodIndex + 1]?.id ?? selectedPeriodId)}
+                      disabled={
+                        selectedPeriodIndex < 0 ||
+                        selectedPeriodIndex >= orderedPeriods.length - 1
+                      }
+                      onPress={() =>
+                        selectPeriod(
+                          orderedPeriods[selectedPeriodIndex + 1]?.id ??
+                            selectedPeriodId,
+                        )
+                      }
                       style={styles.periodNavigationButton}
                     >
                       <Text style={styles.periodNavigationArrow}>›</Text>
@@ -2492,7 +2724,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                         <View style={styles.monthSummaryRow}>
                           <StatisticsMetric
                             label={t("dashboard.remainingTitle")}
-                            value={formatAmount.format(currentMonthSummary?.remaining ?? 0)}
+                            value={formatAmount.format(
+                              currentMonthSummary?.remaining ?? 0,
+                            )}
                           />
                         </View>
                       ) : (
@@ -2516,60 +2750,70 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                     <Pressable
                       accessibilityRole="button"
                       accessibilityState={{ expanded: showSavingsGoalForm }}
-                      onPress={() => setShowSavingsGoalForm((current) => !current)}
+                      onPress={() =>
+                        setShowSavingsGoalForm((current) => !current)
+                      }
                       style={styles.disclaimerToggle}
                     >
-                      <Text style={styles.sectionTitle}>{t("savings.createGoal")}</Text>
+                      <Text style={styles.sectionTitle}>
+                        {t("savings.createGoal")}
+                      </Text>
                       <Text style={styles.link}>
-                        {showSavingsGoalForm ? t("schedule.collapse") : t("schedule.expand")}
+                        {showSavingsGoalForm
+                          ? t("schedule.collapse")
+                          : t("schedule.expand")}
                       </Text>
                     </Pressable>
                     {showSavingsGoalForm ? (
-                    <>
-                    <Text style={styles.label}>{t("savings.goalName")}</Text>
-                    <TextInput
-                      value={savingsGoalName}
-                      onChangeText={setSavingsGoalName}
-                      maxLength={120}
-                      style={styles.input}
-                    />
-                    <Text style={styles.label}>
-                      {t("savings.targetAmount")}
-                    </Text>
-                    <TextInput
-                      value={savingsGoalTarget}
-                      onChangeText={setSavingsGoalTarget}
-                      keyboardType="decimal-pad"
-                      style={styles.input}
-                    />
-                    <Text style={styles.label}>
-                      {t("savings.targetDateOptional")}
-                    </Text>
-                    <DateInput
-                      value={savingsGoalTargetDate}
-                      onChangeText={setSavingsGoalTargetDate}
-                      style={styles.input}
-                    />
-                    <Text style={styles.label}>
-                      {t("savings.automaticPercentageOptional")}
-                    </Text>
-                    <TextInput
-                      value={savingsGoalAutoPercent}
-                      onChangeText={setSavingsGoalAutoPercent}
-                      keyboardType="decimal-pad"
-                      style={styles.input}
-                    />
-                    <Text style={styles.muted}>
-                      {t("savings.automaticHelp")}
-                    </Text>
-                    <ActionButton
-                      disabled={isSaving}
-                      label={
-                        isSaving ? t("common.saving") : t("savings.createGoal")
-                      }
-                      onPress={() => void submitSavingsGoal()}
-                    />
-                    </>
+                      <>
+                        <Text style={styles.label}>
+                          {t("savings.goalName")}
+                        </Text>
+                        <TextInput
+                          value={savingsGoalName}
+                          onChangeText={setSavingsGoalName}
+                          maxLength={120}
+                          style={styles.input}
+                        />
+                        <Text style={styles.label}>
+                          {t("savings.targetAmount")}
+                        </Text>
+                        <TextInput
+                          value={savingsGoalTarget}
+                          onChangeText={setSavingsGoalTarget}
+                          keyboardType="decimal-pad"
+                          style={styles.input}
+                        />
+                        <Text style={styles.label}>
+                          {t("savings.targetDateOptional")}
+                        </Text>
+                        <DateInput
+                          value={savingsGoalTargetDate}
+                          onChangeText={setSavingsGoalTargetDate}
+                          style={styles.input}
+                        />
+                        <Text style={styles.label}>
+                          {t("savings.automaticPercentageOptional")}
+                        </Text>
+                        <TextInput
+                          value={savingsGoalAutoPercent}
+                          onChangeText={setSavingsGoalAutoPercent}
+                          keyboardType="decimal-pad"
+                          style={styles.input}
+                        />
+                        <Text style={styles.muted}>
+                          {t("savings.automaticHelp")}
+                        </Text>
+                        <ActionButton
+                          disabled={isSaving}
+                          label={
+                            isSaving
+                              ? t("common.saving")
+                              : t("savings.createGoal")
+                          }
+                          onPress={() => void submitSavingsGoal()}
+                        />
+                      </>
                     ) : null}
                     {notice ? (
                       <Text style={isError ? styles.error : styles.muted}>
@@ -2609,13 +2853,19 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                               <>
                                 <Pressable
                                   accessibilityRole="button"
-                                  onPress={() => setSavingsReservationGoalId("")}
+                                  onPress={() =>
+                                    setSavingsReservationGoalId("")
+                                  }
                                   style={styles.inlineAction}
                                 >
-                                  <Text style={styles.link}>{t("common.cancel")}</Text>
+                                  <Text style={styles.link}>
+                                    {t("common.cancel")}
+                                  </Text>
                                 </Pressable>
                                 <TextInput
-                                  accessibilityLabel={t("savings.reservationAmount")}
+                                  accessibilityLabel={t(
+                                    "savings.reservationAmount",
+                                  )}
                                   value={savingsReservationAmount}
                                   onChangeText={setSavingsReservationAmount}
                                   keyboardType="decimal-pad"
@@ -2625,7 +2875,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                                 <ActionButton
                                   disabled={isSaving}
                                   label={t("savings.reserveAction")}
-                                  onPress={() => void submitSavingsReservation()}
+                                  onPress={() =>
+                                    void submitSavingsReservation()
+                                  }
                                 />
                               </>
                             ) : (
@@ -2637,7 +2889,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                                 }}
                                 style={styles.inlineAction}
                               >
-                                <Text style={styles.link}>{t("savings.reserveAction")}</Text>
+                                <Text style={styles.link}>
+                                  {t("savings.reserveAction")}
+                                </Text>
                               </Pressable>
                             )}
                           </View>
@@ -2675,7 +2929,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                         style={styles.loadMoreButton}
                       >
                         <Text style={styles.link}>
-                          {isLoadingMore ? t("common.loading") : t("common.loadMore")}
+                          {isLoadingMore
+                            ? t("common.loading")
+                            : t("common.loadMore")}
                         </Text>
                       </Pressable>
                     ) : null}
@@ -2826,7 +3082,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                                   style={styles.loadMoreButton}
                                 >
                                   <Text style={styles.link}>
-                                    {isLoadingMore ? t("common.loading") : t("common.loadMore")}
+                                    {isLoadingMore
+                                      ? t("common.loading")
+                                      : t("common.loadMore")}
                                   </Text>
                                 </Pressable>
                               ) : null}
@@ -3488,7 +3746,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                         style={styles.loadMoreButton}
                       >
                         <Text style={styles.link}>
-                          {isLoadingMore ? t("common.loading") : t("common.loadMore")}
+                          {isLoadingMore
+                            ? t("common.loading")
+                            : t("common.loadMore")}
                         </Text>
                       </Pressable>
                     ) : null}
@@ -3602,7 +3862,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                         style={styles.loadMoreButton}
                       >
                         <Text style={styles.link}>
-                          {isLoadingMore ? t("common.loading") : t("common.loadMore")}
+                          {isLoadingMore
+                            ? t("common.loading")
+                            : t("common.loadMore")}
                         </Text>
                       </Pressable>
                     ) : null}
@@ -3647,49 +3909,57 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       <Pressable
                         accessibilityRole="button"
                         accessibilityState={{ expanded: showPeriodBreakdown }}
-                        onPress={() => setShowPeriodBreakdown((current) => !current)}
+                        onPress={() =>
+                          setShowPeriodBreakdown((current) => !current)
+                        }
                         style={styles.disclaimerToggle}
                       >
-                        <Text style={styles.sectionTitle}>{t("dashboard.expenseByCategory")}</Text>
-                        <Text style={styles.link}>{showPeriodBreakdown ? t("schedule.collapse") : t("schedule.expand")}</Text>
+                        <Text style={styles.sectionTitle}>
+                          {t("dashboard.expenseByCategory")}
+                        </Text>
+                        <Text style={styles.link}>
+                          {showPeriodBreakdown
+                            ? t("schedule.collapse")
+                            : t("schedule.expand")}
+                        </Text>
                       </Pressable>
                       {showPeriodBreakdown ? (
-                      <>
-                      {expenseCategoryShares.length ? (
-                        <ExpenseCategoryDonut
-                          items={expenseCategoryShares}
-                          accessibilityLabel={t(
-                            "dashboard.categoryChartAccessible",
+                        <>
+                          {expenseCategoryShares.length ? (
+                            <ExpenseCategoryDonut
+                              items={expenseCategoryShares}
+                              accessibilityLabel={t(
+                                "dashboard.categoryChartAccessible",
+                              )}
+                              total={periodExpenseTotal}
+                              format={formatAmount}
+                            />
+                          ) : (
+                            <Text style={styles.muted}>
+                              {t("dashboard.noCategoryExpenses")}
+                            </Text>
                           )}
-                          total={periodExpenseTotal}
-                          format={formatAmount}
-                        />
-                      ) : (
-                        <Text style={styles.muted}>
-                          {t("dashboard.noCategoryExpenses")}
-                        </Text>
-                      )}
-                      <Text style={styles.sectionTitle}>
-                        {t("dashboard.expenseByLabel")}
-                      </Text>
-                      {expenseLabelShares.length ? (
-                        <ExpenseLabelBreakdown
-                          items={expenseLabelShares}
-                          format={formatAmount}
-                        />
-                      ) : (
-                        <Text style={styles.muted}>
-                          {t("dashboard.noLabelExpenses")}
-                        </Text>
-                      )}
-                      <Text style={styles.sectionTitle}>
-                        {t("dashboard.categoryProgress")}
-                      </Text>
-                      <CategoryProgressList
-                        balances={categoryBalances}
-                        format={formatAmount}
-                      />
-                      </>
+                          <Text style={styles.sectionTitle}>
+                            {t("dashboard.expenseByLabel")}
+                          </Text>
+                          {expenseLabelShares.length ? (
+                            <ExpenseLabelBreakdown
+                              items={expenseLabelShares}
+                              format={formatAmount}
+                            />
+                          ) : (
+                            <Text style={styles.muted}>
+                              {t("dashboard.noLabelExpenses")}
+                            </Text>
+                          )}
+                          <Text style={styles.sectionTitle}>
+                            {t("dashboard.categoryProgress")}
+                          </Text>
+                          <CategoryProgressList
+                            balances={categoryBalances}
+                            format={formatAmount}
+                          />
+                        </>
                       ) : null}
                     </View>
                     <View style={styles.card}>
@@ -3813,51 +4083,59 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       <Pressable
                         accessibilityRole="button"
                         accessibilityState={{ expanded: showAnnualBreakdown }}
-                        onPress={() => setShowAnnualBreakdown((current) => !current)}
+                        onPress={() =>
+                          setShowAnnualBreakdown((current) => !current)
+                        }
                         style={styles.disclaimerToggle}
                       >
-                        <Text style={styles.sectionTitle}>{t("dashboard.annualExpenseByCategory")}</Text>
-                        <Text style={styles.link}>{showAnnualBreakdown ? t("schedule.collapse") : t("schedule.expand")}</Text>
+                        <Text style={styles.sectionTitle}>
+                          {t("dashboard.annualExpenseByCategory")}
+                        </Text>
+                        <Text style={styles.link}>
+                          {showAnnualBreakdown
+                            ? t("schedule.collapse")
+                            : t("schedule.expand")}
+                        </Text>
                       </Pressable>
                       {showAnnualBreakdown ? (
-                      <>
-                      {annualDataReady &&
-                      annualCategoryStats.categoryShares.length ? (
-                        <ExpenseCategoryDonut
-                          items={annualCategoryStats.categoryShares}
-                          accessibilityLabel={t(
-                            "dashboard.annualCategoryChartAccessible",
+                        <>
+                          {annualDataReady &&
+                          annualCategoryStats.categoryShares.length ? (
+                            <ExpenseCategoryDonut
+                              items={annualCategoryStats.categoryShares}
+                              accessibilityLabel={t(
+                                "dashboard.annualCategoryChartAccessible",
+                              )}
+                              total={annualCategoryStats.categoryShares.reduce(
+                                (total, item) => total + item.amount,
+                                0,
+                              )}
+                              format={formatAmount}
+                            />
+                          ) : (
+                            <Text style={styles.muted}>
+                              {isLoadingAnnual
+                                ? t("common.loading")
+                                : t("dashboard.noAnnualCategoryExpenses")}
+                            </Text>
                           )}
-                          total={annualCategoryStats.categoryShares.reduce(
-                            (total, item) => total + item.amount,
-                            0,
+                          <Text style={styles.sectionTitle}>
+                            {t("dashboard.annualExpenseByLabel")}
+                          </Text>
+                          {annualDataReady &&
+                          annualCategoryStats.labelShares.length ? (
+                            <ExpenseLabelBreakdown
+                              items={annualCategoryStats.labelShares}
+                              format={formatAmount}
+                            />
+                          ) : (
+                            <Text style={styles.muted}>
+                              {isLoadingAnnual
+                                ? t("common.loading")
+                                : t("dashboard.noAnnualLabelExpenses")}
+                            </Text>
                           )}
-                          format={formatAmount}
-                        />
-                      ) : (
-                        <Text style={styles.muted}>
-                          {isLoadingAnnual
-                            ? t("common.loading")
-                            : t("dashboard.noAnnualCategoryExpenses")}
-                        </Text>
-                      )}
-                      <Text style={styles.sectionTitle}>
-                        {t("dashboard.annualExpenseByLabel")}
-                      </Text>
-                      {annualDataReady &&
-                      annualCategoryStats.labelShares.length ? (
-                        <ExpenseLabelBreakdown
-                          items={annualCategoryStats.labelShares}
-                          format={formatAmount}
-                        />
-                      ) : (
-                        <Text style={styles.muted}>
-                          {isLoadingAnnual
-                            ? t("common.loading")
-                            : t("dashboard.noAnnualLabelExpenses")}
-                        </Text>
-                      )}
-                      </>
+                        </>
                       ) : null}
                       {annualSummary &&
                       annualSummaryBudgetId === selectedBudgetId ? (
@@ -4322,30 +4600,31 @@ function DesktopNavigation({
 
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-    <View style={styles.desktopNavigation} accessibilityRole="tablist">
-      {destinations.map((destination) => (
-        <Pressable
-          key={destination.key}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: current === destination.key }}
-          onPress={() => onSelect(destination.key)}
-          style={[
-            styles.desktopNavigationItem,
-            current === destination.key && styles.desktopNavigationItemSelected,
-          ]}
-        >
-          <Text
+      <View style={styles.desktopNavigation} accessibilityRole="tablist">
+        {destinations.map((destination) => (
+          <Pressable
+            key={destination.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: current === destination.key }}
+            onPress={() => onSelect(destination.key)}
             style={[
-              styles.desktopNavigationText,
+              styles.desktopNavigationItem,
               current === destination.key &&
-                styles.desktopNavigationTextSelected,
+                styles.desktopNavigationItemSelected,
             ]}
           >
-            {destination.label}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
+            <Text
+              style={[
+                styles.desktopNavigationText,
+                current === destination.key &&
+                  styles.desktopNavigationTextSelected,
+              ]}
+            >
+              {destination.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
     </ScrollView>
   );
 }
@@ -5120,7 +5399,12 @@ const styles = StyleSheet.create({
   },
   disclaimerCompact: { padding: 12, gap: 2 },
   disclaimerTitle: { color: "#234b34", fontWeight: "700", fontSize: 15 },
-  disclaimerToggle: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  disclaimerToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
   disclaimerText: { color: "#365643", fontSize: 14, lineHeight: 21 },
   sectionTitle: {
     color: "#18291f",
@@ -5239,10 +5523,36 @@ const styles = StyleSheet.create({
   summary: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   summaryCards: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   summaryCardsCompact: { flexDirection: "row" },
-  periodNavigation: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingVertical: 6 },
-  periodNavigationButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: 10, borderWidth: 1, borderColor: "#c5d9c7", backgroundColor: "#fff" },
-  periodNavigationArrow: { color: "#285c3c", fontSize: 26, lineHeight: 30, fontWeight: "600" },
-  periodNavigationLabel: { flex: 1, color: "#26382d", textAlign: "center", fontSize: 14, fontWeight: "600" },
+  periodNavigation: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingVertical: 6,
+  },
+  periodNavigationButton: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#c5d9c7",
+    backgroundColor: "#fff",
+  },
+  periodNavigationArrow: {
+    color: "#285c3c",
+    fontSize: 26,
+    lineHeight: 30,
+    fontWeight: "600",
+  },
+  periodNavigationLabel: {
+    flex: 1,
+    color: "#26382d",
+    textAlign: "center",
+    fontSize: 14,
+    fontWeight: "600",
+  },
   summaryItem: {
     flex: 1,
     minWidth: 210,
@@ -5400,7 +5710,11 @@ const styles = StyleSheet.create({
   annualInput: { gap: 4, width: 140 },
   yearInput: { width: 100 },
   list: { backgroundColor: "#fff", borderRadius: 12, paddingHorizontal: 14 },
-  loadMoreButton: { alignSelf: "center", paddingVertical: 14, paddingHorizontal: 20 },
+  loadMoreButton: {
+    alignSelf: "center",
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+  },
   scheduleList: { marginTop: 8, borderTopColor: "#edf1ed", borderTopWidth: 1 },
   scheduleHeader: {
     flexDirection: "row",

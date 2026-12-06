@@ -186,7 +186,12 @@ export type AnnualStatisticsResponse = {
     adjustment_amount: number;
   }[];
   categories: { category_id: string; amount: number }[];
-  labels: { category_id: string; label_id: string; label_name: string; amount: number }[];
+  labels: {
+    category_id: string;
+    label_id: string;
+    label_name: string;
+    amount: number;
+  }[];
 };
 
 export type PeriodStatisticsResponse = {
@@ -201,7 +206,12 @@ export type PeriodStatisticsResponse = {
     adjusted_amount: number;
     balance_amount: number;
   }[];
-  labels: { category_id: string; label_id: string; label_name: string; amount: number }[];
+  labels: {
+    category_id: string;
+    label_id: string;
+    label_name: string;
+    amount: number;
+  }[];
 };
 
 export type SavingsGoalTotal = { goal_id: string; reserved_amount: number };
@@ -306,19 +316,40 @@ export const spendwiseApi = {
   listBudgets: (token: string) => request<Budget[]>(token, "/budgets"),
   listSavingsGoals: (token: string, budgetId: string) =>
     request<SavingsGoal[]>(token, `/budgets/${budgetId}/savings-goals`),
-  listSavingsReservations: (token: string, budgetId: string, periodId: string, offset = 0) =>
+  listSavingsReservations: (
+    token: string,
+    budgetId: string,
+    periodId: string,
+    offset = 0,
+  ) =>
     request<SavingsReservation[]>(
       token,
       `/budgets/${budgetId}/savings-goals/reservations?periodId=${encodeURIComponent(periodId)}&limit=20&offset=${offset}`,
     ),
   listSavingsGoalTotals: (token: string, budgetId: string) =>
-    request<SavingsGoalTotal[]>(token, `/budgets/${budgetId}/savings-goals/totals`),
-  getSavingsPeriodReservationTotal: (token: string, budgetId: string, periodId: string) =>
-    request<number>(token, `/budgets/${budgetId}/savings-goals/reservations/period-total?periodId=${encodeURIComponent(periodId)}`),
+    request<SavingsGoalTotal[]>(
+      token,
+      `/budgets/${budgetId}/savings-goals/totals`,
+    ),
+  getSavingsPeriodReservationTotal: (
+    token: string,
+    budgetId: string,
+    periodId: string,
+  ) =>
+    request<number>(
+      token,
+      `/budgets/${budgetId}/savings-goals/reservations/period-total?periodId=${encodeURIComponent(periodId)}`,
+    ),
   getAnnualStatistics: (token: string, budgetId: string, year: number) =>
-    request<AnnualStatisticsResponse>(token, `/budgets/${budgetId}/statistics/annual?year=${year}`),
+    request<AnnualStatisticsResponse>(
+      token,
+      `/budgets/${budgetId}/statistics/annual?year=${year}`,
+    ),
   getPeriodStatistics: (token: string, budgetId: string, periodId: string) =>
-    request<PeriodStatisticsResponse>(token, `/budgets/${budgetId}/statistics/period?periodId=${encodeURIComponent(periodId)}`),
+    request<PeriodStatisticsResponse>(
+      token,
+      `/budgets/${budgetId}/statistics/period?periodId=${encodeURIComponent(periodId)}`,
+    ),
   createSavingsGoal: (
     token: string,
     budgetId: string,

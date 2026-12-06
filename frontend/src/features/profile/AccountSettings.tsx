@@ -261,54 +261,60 @@ export function AccountSettings({
           </Text>
         </Pressable>
         {showDeleteSection ? (
-        <>
-        <Text style={styles.description}>{t("account.deleteDescription")}</Text>
-        {options.map((option) => (
-          <View key={option.budgetId} style={styles.transfer}>
-            <Text style={styles.label}>
-              {t("account.transferBudget", { name: option.budgetName })}
+          <>
+            <Text style={styles.description}>
+              {t("account.deleteDescription")}
             </Text>
-            {option.transferTargets.length ? (
-              <View style={styles.targets}>
-                {option.transferTargets.map((target) => (
-                  <Choice
-                    key={target.memberId}
-                    label={target.displayName || t("account.unnamedMember")}
-                    selected={
-                      selectedTargets[option.budgetId] === target.memberId
-                    }
-                    onPress={() =>
-                      setSelectedTargets((current) => ({
-                        ...current,
-                        [option.budgetId]: target.memberId,
-                      }))
-                    }
-                  />
-                ))}
+            {options.map((option) => (
+              <View key={option.budgetId} style={styles.transfer}>
+                <Text style={styles.label}>
+                  {t("account.transferBudget", { name: option.budgetName })}
+                </Text>
+                {option.transferTargets.length ? (
+                  <View style={styles.targets}>
+                    {option.transferTargets.map((target) => (
+                      <Choice
+                        key={target.memberId}
+                        label={target.displayName || t("account.unnamedMember")}
+                        selected={
+                          selectedTargets[option.budgetId] === target.memberId
+                        }
+                        onPress={() =>
+                          setSelectedTargets((current) => ({
+                            ...current,
+                            [option.budgetId]: target.memberId,
+                          }))
+                        }
+                      />
+                    ))}
+                  </View>
+                ) : (
+                  <Text style={styles.error}>
+                    {t("account.noTransferTargets")}
+                  </Text>
+                )}
               </View>
-            ) : (
-              <Text style={styles.error}>{t("account.noTransferTargets")}</Text>
-            )}
-          </View>
-        ))}
+            ))}
 
-        <View style={styles.acknowledgement}>
-          <Switch
-            accessibilityLabel={t("account.acknowledge")}
-            onValueChange={setAcknowledged}
-            value={acknowledged}
-            trackColor={{ false: "#bdcbbf", true: "#7c9b82" }}
-            thumbColor={acknowledged ? "#285c3c" : undefined}
-          />
-          <Text style={styles.description}>{t("account.acknowledge")}</Text>
-        </View>
-        <ActionButton
-          danger
-          disabled={!canDelete}
-          label={isDeleting ? t("account.deleting") : t("account.deleteButton")}
-          onPress={deleteAccount}
-        />
-        </>
+            <View style={styles.acknowledgement}>
+              <Switch
+                accessibilityLabel={t("account.acknowledge")}
+                onValueChange={setAcknowledged}
+                value={acknowledged}
+                trackColor={{ false: "#bdcbbf", true: "#7c9b82" }}
+                thumbColor={acknowledged ? "#285c3c" : undefined}
+              />
+              <Text style={styles.description}>{t("account.acknowledge")}</Text>
+            </View>
+            <ActionButton
+              danger
+              disabled={!canDelete}
+              label={
+                isDeleting ? t("account.deleting") : t("account.deleteButton")
+              }
+              onPress={deleteAccount}
+            />
+          </>
         ) : null}
       </View>
     </ScrollView>
@@ -416,8 +422,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dangerCard: { borderColor: "#e5c7c3" },
-  deleteSectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  deleteSectionToggle: { color: "#8d2c23", fontWeight: "700", textDecorationLine: "underline" },
+  deleteSectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  deleteSectionToggle: {
+    color: "#8d2c23",
+    fontWeight: "700",
+    textDecorationLine: "underline",
+  },
   sectionTitle: { color: "#18291f", fontSize: 20, fontWeight: "700" },
   dangerTitle: { color: "#8d2c23", fontSize: 20, fontWeight: "700" },
   description: { color: "#4c5d52", fontSize: 15, lineHeight: 22 },
