@@ -906,6 +906,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await expect(page.getByText("Profile updated.")).toBeVisible();
   expect(state.profile.full_name).toBe("Updated Pilot");
 
+  await page.getByRole("button", { name: "Delete account" }).click();
   await expect(
     page.getByRole("button", { name: "Request account deletion" }),
   ).toBeDisabled();
