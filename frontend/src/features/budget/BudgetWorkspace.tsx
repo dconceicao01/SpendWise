@@ -2370,6 +2370,12 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                 ))}
               </View>
             ) : null}
+            {selectedBudget?.budget_type === "SHARED" ? (
+              <BudgetInvitations
+                accessToken={accessToken}
+                budgetId={selectedBudget.id}
+              />
+            ) : null}
           </View>
         ) : budgets.length > 0 && !isCreatingBudget && !editingBudgetId ? (
           <>
@@ -2467,13 +2473,6 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       : t("dashboard.detailDescription")}
                 </Text>
               </View>
-            ) : null}
-            {workspaceView === "budgets" &&
-            selectedBudget?.budget_type === "SHARED" ? (
-              <BudgetInvitations
-                accessToken={accessToken}
-                budgetId={selectedBudget.id}
-              />
             ) : null}
             {isLoadingWorkspace ? (
               <View style={styles.card}>
@@ -2944,7 +2943,6 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                         <View style={styles.card}>
                           <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel={t("schedule.title")}
                             accessibilityState={{
                               expanded: showIncomeSchedules,
                             }}
