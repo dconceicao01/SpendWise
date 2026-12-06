@@ -793,7 +793,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
     .fill("Recurring salary");
   await page.getByRole("button", { name: "Create recurring income" }).click();
   await expect(page.getByText("Recurring income created.")).toBeVisible();
-  await page.getByRole("button", { name: "Recurring income" }).click();
+  await page.getByRole("button", { name: /^Recurring income Show$/ }).click();
   await expect(page.getByText("Recurring salary")).toBeVisible();
 
   await page.getByRole("button", { name: "Expenses" }).click();
@@ -830,6 +830,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await page.getByRole("button", { name: "View summary" }).click();
   await expect(page.getByText(/1,000\.00/).last()).toBeVisible();
   await expect(page.getByText(/200\.00/).last()).toBeVisible();
+  await page.getByRole("button", { name: /Expenses by category/ }).click();
   await expect(page.getByText("Expenses by category")).toBeVisible();
   await expect(
     page.getByText("Expenses by type within each category"),
