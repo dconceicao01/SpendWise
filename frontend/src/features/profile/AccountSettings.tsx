@@ -41,6 +41,7 @@ export function AccountSettings({
   >({});
   const [acknowledged, setAcknowledged] = useState(false);
   const [showDeleteSection, setShowDeleteSection] = useState(false);
+  const [expandedFaqItem, setExpandedFaqItem] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -162,7 +163,9 @@ export function AccountSettings({
       <View style={styles.header}>
         <View>
           <Text style={styles.eyebrow}>SPENDWISE</Text>
-          <Text style={styles.brand}>{t("account.title")}</Text>
+          <Text accessibilityRole="header" style={styles.brand}>
+            {t("account.title")}
+          </Text>
         </View>
         <View style={styles.headerActions}>
           <LanguageSwitcher />
@@ -248,6 +251,91 @@ export function AccountSettings({
         </View>
       ) : null}
 
+      <View style={styles.card}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>
+          {t("account.faq.title")}
+        </Text>
+        <Text style={styles.description}>{t("account.faq.description")}</Text>
+        <FaqGroup
+          title={t("account.faq.groups.budget")}
+          expandedFaqItem={expandedFaqItem}
+          onToggle={setExpandedFaqItem}
+          items={[
+            {
+              id: "budgetBasics",
+              question: t("account.faq.questions.budgetBasics"),
+              answer: t("account.faq.answers.budgetBasics"),
+            },
+            {
+              id: "allocations",
+              question: t("account.faq.questions.allocations"),
+              answer: t("account.faq.answers.allocations"),
+            },
+            {
+              id: "allocationChanges",
+              question: t("account.faq.questions.allocationChanges"),
+              answer: t("account.faq.answers.allocationChanges"),
+            },
+            {
+              id: "periods",
+              question: t("account.faq.questions.periods"),
+              answer: t("account.faq.answers.periods"),
+            },
+          ]}
+        />
+        <FaqGroup
+          title={t("account.faq.groups.movements")}
+          expandedFaqItem={expandedFaqItem}
+          onToggle={setExpandedFaqItem}
+          items={[
+            {
+              id: "adjustments",
+              question: t("account.faq.questions.adjustments"),
+              answer: t("account.faq.answers.adjustments"),
+            },
+            {
+              id: "expenseTypes",
+              question: t("account.faq.questions.expenseTypes"),
+              answer: t("account.faq.answers.expenseTypes"),
+            },
+            {
+              id: "recurringIncome",
+              question: t("account.faq.questions.recurringIncome"),
+              answer: t("account.faq.answers.recurringIncome"),
+            },
+          ]}
+        />
+        <FaqGroup
+          title={t("account.faq.groups.statistics")}
+          expandedFaqItem={expandedFaqItem}
+          onToggle={setExpandedFaqItem}
+          items={[
+            {
+              id: "statistics",
+              question: t("account.faq.questions.statistics"),
+              answer: t("account.faq.answers.statistics"),
+            },
+            {
+              id: "goals",
+              question: t("account.faq.questions.goals"),
+              answer: t("account.faq.answers.goals"),
+            },
+          ]}
+        />
+        <FaqGroup
+          title={t("account.faq.groups.invoices")}
+          expandedFaqItem={expandedFaqItem}
+          onToggle={setExpandedFaqItem}
+          items={[
+            {
+              id: "invoices",
+              question: t("account.faq.questions.invoices"),
+              answer: t("account.faq.answers.invoices"),
+            },
+          ]}
+        />
+      </View>
+
       <View style={[styles.card, styles.dangerCard]}>
         <Pressable
           accessibilityRole="button"
@@ -318,6 +406,53 @@ export function AccountSettings({
         ) : null}
       </View>
     </ScrollView>
+  );
+}
+
+type FaqGroupProps = {
+  title: string;
+  expandedFaqItem: string | null;
+  onToggle: (id: string | null) => void;
+  items: { id: string; question: string; answer: string }[];
+};
+
+function FaqGroup({ title, expandedFaqItem, onToggle, items }: FaqGroupProps) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <View style={styles.faqGroup}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        onPress={() => setExpanded((current) => !current)}
+        style={styles.faqGroupToggle}
+      >
+        <Text style={styles.faqGroupTitle}>{title}</Text>
+        <Text style={styles.faqToggle}>{expanded ? "−" : "+"}</Text>
+      </Pressable>
+      {expanded
+        ? items.map(({ id, question, answer }) => {
+            const answerExpanded = expandedFaqItem === id;
+            return (
+              <View key={id} style={styles.faqItem}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: answerExpanded }}
+                  onPress={() => onToggle(answerExpanded ? null : id)}
+                  style={styles.faqQuestion}
+                >
+                  <Text style={styles.faqQuestionText}>{question}</Text>
+                  <Text style={styles.faqToggle}>
+                    {answerExpanded ? "−" : "+"}
+                  </Text>
+                </Pressable>
+                {answerExpanded ? (
+                  <Text style={styles.faqAnswer}>{answer}</Text>
+                ) : null}
+              </View>
+            );
+          })
+        : null}
+    </View>
   );
 }
 
@@ -434,6 +569,47 @@ const styles = StyleSheet.create({
     textDecorationLine: "underline",
   },
   sectionTitle: { color: "#18291f", fontSize: 20, fontWeight: "700" },
+  faqGroup: { gap: 4, paddingTop: 10 },
+  faqGroupToggle: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    borderTopColor: "#edf1ed",
+    borderTopWidth: 1,
+    paddingVertical: 8,
+  },
+  faqGroupTitle: {
+    flex: 1,
+    color: "#35684b",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  faqItem: { borderTopColor: "#edf1ed", borderTopWidth: 1 },
+  faqQuestion: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingVertical: 10,
+  },
+  faqQuestionText: {
+    flex: 1,
+    color: "#26382d",
+    fontSize: 15,
+    fontWeight: "600",
+    lineHeight: 21,
+  },
+  faqToggle: { color: "#285c3c", fontSize: 21, fontWeight: "600" },
+  faqAnswer: {
+    color: "#4c5d52",
+    fontSize: 14,
+    lineHeight: 21,
+    paddingBottom: 12,
+    paddingRight: 22,
+  },
   dangerTitle: { color: "#8d2c23", fontSize: 20, fontWeight: "700" },
   description: { color: "#4c5d52", fontSize: 15, lineHeight: 22 },
   muted: { color: "#4c5d52", fontSize: 14 },
