@@ -33,6 +33,7 @@ export function BudgetInvitations({ accessToken, budgetId }: Props) {
   const [notice, setNotice] = useState("");
   const [isError, setIsError] = useState(false);
   const [reload, setReload] = useState(0);
+  const [visibleInvitationCount, setVisibleInvitationCount] = useState(10);
 
   useEffect(() => {
     let active = true;
@@ -253,7 +254,7 @@ export function BudgetInvitations({ accessToken, budgetId }: Props) {
       {!isLoading && invitations.length === 0 ? (
         <Text style={styles.description}>{t("invitation.empty")}</Text>
       ) : null}
-      {invitations.map((invitation) => {
+      {invitations.slice(0, visibleInvitationCount).map((invitation) => {
         const pending =
           !invitation.accepted_at &&
           !invitation.revoked_at &&
@@ -293,6 +294,15 @@ export function BudgetInvitations({ accessToken, budgetId }: Props) {
           </View>
         );
       })}
+      {invitations.length > visibleInvitationCount ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setVisibleInvitationCount((current) => current + 10)}
+          style={styles.loadMoreButton}
+        >
+          <Text style={styles.loadMoreText}>{t("common.loadMore")}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -419,6 +429,12 @@ const styles = StyleSheet.create({
   invitationDetails: { flex: 1, gap: 3 },
   emailText: { color: "#18291f", fontSize: 15, fontWeight: "600" },
   revokeButton: { padding: 8 },
+  loadMoreButton: {
+    alignSelf: "center",
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+  },
+  loadMoreText: { color: "#285c3c", fontSize: 14, fontWeight: "700" },
   revokeText: { color: "#a33024", fontSize: 14, fontWeight: "700" },
   notice: { color: "#285c3c", fontSize: 14, lineHeight: 20 },
   error: { color: "#a33024", fontSize: 14, lineHeight: 20 },

@@ -92,6 +92,7 @@ const today = () => {
   return `${year}-${month}-${day}`;
 };
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+const initialListLimit = 10;
 
 function numberValue(value: string) {
   const normalized = value.trim().replace(",", ".");
@@ -173,7 +174,11 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   const isCompact = width < 600;
   const isNative = Platform.OS !== "web";
   const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [visibleBudgetCount, setVisibleBudgetCount] =
+    useState(initialListLimit);
   const [archivedBudgets, setArchivedBudgets] = useState<Budget[]>([]);
+  const [visibleArchivedBudgetCount, setVisibleArchivedBudgetCount] =
+    useState(initialListLimit);
   const [budgetAllocationSummaries, setBudgetAllocationSummaries] = useState<
     Record<string, BudgetAllocationSummary>
   >({});
@@ -211,6 +216,8 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   const [invoiceListFailed, setInvoiceListFailed] = useState(false);
   const [adjustments, setAdjustments] = useState<BudgetAdjustment[]>([]);
   const [savingsGoals, setSavingsGoals] = useState<SavingsGoal[]>([]);
+  const [visibleSavingsGoalCount, setVisibleSavingsGoalCount] =
+    useState(initialListLimit);
   const [savingsReservations, setSavingsReservations] = useState<
     SavingsReservation[]
   >([]);
@@ -255,11 +262,14 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   const [workspaceView, setWorkspaceView] =
     useState<WorkspaceView>("dashboard");
   const [isLoadingAnnual, setIsLoadingAnnual] = useState(false);
+  const [annualLoadFailed, setAnnualLoadFailed] = useState(false);
   const [tab, setTab] = useState<MovementTab>("income");
   const [showIncomeSchedules, setShowIncomeSchedules] = useState(false);
   const [showVirtualNotice, setShowVirtualNotice] = useState(false);
   const [showPeriodBreakdown, setShowPeriodBreakdown] = useState(false);
   const [showAnnualBreakdown, setShowAnnualBreakdown] = useState(false);
+  const [showAllDashboardCategories, setShowAllDashboardCategories] =
+    useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [budgetLoadFailed, setBudgetLoadFailed] = useState(false);
   const [showAccountSettings, setShowAccountSettings] = useState(false);
@@ -1231,17 +1241,39 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     const parsedPercent = savingsGoalAutoPercent.trim()
       ? Number(savingsGoalAutoPercent.replace(",", "."))
       : null;
+    const errors: Record<string, string> = {};
+    if (!savingsGoalName.trim()) {
+      errors.savingsGoalName = t("savings.goalNameRequired");
+    }
+    if (!parsedTarget) {
+      errors.savingsGoalTarget = t("savings.targetAmountInvalid");
+    }
     if (
-      !savingsGoalName.trim() ||
-      !parsedTarget ||
-      (parsedPercent !== null &&
-        (!Number.isFinite(parsedPercent) ||
-          parsedPercent <= 0 ||
-          parsedPercent > 100)) ||
-      (savingsGoalTargetDate && !isValidDate(savingsGoalTargetDate))
+      parsedPercent !== null &&
+      (!Number.isFinite(parsedPercent) ||
+        parsedPercent <= 0 ||
+        parsedPercent > 100)
     ) {
-      setIsError(true);
-      setNotice(t("savings.invalidGoal"));
+      errors.savingsGoalAutoPercent = t("savings.automaticPercentageInvalid");
+    }
+    if (savingsGoalTargetDate && !isValidDate(savingsGoalTargetDate)) {
+      errors.savingsGoalTargetDate = t("savings.targetDateInvalid");
+    }
+    setFieldErrors((current) => {
+      const next = { ...current };
+      for (const key of [
+        "savingsGoalName",
+        "savingsGoalTarget",
+        "savingsGoalAutoPercent",
+        "savingsGoalTargetDate",
+      ]) {
+        delete next[key];
+      }
+      return { ...next, ...errors };
+    });
+    if (Object.keys(errors).length || !parsedTarget) {
+      setIsError(false);
+      setNotice("");
       return;
     }
     setIsSaving(true);
@@ -1258,6 +1290,14 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
       setSavingsGoalTarget("");
       setSavingsGoalAutoPercent("");
       setSavingsGoalTargetDate("");
+      setFieldErrors((current) => {
+        const next = { ...current };
+        delete next.savingsGoalName;
+        delete next.savingsGoalTarget;
+        delete next.savingsGoalAutoPercent;
+        delete next.savingsGoalTargetDate;
+        return next;
+      });
       await loadWorkspace(selectedBudgetId);
       setShowSavingsGoalForm(false);
       setNotice(t("savings.goalCreated"));
@@ -1273,11 +1313,29 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     if (!selectedBudgetId || !selectedPeriodId || !savingsReservationGoalId)
       return;
     const parsedAmount = numberValue(savingsReservationAmount);
-    if (!parsedAmount || parsedAmount > availableToReserve) {
-      setIsError(true);
-      setNotice(t("savings.amountExceedsAvailable"));
+    if (!parsedAmount) {
+      setFieldErrors((current) => ({
+        ...current,
+        savingsReservationAmount: t("savings.reservationAmountInvalid"),
+      }));
+      setIsError(false);
+      setNotice("");
       return;
     }
+    if (parsedAmount > availableToReserve) {
+      setFieldErrors((current) => ({
+        ...current,
+        savingsReservationAmount: t("savings.amountExceedsAvailable"),
+      }));
+      setIsError(false);
+      setNotice("");
+      return;
+    }
+    setFieldErrors((current) => {
+      const next = { ...current };
+      delete next.savingsReservationAmount;
+      return next;
+    });
     setIsSaving(true);
     setIsError(false);
     setNotice("");
@@ -1636,6 +1694,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     // triggered by the dashboard effect.
     await Promise.resolve();
     const year = Number(annualYear);
+    setAnnualLoadFailed(false);
     setIsLoadingAnnual(true);
     try {
       const summary = await spendwiseApi.getAnnualStatistics(
@@ -1681,12 +1740,11 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
       }
     } catch {
       if (requestId !== annualRequestId.current) return;
-      setIsError(true);
-      setNotice(t("dashboard.loadError"));
+      setAnnualLoadFailed(true);
     } finally {
       if (requestId === annualRequestId.current) setIsLoadingAnnual(false);
     }
-  }, [accessToken, annualYear, currentMonthKey, selectedBudgetId, t]);
+  }, [accessToken, annualYear, currentMonthKey, selectedBudgetId]);
 
   useEffect(() => {
     if (
@@ -1986,6 +2044,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     setSelectedBudgetId(budgetId);
     setIsLoadingWorkspace(true);
     setIsLoadingAnnual(false);
+    setAnnualLoadFailed(false);
     setWorkspaceLoadFailed(false);
     setSelectedPeriodId("");
     setPeriodStatistics(null);
@@ -2100,7 +2159,10 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
         <View style={[styles.header, isCompact && styles.headerCompact]}>
           <View>
             {!isNative ? <Text style={styles.eyebrow}>SPENDWISE</Text> : null}
-            <Text style={[styles.brand, isCompact && styles.brandCompact]}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.brand, isCompact && styles.brandCompact]}
+            >
               {workspaceView === "dashboard"
                 ? t("mobileNav.home")
                 : workspaceView === "movement"
@@ -2190,6 +2252,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
         {notice && !budgetLoadFailed ? (
           <Text
             accessibilityLiveRegion="polite"
+            accessibilityRole={isError ? "alert" : undefined}
             style={isError ? styles.error : styles.notice}
           >
             {notice}
@@ -2239,7 +2302,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
             <Text style={styles.sectionTitle}>{t("budget.title")}</Text>
             <Text style={styles.muted}>{t("budget.select")}</Text>
             {budgets.length ? (
-              budgets.map((budget) => (
+              budgets.slice(0, visibleBudgetCount).map((budget) => (
                 <View key={budget.id} style={styles.budgetHubEntry}>
                   <Pressable
                     accessibilityRole="button"
@@ -2340,6 +2403,17 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                 />
               </View>
             )}
+            {budgets.length > visibleBudgetCount ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  setVisibleBudgetCount((current) => current + initialListLimit)
+                }
+                style={styles.loadMoreButton}
+              >
+                <Text style={styles.link}>{t("common.loadMore")}</Text>
+              </Pressable>
+            ) : null}
             {budgets.length ? (
               <ActionButton
                 label={t("budget.new")}
@@ -2351,23 +2425,38 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                 <Text style={styles.sectionTitle}>
                   {t("budget.archivedTitle")}
                 </Text>
-                {archivedBudgets.map((budget) => (
-                  <View key={budget.id} style={styles.archivedBudgetItem}>
-                    <View style={styles.entryText}>
-                      <Text style={styles.entryTitle}>{budget.name}</Text>
-                      <Text style={styles.muted}>
-                        {t("budget.archivedStatus")} · {budget.currency_code}
-                      </Text>
+                {archivedBudgets
+                  .slice(0, visibleArchivedBudgetCount)
+                  .map((budget) => (
+                    <View key={budget.id} style={styles.archivedBudgetItem}>
+                      <View style={styles.entryText}>
+                        <Text style={styles.entryTitle}>{budget.name}</Text>
+                        <Text style={styles.muted}>
+                          {t("budget.archivedStatus")} · {budget.currency_code}
+                        </Text>
+                      </View>
+                      {budget.current_user_role === "OWNER" ? (
+                        <ActionButton
+                          disabled={isSaving}
+                          label={t("budget.restore")}
+                          onPress={() => void restoreBudget(budget.id)}
+                        />
+                      ) : null}
                     </View>
-                    {budget.current_user_role === "OWNER" ? (
-                      <ActionButton
-                        disabled={isSaving}
-                        label={t("budget.restore")}
-                        onPress={() => void restoreBudget(budget.id)}
-                      />
-                    ) : null}
-                  </View>
-                ))}
+                  ))}
+                {archivedBudgets.length > visibleArchivedBudgetCount ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() =>
+                      setVisibleArchivedBudgetCount(
+                        (current) => current + initialListLimit,
+                      )
+                    }
+                    style={styles.loadMoreButton}
+                  >
+                    <Text style={styles.link}>{t("common.loadMore")}</Text>
+                  </Pressable>
+                ) : null}
               </View>
             ) : null}
             {selectedBudget?.budget_type === "SHARED" ? (
@@ -2475,12 +2564,19 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
               </View>
             ) : null}
             {isLoadingWorkspace ? (
-              <View style={styles.card}>
+              <View
+                accessibilityRole="progressbar"
+                accessibilityLabel={t("common.loading")}
+                style={styles.card}
+              >
+                <ActivityIndicator color="#285c3c" />
                 <Text style={styles.muted}>{t("common.loading")}</Text>
               </View>
             ) : workspaceLoadFailed ? (
               <View style={styles.card}>
-                <Text style={styles.error}>{t("budget.loadError")}</Text>
+                <Text accessibilityRole="alert" style={styles.error}>
+                  {t("budget.loadError")}
+                </Text>
                 <ActionButton
                   label={t("common.retry")}
                   onPress={() => void loadWorkspace().catch(() => undefined)}
@@ -2654,37 +2750,62 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                         })}
                       </Text>
                       <View style={styles.list}>
-                        {categoryBalances.map((item) => (
-                          <View key={item.category.id} style={styles.entry}>
-                            <View style={styles.entryText}>
-                              <Text style={styles.entryTitle}>
-                                {item.category.name}
-                                {activeAllocationPercentages.has(
-                                  item.category.id,
-                                )
-                                  ? ` · ${percentageFormat.format(activeAllocationPercentages.get(item.category.id) ?? 0)}%`
-                                  : ""}
-                              </Text>
-                              <Text style={styles.muted}>
-                                {t("dashboard.allocated")}:{" "}
-                                {formatAmount.format(item.allocated)} ·{" "}
-                                {t("dashboard.spent")}:{" "}
-                                {formatAmount.format(item.spent)} ·{" "}
-                                {t("dashboard.adjusted")}:{" "}
-                                {formatAmount.format(item.adjusted)}
-                              </Text>
+                        {categoryBalances
+                          .slice(
+                            0,
+                            showAllDashboardCategories
+                              ? categoryBalances.length
+                              : 5,
+                          )
+                          .map((item) => (
+                            <View key={item.category.id} style={styles.entry}>
+                              <View style={styles.entryText}>
+                                <Text style={styles.entryTitle}>
+                                  {item.category.name}
+                                  {activeAllocationPercentages.has(
+                                    item.category.id,
+                                  )
+                                    ? ` · ${percentageFormat.format(activeAllocationPercentages.get(item.category.id) ?? 0)}%`
+                                    : ""}
+                                </Text>
+                                <Text style={styles.muted}>
+                                  {t("dashboard.allocated")}:{" "}
+                                  {formatAmount.format(item.allocated)} ·{" "}
+                                  {t("dashboard.spent")}:{" "}
+                                  {formatAmount.format(item.spent)} ·{" "}
+                                  {t("dashboard.adjusted")}:{" "}
+                                  {formatAmount.format(item.adjusted)}
+                                </Text>
+                              </View>
+                              <View style={styles.balanceValue}>
+                                <Text style={styles.muted}>
+                                  {t("dashboard.balance")}
+                                </Text>
+                                <Text style={styles.entryAmount}>
+                                  {formatAmount.format(item.balance)}
+                                </Text>
+                              </View>
                             </View>
-                            <View style={styles.balanceValue}>
-                              <Text style={styles.muted}>
-                                {t("dashboard.balance")}
-                              </Text>
-                              <Text style={styles.entryAmount}>
-                                {formatAmount.format(item.balance)}
-                              </Text>
-                            </View>
-                          </View>
-                        ))}
+                          ))}
                       </View>
+                      {categoryBalances.length > 5 ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityState={{
+                            expanded: showAllDashboardCategories,
+                          }}
+                          onPress={() =>
+                            setShowAllDashboardCategories((current) => !current)
+                          }
+                          style={styles.inlineAction}
+                        >
+                          <Text style={styles.link}>
+                            {showAllDashboardCategories
+                              ? t("schedule.collapse")
+                              : t("common.loadMore")}
+                          </Text>
+                        </Pressable>
+                      ) : null}
                       <Pressable
                         accessibilityRole="button"
                         onPress={() => {
@@ -2698,12 +2819,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                         </Text>
                       </Pressable>
                     </View>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t("dashboard.viewStatistics")}
-                      onPress={() => setWorkspaceView("statistics")}
-                      style={styles.statisticsPreview}
-                    >
+                    <View style={styles.statisticsPreview}>
                       <View style={styles.statisticsHeading}>
                         <View style={styles.entryText}>
                           <Text style={styles.sectionTitle}>
@@ -2715,9 +2831,15 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                             })}
                           </Text>
                         </View>
-                        <Text style={styles.link}>
-                          {t("dashboard.viewStatistics")}
-                        </Text>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => setWorkspaceView("statistics")}
+                          hitSlop={8}
+                        >
+                          <Text style={styles.link}>
+                            {t("dashboard.viewStatistics")}
+                          </Text>
+                        </Pressable>
                       </View>
                       {dashboardStatsReady ? (
                         <View style={styles.monthSummaryRow}>
@@ -2728,10 +2850,18 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                             )}
                           />
                         </View>
+                      ) : annualLoadFailed ? (
+                        <Text style={styles.muted}>—</Text>
                       ) : (
                         <Text style={styles.muted}>{t("common.loading")}</Text>
                       )}
-                      {isLoadingAnnual ? (
+                      {annualLoadFailed ? (
+                        <InlineLoadFailure
+                          message={t("dashboard.loadError")}
+                          retryLabel={t("common.retry")}
+                          onRetry={() => void loadAnnualSummary()}
+                        />
+                      ) : isLoadingAnnual ? (
                         <Text style={styles.muted}>{t("common.loading")}</Text>
                       ) : annualDataReady && annualHasActivity ? (
                         <AnnualBarChart months={annualMonths} />
@@ -2740,7 +2870,31 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                           {t("dashboard.noChartData")}
                         </Text>
                       )}
-                    </Pressable>
+                    </View>
+                    <View style={styles.dashboardShortcuts}>
+                      <DashboardShortcut
+                        title={t("dashboard.invoiceCardTitle")}
+                        description={t("dashboard.invoiceCardDescription")}
+                        action={t("dashboard.openInvoices")}
+                        onPress={() => {
+                          const year = String(new Date().getFullYear());
+                          setInvoiceYear(year);
+                          setInvoiceMonth("");
+                          setRequestedInvoices([]);
+                          setInvoiceListFailed(false);
+                          setWorkspaceView("invoices");
+                          void loadRequestedInvoices(year, "");
+                        }}
+                      />
+                      <DashboardShortcut
+                        title={t("savings.title")}
+                        description={t("savings.dashboardDescription")}
+                        action={t("savings.openGoals", {
+                          count: savingsGoals.length,
+                        })}
+                        onPress={() => setWorkspaceView("savings")}
+                      />
+                    </View>
                   </>
                 ) : null}
                 {workspaceView === "savings" ? (
@@ -2769,36 +2923,77 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                           {t("savings.goalName")}
                         </Text>
                         <TextInput
+                          accessibilityLabel={t("savings.goalName")}
                           value={savingsGoalName}
-                          onChangeText={setSavingsGoalName}
+                          onChangeText={(value) => {
+                            setSavingsGoalName(value);
+                            clearFieldError("savingsGoalName");
+                          }}
                           maxLength={120}
-                          style={styles.input}
+                          style={[
+                            styles.input,
+                            fieldErrors.savingsGoalName && styles.inputInvalid,
+                          ]}
                         />
+                        <FieldError message={fieldErrors.savingsGoalName} />
                         <Text style={styles.label}>
                           {t("savings.targetAmount")}
                         </Text>
                         <TextInput
+                          accessibilityLabel={t("savings.targetAmount")}
                           value={savingsGoalTarget}
-                          onChangeText={setSavingsGoalTarget}
+                          onChangeText={(value) => {
+                            setSavingsGoalTarget(value);
+                            clearFieldError("savingsGoalTarget");
+                          }}
                           keyboardType="decimal-pad"
-                          style={styles.input}
+                          style={[
+                            styles.input,
+                            fieldErrors.savingsGoalTarget &&
+                              styles.inputInvalid,
+                          ]}
                         />
+                        <FieldError message={fieldErrors.savingsGoalTarget} />
                         <Text style={styles.label}>
                           {t("savings.targetDateOptional")}
                         </Text>
                         <DateInput
+                          accessibilityLabel={t("savings.targetDateOptional")}
                           value={savingsGoalTargetDate}
-                          onChangeText={setSavingsGoalTargetDate}
-                          style={styles.input}
+                          onChangeText={(value) => {
+                            setSavingsGoalTargetDate(value);
+                            clearFieldError("savingsGoalTargetDate");
+                          }}
+                          style={[
+                            styles.input,
+                            fieldErrors.savingsGoalTargetDate &&
+                              styles.inputInvalid,
+                          ]}
+                        />
+                        <FieldError
+                          message={fieldErrors.savingsGoalTargetDate}
                         />
                         <Text style={styles.label}>
                           {t("savings.automaticPercentageOptional")}
                         </Text>
                         <TextInput
+                          accessibilityLabel={t(
+                            "savings.automaticPercentageOptional",
+                          )}
                           value={savingsGoalAutoPercent}
-                          onChangeText={setSavingsGoalAutoPercent}
+                          onChangeText={(value) => {
+                            setSavingsGoalAutoPercent(value);
+                            clearFieldError("savingsGoalAutoPercent");
+                          }}
                           keyboardType="decimal-pad"
-                          style={styles.input}
+                          style={[
+                            styles.input,
+                            fieldErrors.savingsGoalAutoPercent &&
+                              styles.inputInvalid,
+                          ]}
+                        />
+                        <FieldError
+                          message={fieldErrors.savingsGoalAutoPercent}
                         />
                         <Text style={styles.muted}>
                           {t("savings.automaticHelp")}
@@ -2815,7 +3010,11 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       </>
                     ) : null}
                     {notice ? (
-                      <Text style={isError ? styles.error : styles.muted}>
+                      <Text
+                        accessibilityLiveRegion="polite"
+                        accessibilityRole={isError ? "alert" : undefined}
+                        style={isError ? styles.error : styles.muted}
+                      >
                         {notice}
                       </Text>
                     ) : null}
@@ -2827,76 +3026,107 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                         amount: formatAmount.format(availableToReserve),
                       })}
                     </Text>
-                    {savingsGoals.map((goal) => {
-                      const saved = savingsProgressByGoal[goal.id] ?? 0;
-                      return (
-                        <View key={goal.id} style={styles.entry}>
-                          <View style={styles.entryText}>
-                            <Text style={styles.entryTitle}>{goal.name}</Text>
-                            <Text style={styles.muted}>
-                              {t("savings.goalProgress", {
-                                saved: formatAmount.format(saved),
-                                target: formatAmount.format(goal.target_amount),
-                              })}
-                            </Text>
-                            {goal.automatic_percentage !== null ? (
+                    {savingsGoals
+                      .slice(0, visibleSavingsGoalCount)
+                      .map((goal) => {
+                        const saved = savingsProgressByGoal[goal.id] ?? 0;
+                        return (
+                          <View key={goal.id} style={styles.entry}>
+                            <View style={styles.entryText}>
+                              <Text style={styles.entryTitle}>{goal.name}</Text>
                               <Text style={styles.muted}>
-                                {t("savings.automaticPercentage", {
-                                  percent: percentageFormat.format(
-                                    goal.automatic_percentage,
+                                {t("savings.goalProgress", {
+                                  saved: formatAmount.format(saved),
+                                  target: formatAmount.format(
+                                    goal.target_amount,
                                   ),
                                 })}
                               </Text>
-                            ) : null}
-                            {savingsReservationGoalId === goal.id ? (
-                              <>
+                              {goal.automatic_percentage !== null ? (
+                                <Text style={styles.muted}>
+                                  {t("savings.automaticPercentage", {
+                                    percent: percentageFormat.format(
+                                      goal.automatic_percentage,
+                                    ),
+                                  })}
+                                </Text>
+                              ) : null}
+                              {savingsReservationGoalId === goal.id ? (
+                                <>
+                                  <Pressable
+                                    accessibilityRole="button"
+                                    onPress={() =>
+                                      setSavingsReservationGoalId("")
+                                    }
+                                    style={styles.inlineAction}
+                                  >
+                                    <Text style={styles.link}>
+                                      {t("common.cancel")}
+                                    </Text>
+                                  </Pressable>
+                                  <TextInput
+                                    accessibilityLabel={t(
+                                      "savings.reservationAmount",
+                                    )}
+                                    value={savingsReservationAmount}
+                                    onChangeText={(value) => {
+                                      setSavingsReservationAmount(value);
+                                      clearFieldError(
+                                        "savingsReservationAmount",
+                                      );
+                                    }}
+                                    keyboardType="decimal-pad"
+                                    placeholder={t("savings.reservationAmount")}
+                                    style={[
+                                      styles.input,
+                                      fieldErrors.savingsReservationAmount &&
+                                        styles.inputInvalid,
+                                    ]}
+                                  />
+                                  <FieldError
+                                    message={
+                                      fieldErrors.savingsReservationAmount
+                                    }
+                                  />
+                                  <ActionButton
+                                    disabled={isSaving}
+                                    label={t("savings.reserveAction")}
+                                    onPress={() =>
+                                      void submitSavingsReservation()
+                                    }
+                                  />
+                                </>
+                              ) : (
                                 <Pressable
                                   accessibilityRole="button"
-                                  onPress={() =>
-                                    setSavingsReservationGoalId("")
-                                  }
+                                  onPress={() => {
+                                    setSavingsReservationGoalId(goal.id);
+                                    setSavingsReservationAmount("");
+                                  }}
                                   style={styles.inlineAction}
                                 >
                                   <Text style={styles.link}>
-                                    {t("common.cancel")}
+                                    {t("savings.reserveAction")}
                                   </Text>
                                 </Pressable>
-                                <TextInput
-                                  accessibilityLabel={t(
-                                    "savings.reservationAmount",
-                                  )}
-                                  value={savingsReservationAmount}
-                                  onChangeText={setSavingsReservationAmount}
-                                  keyboardType="decimal-pad"
-                                  placeholder={t("savings.reservationAmount")}
-                                  style={styles.input}
-                                />
-                                <ActionButton
-                                  disabled={isSaving}
-                                  label={t("savings.reserveAction")}
-                                  onPress={() =>
-                                    void submitSavingsReservation()
-                                  }
-                                />
-                              </>
-                            ) : (
-                              <Pressable
-                                accessibilityRole="button"
-                                onPress={() => {
-                                  setSavingsReservationGoalId(goal.id);
-                                  setSavingsReservationAmount("");
-                                }}
-                                style={styles.inlineAction}
-                              >
-                                <Text style={styles.link}>
-                                  {t("savings.reserveAction")}
-                                </Text>
-                              </Pressable>
-                            )}
+                              )}
+                            </View>
                           </View>
-                        </View>
-                      );
-                    })}
+                        );
+                      })}
+                    {savingsGoals.length > visibleSavingsGoalCount ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() =>
+                          setVisibleSavingsGoalCount(
+                            (current) => current + initialListLimit,
+                          )
+                        }
+                        style={styles.loadMoreButton}
+                      >
+                        <Text style={styles.link}>{t("common.loadMore")}</Text>
+                      </Pressable>
+                    ) : null}
                     {!savingsGoals.length ? (
                       <Text style={styles.muted}>{t("savings.noGoals")}</Text>
                     ) : null}
@@ -3807,7 +4037,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       onPress={() => void loadRequestedInvoices()}
                     />
                     {invoiceListFailed ? (
-                      <Text style={styles.error}>
+                      <Text accessibilityRole="alert" style={styles.error}>
                         {t("movement.invoiceListLoadError")}
                       </Text>
                     ) : isLoadingInvoices ? (
@@ -4064,7 +4294,13 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                           />
                         </View>
                       ) : null}
-                      {isLoadingAnnual ? (
+                      {annualLoadFailed ? (
+                        <InlineLoadFailure
+                          message={t("dashboard.loadError")}
+                          retryLabel={t("common.retry")}
+                          onRetry={() => void loadAnnualSummary()}
+                        />
+                      ) : isLoadingAnnual ? (
                         <Text style={styles.muted}>{t("common.loading")}</Text>
                       ) : annualDataReady && annualHasActivity ? (
                         <AnnualBarChart months={annualMonths} />
@@ -4109,7 +4345,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                             <Text style={styles.muted}>
                               {isLoadingAnnual
                                 ? t("common.loading")
-                                : t("dashboard.noAnnualCategoryExpenses")}
+                                : annualLoadFailed
+                                  ? t("dashboard.loadError")
+                                  : t("dashboard.noAnnualCategoryExpenses")}
                             </Text>
                           )}
                           <Text style={styles.sectionTitle}>
@@ -4125,7 +4363,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                             <Text style={styles.muted}>
                               {isLoadingAnnual
                                 ? t("common.loading")
-                                : t("dashboard.noAnnualLabelExpenses")}
+                                : annualLoadFailed
+                                  ? t("dashboard.loadError")
+                                  : t("dashboard.noAnnualLabelExpenses")}
                             </Text>
                           )}
                         </>
@@ -4841,6 +5081,50 @@ function StatisticsMetric({ label, value }: { label: string; value: string }) {
     <View style={styles.statisticsMetric}>
       <Text style={styles.muted}>{label}</Text>
       <Text style={styles.summaryValue}>{value}</Text>
+    </View>
+  );
+}
+
+function DashboardShortcut({
+  title,
+  description,
+  action,
+  onPress,
+}: {
+  title: string;
+  description: string;
+  action: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${description}. ${action}`}
+      onPress={onPress}
+      style={styles.dashboardShortcut}
+    >
+      <Text style={styles.dashboardShortcutTitle}>{title}</Text>
+      <Text style={styles.cardHint}>{description}</Text>
+      <Text style={styles.link}>{action} ›</Text>
+    </Pressable>
+  );
+}
+
+function InlineLoadFailure({
+  message,
+  retryLabel,
+  onRetry,
+}: {
+  message: string;
+  retryLabel: string;
+  onRetry: () => void;
+}) {
+  return (
+    <View style={styles.inlineLoadFailure}>
+      <Text accessibilityRole="alert" style={styles.error}>
+        {message}
+      </Text>
+      <SecondaryActionButton label={retryLabel} onPress={onRetry} />
     </View>
   );
 }
@@ -5580,6 +5864,27 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     gap: 14,
   },
+  dashboardShortcuts: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+  },
+  dashboardShortcut: {
+    flex: 1,
+    minWidth: 240,
+    gap: 8,
+    padding: 16,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#dce5dd",
+    backgroundColor: "#fff",
+  },
+  dashboardShortcutTitle: {
+    color: "#18291f",
+    fontSize: 17,
+    fontWeight: "700",
+  },
+  inlineLoadFailure: { gap: 8, alignItems: "flex-start" },
   statisticsHeading: {
     flexDirection: "row",
     justifyContent: "space-between",
