@@ -4129,17 +4129,17 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                           value={formatAmount.format(periodAdjustmentTotal)}
                         />
                       </View>
+                      <Text style={styles.sectionTitle}>
+                        {t("dashboard.expenseByCategory")}
+                      </Text>
                       <Pressable
                         accessibilityRole="button"
                         accessibilityState={{ expanded: showPeriodBreakdown }}
                         onPress={() =>
                           setShowPeriodBreakdown((current) => !current)
                         }
-                        style={styles.disclaimerToggle}
+                        style={styles.disclosureButton}
                       >
-                        <Text style={styles.sectionTitle}>
-                          {t("dashboard.expenseByCategory")}
-                        </Text>
                         <Text style={styles.link}>
                           {showPeriodBreakdown
                             ? t("schedule.collapse")
@@ -4186,6 +4186,16 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       ) : null}
                     </View>
                     <View style={styles.card}>
+                      <Text
+                        accessibilityRole="header"
+                        style={styles.sectionTitle}
+                      >
+                        {/^\d{4}$/.test(annualYear)
+                          ? t("dashboard.annualTitleForYear", {
+                              year: annualYear,
+                            })
+                          : t("dashboard.annualTitle")}
+                      </Text>
                       <Text style={styles.muted}>
                         {t("dashboard.annualDescription")}
                       </Text>
@@ -4309,17 +4319,17 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                           {t("dashboard.noChartData")}
                         </Text>
                       )}
+                      <Text style={styles.sectionTitle}>
+                        {t("dashboard.annualExpenseByCategory")}
+                      </Text>
                       <Pressable
                         accessibilityRole="button"
                         accessibilityState={{ expanded: showAnnualBreakdown }}
                         onPress={() =>
                           setShowAnnualBreakdown((current) => !current)
                         }
-                        style={styles.disclaimerToggle}
+                        style={styles.disclosureButton}
                       >
-                        <Text style={styles.sectionTitle}>
-                          {t("dashboard.annualExpenseByCategory")}
-                        </Text>
                         <Text style={styles.link}>
                           {showAnnualBreakdown
                             ? t("schedule.collapse")
@@ -5681,6 +5691,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
+  },
+  disclosureButton: {
+    alignSelf: "flex-start",
+    marginTop: 4,
+    paddingVertical: 6,
   },
   disclaimerText: { color: "#365643", fontSize: 14, lineHeight: 21 },
   sectionTitle: {
