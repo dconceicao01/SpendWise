@@ -431,6 +431,7 @@
     "noAnnualLabelExpenses": "Ainda não há despesas por tipo neste ano.",
     "chartAccessible": "Gráfico de rendimentos e despesas por mês",
     "annualTitle": "Resumo anual",
+    "annualTitleForYear": "Resumo anual de {{year}}",
     "annualDescription": "Agrupa movimentos pela data efetiva; os saldos não passam entre períodos.",
     "year": "Ano",
     "loadAnnual": "Ver resumo",
