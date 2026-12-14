@@ -431,6 +431,7 @@
     "noAnnualLabelExpenses": "No expense types recorded this year yet.",
     "chartAccessible": "Monthly income and expenses chart",
     "annualTitle": "Annual summary",
+    "annualTitleForYear": "Annual summary for {{year}}",
     "annualDescription": "Groups movements by effective date; balances do not carry between periods.",
     "year": "Year",
     "loadAnnual": "View summary",
