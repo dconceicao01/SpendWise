@@ -4134,6 +4134,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       </Text>
                       <Pressable
                         accessibilityRole="button"
+                        accessibilityLabel={t("dashboard.expenseByCategory")}
                         accessibilityState={{ expanded: showPeriodBreakdown }}
                         onPress={() =>
                           setShowPeriodBreakdown((current) => !current)
@@ -4324,6 +4325,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       </Text>
                       <Pressable
                         accessibilityRole="button"
+                        accessibilityLabel={t(
+                          "dashboard.annualExpenseByCategory",
+                        )}
                         accessibilityState={{ expanded: showAnnualBreakdown }}
                         onPress={() =>
                           setShowAnnualBreakdown((current) => !current)
