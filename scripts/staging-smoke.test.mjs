@@ -83,3 +83,35 @@ test("fails when the protected API route accepts an anonymous request", async ()
     /reject unauthenticated requests with 401/,
   );
 });
+
+test("retries a transient API cold start once", async () => {
+  const fallback = healthyFetch();
+  let attempts = 0;
+  await runStagingSmoke({
+    webUrl: webOrigin,
+    apiUrl: apiOrigin,
+    fetchImpl: async (url, options) => {
+      if (new URL(url).pathname === "/api/v1/health" && !options.method && attempts++ === 0) {
+        return new Response(null, { status: 503 });
+      }
+      return fallback(url, options);
+    },
+    log: () => {},
+  });
+  assert.equal(attempts, 2);
+});
+
+test("fails if the health endpoint remains unavailable after retry", async () => {
+  const fallback = healthyFetch();
+  await assert.rejects(runStagingSmoke({
+    webUrl: webOrigin,
+    apiUrl: apiOrigin,
+    fetchImpl: async (url, options) => {
+      if (new URL(url).pathname === "/api/v1/health" && !options.method) {
+        return new Response(null, { status: 503 });
+      }
+      return fallback(url, options);
+    },
+    log: () => {},
+  }), /health endpoint did not return JSON success/);
+});
