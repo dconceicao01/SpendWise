@@ -133,6 +133,7 @@ jobs:
             value="${value#\"}"
             case "$key" in
               API_URL) api_url="$value" ;;
+              MAILPIT_URL) mailpit_url="$value" ;;
               PUBLISHABLE_KEY) publishable_key="$value" ;;
               SERVICE_ROLE_KEY) admin_key="$value" ;;
             esac
@@ -142,6 +143,8 @@ jobs:
           test -n "${admin_key:-}"
           printf '::add-mask::%s\n' "$publishable_key"
           printf '::add-mask::%s\n' "$admin_key"
+          test -n "${mailpit_url:-}"
+          export SPENDWISE_LOCAL_MAILPIT_URL="$mailpit_url"
           export SUPABASE_URL="$api_url"
           export SUPABASE_PUBLISHABLE_KEY="$publishable_key"
           export SPENDWISE_LOCAL_SUPABASE_ADMIN_KEY="$admin_key"

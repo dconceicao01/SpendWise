@@ -23,3 +23,5 @@ A CI executa pgTAP e um teste de integração TOTP contra Supabase local. O test
 O Auth local tem notificações de adição e remoção de métodos de verificação ativadas. Os templates PT/EN ficam em `Database/supabase/templates/` e não incluem códigos, segredos ou dados financeiros. Em staging e produção, ativar separadamente as notificações de MFA em **Authentication → Email Templates → Security notifications** e copiar os templates e assuntos para o painel. O SMTP Brevo continua configurado no Supabase, conforme o [runbook](email-auth-brevo.md).
 
 Validar com uma conta sintética que a adição e a remoção enviam cada notificação e que a entrega funciona. A configuração versionada só altera o Auth local. Confirmar também os limites de envio do ambiente alojado.
+
+A CI também verifica a entrega das notificações de adição e remoção no Mailpit local, com uma conta sintética e os templates versionados. O teste não comprova a entrega pelo Brevo no staging. Depois de configurar o Auth alojado, validar separadamente a entrega nesse ambiente.
