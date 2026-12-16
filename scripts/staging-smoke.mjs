@@ -32,15 +32,34 @@ function parseStagingOrigin(value, name) {
   return url.origin;
 }
 
-async function request(fetchImpl, url, options, label) {
+async function request(fetchImpl, url, options, label, timeoutMs = REQUEST_TIMEOUT_MS) {
   try {
     return await fetchImpl(url, {
       ...options,
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
       redirect: "error",
     });
   } catch {
     throw new Error(`${label} request failed; check the staging URL and deployment`);
+  }
+}
+
+async function requestHealth(fetchImpl, apiOrigin, log) {
+  // The pilot API can scale to zero. Allow one retry after a cold start.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await request(
+        fetchImpl,
+        apiOrigin + "/api/v1/health",
+        { headers: { Accept: "application/json" } },
+        "API health",
+        30000,
+      );
+      if (![502, 503, 504].includes(response.status) || attempt === 1) return response;
+    } catch (error) {
+      if (attempt === 1) throw error;
+    }
+    log("WARN API health retry after a possible cold start");
   }
 }
 
@@ -78,12 +97,7 @@ export async function runStagingSmoke({
   }
   log("PASS web application responds with HTML");
 
-  const healthResponse = await request(
-    fetchImpl,
-    `${apiOrigin}/api/v1/health`,
-    { headers: { Accept: "application/json" } },
-    "API health",
-  );
+  const healthResponse = await requestHealth(fetchImpl, apiOrigin, log);
   if (
     !healthResponse.ok ||
     !(healthResponse.headers.get("content-type") ?? "")

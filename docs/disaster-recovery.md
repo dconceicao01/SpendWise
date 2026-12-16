@@ -77,3 +77,9 @@ O workflow mostra falhas em GitHub Actions; não existe alerta externo configura
 - [Cloudflare R2: jurisdição e endpoint EU](https://developers.cloudflare.com/r2/reference/data-location/) — o endpoint S3 inclui `.eu` para recursos na jurisdição europeia.
 - [Cloudflare R2: preço e quota gratuita](https://developers.cloudflare.com/r2/pricing/) — quota de armazenamento indicada atualmente como 10 GB-mês.
 - [Cloudflare R2: lifecycle](https://developers.cloudflare.com/r2/buckets/object-lifecycles/) — regras de expiração e atraso eventual de remoção.
+
+## Monitorização da idade
+
+O workflow `backup-freshness.yml` consulta o histórico de Actions na branch `main` e exige sucesso do passo de upload cifrado. Um workflow sem upload, incluindo um job ignorado, não conta como cópia. Aos 20 h emite um aviso e acima de 24 h falha. A verificação corre a cada seis horas quando `SPENDWISE_OPERATIONS_MONITORING_ENABLED=true` e pode ser executada manualmente. Os agendamentos GitHub são best effort.
+
+O estado confirma o sucesso registado pelo workflow, incluindo a verificação de upload. Não confirma que o objeto ainda existe ou que pode ser desencriptado. O exercício de restauro continua obrigatório. Configurar notificações de falha do GitHub para o responsável e verificar a sua receção. A ativação na branch por omissão exige configurar primeiro o backup e validar uma execução manual.

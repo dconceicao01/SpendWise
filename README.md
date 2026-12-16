@@ -77,6 +77,9 @@ Esta documentação é uma base de engenharia, não um parecer jurídico nem uma
 - [Builds móveis e suporte Android ARM64](docs/mobile-builds.md)
 - [Cópias de segurança e recuperação](docs/disaster-recovery.md)
 - [Princípios de desenvolvimento, dependências e testes](docs/development-principles.md)
+- [Preparação de produção](docs/production-readiness.md)
+- [Resposta a incidentes](docs/incident-response.md)
+- [Proposta de MFA](docs/mfa-proposal.md)
 - [Decisões de arquitetura](docs/adr/0001-stack-e-arquitetura.md)
 
 ## Próximos marcos

@@ -34,3 +34,7 @@ O workflow termina com erro se as URLs não estiverem configuradas, não forem o
 
 Este smoke check não substitui a aceitação autenticada em staging. Antes do piloto, executar manualmente fluxos com utilizadores sintéticos para registo/login, orçamento partilhado, convite, registo de movimentos, exportação e eliminação; confirmar também políticas Auth, RLS e callbacks no projeto isolado. A validação de backups/restauro tem runbook e gate próprios.
 
+
+## Disponibilidade da API
+
+O piloto pode reduzir a zero as instâncias da API. A verificação de saúde permite até 30 segundos por tentativa e repete uma vez perante falha de ligação ou respostas 502, 503 e 504. As restantes verificações mantêm os limites originais. Uma falha persistente termina o workflow com erro. Investigar também o tempo de resposta e os logs do fornecedor quando houver repetições frequentes.
