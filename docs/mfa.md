@@ -6,7 +6,7 @@ O SpendWise permite ativar TOTP em Perfil → Verificação em dois passos, na w
 
 A função privada `private.mfa_assurance_satisfied()` consulta apenas os fatores TOTP verificados de `auth.uid()`. Usa `SECURITY DEFINER` e `search_path=pg_catalog` para ler o estado do Auth sem expor a tabela ou os segredos. Contas sem TOTP verificado mantêm acesso normal. Para contas com TOTP, políticas RLS restritivas e as RPC privilegiadas exigem AAL2. A assinatura do JWT é validada pelo Supabase e pela API Spring.
 
-Nunca registar códigos, QR ou chaves de configuração. Recomenda-se um segundo autenticador num dispositivo independente. O SpendWise não implementa recuperação automática nem códigos de recuperação. Se todos os fatores forem perdidos, qualquer reposição exige um processo de suporte com verificação de identidade, aprovação e registo de auditoria. Esse processo operacional deve ser definido antes de disponibilizar MFA a utilizadores reais. Não remover fatores com base apenas num pedido por email.
+Nunca registar códigos, QR ou chaves de configuração. Recomenda-se um segundo autenticador num dispositivo independente. Os códigos de recuperação ainda não estão disponíveis no SpendWise. A API nativa de códigos do SDK é experimental e a disponibilidade no Auth alojado precisa de ser confirmada antes de a ativar. Se todos os fatores forem perdidos, qualquer reposição exige um processo de suporte com verificação de identidade, aprovação e registo de auditoria. Esse processo operacional deve ser definido antes de disponibilizar MFA a utilizadores reais. Não remover fatores com base apenas num pedido por email.
 
 ## Publicação
 
@@ -16,3 +16,10 @@ Nunca registar códigos, QR ou chaves de configuração. Recomenda-se um segundo
 4. Confirmar o processo de recuperação e a informação de privacidade antes de produção.
 
 A CI executa pgTAP e um teste de integração TOTP contra Supabase local. O teste cria e elimina uma conta sintética e recusa URLs remotos.
+
+
+## Notificações de segurança
+
+O Auth local tem notificações de adição e remoção de métodos de verificação ativadas. Os templates PT/EN ficam em `Database/supabase/templates/` e não incluem códigos, segredos ou dados financeiros. Em staging e produção, ativar separadamente as notificações de MFA em **Authentication → Email Templates → Security notifications** e copiar os templates e assuntos para o painel. O SMTP Brevo continua configurado no Supabase, conforme o [runbook](email-auth-brevo.md).
+
+Validar com uma conta sintética que a adição e a remoção enviam cada notificação e que a entrega funciona. A configuração versionada só altera o Auth local. Confirmar também os limites de envio do ambiente alojado.

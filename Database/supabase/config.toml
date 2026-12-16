@@ -267,6 +267,17 @@ otp_expiry = 3600
 # subject = "Your password has been changed"
 # content_path = "./supabase/templates/password_changed_notification.html"
 
+# Security notifications are sent by Auth through the configured SMTP relay.
+[auth.email.notification.mfa_factor_enrolled]
+enabled = true
+subject = "SpendWise: método de verificação adicionado / Verification method added"
+content_path = "./supabase/templates/mfa_factor_enrolled.html"
+
+[auth.email.notification.mfa_factor_unenrolled]
+enabled = true
+subject = "SpendWise: método de verificação removido / Verification method removed"
+content_path = "./supabase/templates/mfa_factor_unenrolled.html"
+
 [auth.sms]
 # Allow/disallow the phone provider. When false, users can't sign up or sign in with SMS.
 # To block new signups only, set enable_signup = false under [auth] instead.
