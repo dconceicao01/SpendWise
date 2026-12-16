@@ -110,12 +110,18 @@ export function MfaSettings() {
     setBusy(true);
     setError(false);
     try {
-      const result = await supabase.auth.mfa.enroll({ factorType: "totp" });
+      const result = await supabase.auth.mfa.enroll({
+        factorType: "totp",
+        friendlyName: `SpendWise ${Date.now()}`,
+      });
       if (result.error) throw result.error;
       setEnrollment({
         id: result.data.id,
         secret: result.data.totp.secret,
-        qrCode: result.data.totp.qr_code,
+        qrCode: result.data.totp.qr_code.replace(
+          /^data:image\/svg\+xml;utf-8,/,
+          "",
+        ),
       });
       setCode("");
     } catch {
