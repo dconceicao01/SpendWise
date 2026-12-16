@@ -499,5 +499,27 @@
     "deleting": "A apagar conta…",
     "deleteButton": "Pedir eliminação da conta",
     "deleteError": "Não foi possível concluir a eliminação. Se o pedido já estiver pendente, tenta novamente mais tarde."
+  },
+  "mfa": {
+    "challengeTitle": "Verifica o início de sessão",
+    "challengeDescription": "Introduz o código de seis dígitos da tua aplicação de autenticação.",
+    "factor": "Autenticador {{number}}",
+    "code": "Código de autenticação",
+    "verify": "Verificar código",
+    "verifyError": "Não foi possível verificar o código. Tenta um código novo.",
+    "recovery": "Perdeste acesso ao autenticador? Usa o autenticador de reserva ou contacta o suporte para verificação de identidade.",
+    "title": "Verificação em dois passos",
+    "description": "Adiciona uma aplicação de autenticação para proteger a conta. Depois de ativada, o início de sessão exige um código.",
+    "load": "Gerir verificação em dois passos",
+    "enabled": "A verificação em dois passos está ativa.",
+    "disabled": "A verificação em dois passos está desativada.",
+    "removeConfirm": "Remover o último autenticador desativa a verificação em dois passos. Continuar?",
+    "removeConfirmButton": "Confirmar remoção",
+    "removeFactor": "Remover autenticador {{number}}",
+    "addBackup": "Adicionar autenticador de reserva",
+    "enable": "Ativar verificação em dois passos",
+    "enrollDescription": "Lê este código QR com a aplicação de autenticação ou introduz a chave de configuração e verifica um código.",
+    "operationError": "Não foi possível atualizar a segurança. Tenta novamente.",
+    "checkError": "Não foi possível verificar a segurança da conta. Tenta novamente ou termina a sessão."
   }
 }
