@@ -96,7 +96,17 @@ async function mockSignIn(page: Page) {
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
-          access_token: "e2e-access-token",
+          access_token: [
+            Buffer.from(JSON.stringify({ alg: "HS256" })).toString("base64url"),
+            Buffer.from(
+              JSON.stringify({
+                sub: accountId,
+                aal: "aal1",
+                exp: Math.floor(Date.now() / 1000) + 3600,
+              }),
+            ).toString("base64url"),
+            "c2ln",
+          ].join("."),
           token_type: "bearer",
           expires_in: 3600,
           refresh_token: "e2e-refresh-token",

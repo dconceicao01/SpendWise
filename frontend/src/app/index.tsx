@@ -14,6 +14,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
 import { useAuth } from "@/auth/auth-context";
+import { useMfaStatus } from "@/features/mfa/useMfaStatus";
+import { MfaChallenge } from "@/features/mfa/MfaPanel";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useTranslation } from "react-i18next";
 import Svg, { Path } from "react-native-svg";
@@ -35,6 +37,7 @@ type AuthMode = "signIn" | "signUp" | "recover";
 
 export default function HomeScreen() {
   const { isLoading, session } = useAuth();
+  const { status: mfaStatus, retry: retryMfa } = useMfaStatus(session);
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const { confirmed, authError, passwordChanged } = useLocalSearchParams<{
@@ -221,6 +224,31 @@ export default function HomeScreen() {
         </View>
       </SafeAreaView>
     );
+  }
+
+  if (session && mfaStatus.state === "loading") {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.centered}>
+          <ActivityIndicator color="#35684b" />
+          <Text style={styles.loadingText}>{t("common.loading")}</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+  if (session && mfaStatus.state === "error") {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.nameGate}>
+          <Text style={styles.error}>{t("mfa.checkError")}</Text>
+          <PrimaryButton label={t("common.retry")} onPress={retryMfa} />
+          <TextLink label={t("common.signOut")} onPress={signOut} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+  if (session && mfaStatus.state === "ready" && mfaStatus.needsChallenge) {
+    return <MfaChallenge factorIds={mfaStatus.factorIds} onSignOut={signOut} />;
   }
 
   if (session) {

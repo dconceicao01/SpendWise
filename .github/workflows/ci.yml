@@ -145,6 +145,7 @@ jobs:
           export SUPABASE_URL="$api_url"
           export SUPABASE_PUBLISHABLE_KEY="$publishable_key"
           export SPENDWISE_LOCAL_SUPABASE_ADMIN_KEY="$admin_key"
+          node ../scripts/mfa-local-integration.mjs
           cd ../backend
           bash ./mvnw --batch-mode --no-transfer-progress -Dspendwise.local.supabase=true verify
 

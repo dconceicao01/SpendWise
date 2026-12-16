@@ -71,6 +71,7 @@ Esta documentação é uma base de engenharia, não um parecer jurídico nem uma
 
 - [Arquitetura, módulos e diagramas](docs/architecture.md)
 - [Privacidade, RGPD e segurança](docs/privacy-security.md)
+- [Verificação em dois passos](docs/mfa.md)
 - [Desenvolvimento, revisão, testes e CI/CD](docs/workflow.md)
 - [Configuração do piloto Vercel](docs/vercel-pilot.md)
 - [Verificações de staging](docs/staging-smoke.md)

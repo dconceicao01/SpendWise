@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { MfaSettings } from "@/features/mfa/MfaPanel";
 import {
   spendwiseApi,
   type AccountDeletionOption,
@@ -250,6 +251,8 @@ export function AccountSettings({
           </Pressable>
         </View>
       ) : null}
+
+      <MfaSettings />
 
       <View style={styles.card}>
         <Text accessibilityRole="header" style={styles.sectionTitle}>

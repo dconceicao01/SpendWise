@@ -499,5 +499,27 @@
     "deleting": "Deleting account…",
     "deleteButton": "Request account deletion",
     "deleteError": "We couldn't complete deletion. If the request is already pending, try again later."
+  },
+  "mfa": {
+    "challengeTitle": "Verify your sign-in",
+    "challengeDescription": "Enter the six-digit code from your authenticator app.",
+    "factor": "Authenticator {{number}}",
+    "code": "Authentication code",
+    "verify": "Verify code",
+    "verifyError": "The code could not be verified. Try a new code.",
+    "recovery": "Lost access to your authenticator? Use your backup authenticator or contact support for identity verification.",
+    "title": "Two-step verification",
+    "description": "Add an authenticator app to protect your account. Once enabled, sign-in requires a code.",
+    "load": "Manage two-step verification",
+    "enabled": "Two-step verification is enabled.",
+    "disabled": "Two-step verification is disabled.",
+    "removeConfirm": "Removing your last authenticator disables two-step verification. Continue?",
+    "removeConfirmButton": "Confirm removal",
+    "removeFactor": "Remove authenticator {{number}}",
+    "addBackup": "Add a backup authenticator",
+    "enable": "Enable two-step verification",
+    "enrollDescription": "Scan this QR code with your authenticator app or enter the setup key, then verify a code.",
+    "operationError": "The security setting could not be updated. Try again.",
+    "checkError": "We could not verify your account security. Try again or sign out."
   }
 }
