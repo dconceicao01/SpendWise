@@ -47,6 +47,39 @@ function totp(secret) {
   return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1000000).padStart(6, "0");
 }
 
+
+async function verifySecurityEmails(recipient) {
+  const configuredUrl = process.env.SPENDWISE_LOCAL_MAILPIT_URL;
+  if (!configuredUrl) return;
+  const mailpit = new URL(configuredUrl);
+  if (!["127.0.0.1", "localhost"].includes(mailpit.hostname) || mailpit.protocol !== "http:") {
+    throw new Error("Mail notification tests require local Mailpit");
+  }
+  const expected = [
+    ["Verification method added", "Foi adicionado um método de verificação"],
+    ["Verification method removed", "Foi removido um método de verificação"],
+  ];
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const response = await fetch(new URL("/api/v1/messages?limit=100", mailpit));
+    if (!response.ok) throw new Error("Local Mailpit returned HTTP " + response.status);
+    const { messages = [] } = await response.json();
+    const matches = expected.map(([subject]) => messages.find((message) =>
+      message.Subject?.includes(subject) &&
+      message.To?.some((address) => address.Address === recipient)
+    ));
+    if (matches.every(Boolean)) {
+      for (let index = 0; index < matches.length; index++) {
+        const detail = await fetch(new URL("/api/v1/message/" + matches[index].ID, mailpit));
+        if (!detail.ok) throw new Error("Could not read local security notification");
+        const message = await detail.json();
+        assert.ok((message.HTML ?? "").includes(expected[index][1]), "Security notification template must be used");
+      }
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error("MFA enrollment and removal notifications did not reach local Mailpit");
+}
 const email = "mfa-ci-" + randomBytes(8).toString("hex") + "@example.invalid";
 const password = randomBytes(24).toString("base64url") + "Aa1!";
 let userId;
@@ -104,7 +137,8 @@ try {
   requireSuccess(await request("/auth/v1/factors/" + backup.id, {
     method: "DELETE", token: assuredToken,
   }), "Remove backup factor");
-  console.log("Local TOTP enrollment, backup, challenge, RLS and RPC checks passed.");
+  await verifySecurityEmails(email);
+  console.log("Local TOTP enrollment, backup, challenge, RLS, RPC and configured email checks passed.");
 } finally {
   if (assuredToken) {
     await request("/rest/v1/rpc/request_account_deletion", {
