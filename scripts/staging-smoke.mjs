@@ -97,6 +97,22 @@ export async function runStagingSmoke({
   }
   log("PASS web application responds with HTML");
 
+  // Direct navigation must work after an external redirect or an invitation link.
+  // Never send real authorization codes or invitation tokens in a smoke check.
+  for (const path of ["/auth/callback", "/auth/reset-password", "/invitations/accept"]) {
+    const response = await request(fetchImpl, `${webOrigin}${path}`, {}, "Web deep link");
+    const type = response.headers.get("content-type") ?? "";
+    const html = await response.text();
+    if (
+      !response.ok ||
+      !type.toLowerCase().includes("text/html") ||
+      !/<html(?:\s|>)/i.test(html)
+    ) {
+      throw new Error(`Web staging deep link ${path} did not return an HTML application document`);
+    }
+    log(`PASS web deep link ${path}`);
+  }
+
   const healthResponse = await requestHealth(fetchImpl, apiOrigin, log);
   if (
     !healthResponse.ok ||
