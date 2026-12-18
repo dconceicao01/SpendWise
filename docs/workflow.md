@@ -89,3 +89,12 @@ Cada fornecedor de hospedagem/segredos/monitorização será escolhido antes da 
 - Impacto em dados pessoais, finalidade, retenção e exportação/eliminação considerado.
 - Sem segredos ou dados reais no código, fixtures, screenshots e logs.
 - Reviewer aprova; QA regista testes em staging; documentação atualizada.
+
+
+## Objetivos e datas de rendimento
+
+- Os novos objetivos exigem uma percentagem automática entre 0,01% e 100%. A soma dos objetivos ativos não pode exceder 100%.
+- O valor-alvo é opcional. Sem valor-alvo, as reservas automáticas continuam a usar a percentagem do saldo positivo disponível de cada período. As reservas manuais continuam disponíveis.
+- Objetivos antigos sem percentagem são preservados. Os novos registos exigem percentagem.
+- Ao abrir o registo de rendimento, é sugerida uma data dentro do período selecionado. Se o período ainda não começou, é sugerido o primeiro dia; se terminou, o último dia. A data pode ser alterada pelo utilizador.
+- Ao selecionar outro orçamento, a página de detalhe mantém-se aberta e os dados são recarregados para o orçamento selecionado.

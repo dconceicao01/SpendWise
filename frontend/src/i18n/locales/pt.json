@@ -40,7 +40,7 @@
     "targetDateOptional": "Data pretendida (opcional)",
     "automaticPercentageOptional": "Percentagem automática do valor não gasto (opcional)",
     "automaticHelp": "Aplicada quando o período termina. O total das percentagens automáticas dos objetivos não pode ultrapassar 100%.",
-    "invalidGoal": "Indica um nome, um valor válido e uma percentagem entre 0,01 e 100, se aplicável.",
+    "invalidGoal": "Indica um nome e uma percentagem entre 0,01 e 100%. O valor-alvo é opcional.",
     "goalNameRequired": "Indica um nome para o objetivo.",
     "targetAmountInvalid": "Indica um valor pretendido superior a zero.",
     "automaticPercentageInvalid": "Indica uma percentagem superior a zero e até 100%.",
@@ -60,7 +60,10 @@
     "noGoals": "Ainda não criaste objetivos de poupança.",
     "reservationsTitle": "Reservas deste período",
     "automaticReservation": "Reserva automática no fecho do período",
-    "manualReservation": "Reserva pontual"
+    "manualReservation": "Reserva pontual",
+    "targetAmountOptional": "Valor-alvo (opcional)",
+    "automaticPercentageRequired": "Percentagem do valor não gasto",
+    "goalProgressOpen": "Reservado: {{saved}}"
   },
   "auth": {
     "eyebrow": "ORÇAMENTO EM CONJUNTO",

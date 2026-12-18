@@ -40,7 +40,7 @@
     "targetDateOptional": "Target date (optional)",
     "automaticPercentageOptional": "Automatic percentage of unspent amount (optional)",
     "automaticHelp": "Applied when a period closes. Automatic percentages across goals in one budget cannot exceed 100%.",
-    "invalidGoal": "Enter a name, a valid target amount, and a percentage from 0.01 to 100 if provided.",
+    "invalidGoal": "Enter a name and a percentage from 0.01 to 100%. The target amount is optional.",
     "goalNameRequired": "Enter a name for this goal.",
     "targetAmountInvalid": "Enter a target amount greater than zero.",
     "automaticPercentageInvalid": "Enter a percentage greater than zero and up to 100%.",
@@ -60,7 +60,10 @@
     "noGoals": "You haven't created any savings goals yet.",
     "reservationsTitle": "Reservations in this period",
     "automaticReservation": "Automatic reservation at period close",
-    "manualReservation": "One-off reservation"
+    "manualReservation": "One-off reservation",
+    "targetAmountOptional": "Target amount (optional)",
+    "automaticPercentageRequired": "Percentage of unspent amount",
+    "goalProgressOpen": "Reserved: {{saved}}"
   },
   "auth": {
     "eyebrow": "BUDGET TOGETHER",
