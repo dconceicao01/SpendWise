@@ -326,6 +326,16 @@ export const spendwiseApi = {
       token,
       `/budgets/${budgetId}/savings-goals/reservations?periodId=${encodeURIComponent(periodId)}&limit=20&offset=${offset}`,
     ),
+  listSavingsGoalReservations: (
+    token: string,
+    budgetId: string,
+    goalId: string,
+    offset = 0,
+  ) =>
+    request<SavingsReservation[]>(
+      token,
+      `/budgets/${budgetId}/savings-goals/${goalId}/reservations?limit=20&offset=${offset}`,
+    ),
   listSavingsGoalTotals: (token: string, budgetId: string) =>
     request<SavingsGoalTotal[]>(
       token,

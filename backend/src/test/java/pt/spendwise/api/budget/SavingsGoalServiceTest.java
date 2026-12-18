@@ -45,6 +45,15 @@ class SavingsGoalServiceTest {
     }
 
     @Test
+    void listsGoalHistoryOnlyAfterReadAuthorizationAndLimitsPageSize() {
+        when(repository.findGoalReservations(BUDGET_ID, GOAL_ID, 100, 0)).thenReturn(List.of());
+
+        assertThat(service.listGoalReservations(BUDGET_ID, GOAL_ID, 500, 0)).isEmpty();
+        verify(authorizationService).requireAllowed(BUDGET_ID, BudgetAction.READ);
+        verify(repository).findGoalReservations(BUDGET_ID, GOAL_ID, 100, 0);
+    }
+
+    @Test
     void createsGoalAndManualReservationOnlyAfterContributorAuthorization() {
         CreateSavingsGoalRequest goalRequest = new CreateSavingsGoalRequest(
                 "  Viagem  ", new BigDecimal("600.00"), null, new BigDecimal("20.00"));

@@ -8,6 +8,7 @@ public interface SavingsGoalRepository {
     List<SavingsGoalResponse> findGoals(UUID budgetId);
     List<SavingsReservationResponse> findReservations(UUID budgetId);
     List<SavingsReservationResponse> findReservations(UUID budgetId, UUID periodId, int limit, int offset);
+    List<SavingsReservationResponse> findGoalReservations(UUID budgetId, UUID goalId, int limit, int offset);
     List<SavingsGoalTotalResponse> findGoalTotals(UUID budgetId);
     java.math.BigDecimal findPeriodReservationTotal(UUID budgetId, UUID periodId);
     Optional<SavingsGoalResponse> createGoal(UUID budgetId, CreateSavingsGoalRequest request);

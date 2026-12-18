@@ -63,6 +63,17 @@
     "manualReservation": "One-off reservation",
     "targetAmountOptional": "Target amount (optional)",
     "automaticPercentageRequired": "Percentage of unspent amount",
+    "confirmedOpen": "Confirmed reserved: {{amount}}",
+    "confirmedTarget": "Confirmed reserved: {{amount}} of {{target}}",
+    "progressPercent": "Confirmed progress: {{percent}}%",
+    "periodEstimate": "Estimate at period close: +{{amount}}",
+    "nextConsolidation": "Consolidation expected from {{date}}",
+    "goalDetails": "View details",
+    "estimateError": "The estimate could not be calculated.",
+    "noCurrentPeriod": "There is no current period for an estimate.",
+    "allGoals": "View all goals",
+    "historyTitle": "Reservation history",
+    "noHistory": "There are no reservations for this goal yet.",
     "goalProgressOpen": "Reserved: {{saved}}"
   },
   "auth": {

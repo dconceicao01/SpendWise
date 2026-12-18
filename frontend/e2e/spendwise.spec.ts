@@ -986,3 +986,108 @@ test("creates and revokes a one-time invitation for a shared budget", async ({
   await expect(page.getByText("Invitation revoked.")).toBeVisible();
   await expect(page.getByText(/· Revoked/)).toBeVisible();
 });
+
+test("shows goal progress, a period estimate and the goal's reservation history", async ({
+  page,
+}) => {
+  const year = new Date().getFullYear();
+  await enableEnglish(page);
+  await mockSignIn(page);
+  const state = await mockBudgetApi(page);
+  state.budgets.push({
+    id: budgetId,
+    name: "Goal budget",
+    budget_type: "PERSONAL",
+    currency_code: "EUR",
+    archived_at: null,
+    period_frequency: "ANNUAL",
+    period_anchor_start: year + "-01-01",
+    period_end_on: null,
+  });
+  state.periods.push({
+    id: periodId,
+    budget_id: budgetId,
+    starts_on: year + "-01-01",
+    ends_on: year + "-12-31",
+  });
+  state.categories.push({
+    id: categoryId,
+    budget_id: budgetId,
+    name: "General",
+    archived_at: null,
+  });
+  const goal = {
+    id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+    budget_id: budgetId,
+    name: "Holiday fund",
+    target_amount: 1000,
+    target_date: null,
+    automatic_percentage: 5,
+    archived_at: null,
+    created_at: year + "-01-01T00:00:00Z",
+    updated_at: year + "-01-01T00:00:00Z",
+  };
+  const headers = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Allow-Methods": "GET, OPTIONS",
+  };
+  await page.route("**/api/v1/budgets/*/savings-goals**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const body = path.endsWith("/totals")
+      ? [{ goal_id: goal.id, reserved_amount: 250 }]
+      : path.endsWith("/period-total")
+        ? 0
+        : path.endsWith("/" + goal.id + "/reservations")
+          ? [
+              {
+                id: "reservation",
+                budget_id: budgetId,
+                goal_id: goal.id,
+                period_id: periodId,
+                reservation_type: "MANUAL",
+                amount: 250,
+                percentage_snapshot: null,
+                created_at: goal.created_at,
+              },
+            ]
+          : [goal];
+    await route.fulfill({
+      status: route.request().method() === "OPTIONS" ? 204 : 200,
+      contentType: "application/json",
+      headers,
+      body: JSON.stringify(body),
+    });
+  });
+  await page.route(
+    "**/api/v1/budgets/*/statistics/period?**",
+    async (route) => {
+      await route.fulfill({
+        status: route.request().method() === "OPTIONS" ? 204 : 200,
+        contentType: "application/json",
+        headers,
+        body: JSON.stringify({
+          periodId,
+          income: 1000,
+          expense: 400,
+          adjustment: 0,
+          categories: [],
+          labels: [],
+        }),
+      });
+    },
+  );
+  await page.goto("/");
+  await page.getByLabel("Email").fill("pilot@example.test");
+  await page.getByLabel("Password").fill("Spendwise-test-Password-1!");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  const card = page.getByRole("button", { name: /Holiday fund/ });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText("Confirmed progress: 25%");
+  await expect(card).toContainText(/Estimate at period close:.*30/);
+  await card.click();
+  await expect(page.getByText("Reservation history")).toBeVisible();
+  await expect(page.getByText("One-off reservation")).toBeVisible();
+  await page.getByRole("button", { name: "View all goals" }).click();
+  await expect(page.getByText("Reserve in this period")).toBeVisible();
+});
