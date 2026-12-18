@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(16);
 
 insert into auth.users (id, aud, role, email) values
     ('d0000000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'savings-owner@example.invalid'),
@@ -36,8 +36,15 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'd0000000-0000-0000-0000-000000000002', true);
 select is((select count(*)::integer from public.savings_goals where budget_id = 'd1000000-0000-0000-0000-000000000001'), 1, 'Viewer can read shared goals');
-select throws_ok($$insert into public.savings_goals (budget_id, name, target_amount) values ('d1000000-0000-0000-0000-000000000001', 'Viewer goal', 5)$$, '42501', null, 'Viewer cannot create savings goals');
+select throws_ok($$insert into public.savings_goals (budget_id, name, target_amount, automatic_percentage) values ('d1000000-0000-0000-0000-000000000001', 'Viewer goal', 5, 5)$$, '42501', null, 'Viewer cannot create savings goals');
 
 reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'd0000000-0000-0000-0000-000000000001', true);
+select lives_ok($$insert into public.savings_goals (budget_id, name, target_amount, automatic_percentage) values ('d1000000-0000-0000-0000-000000000001', 'Sem limite', null, 5)$$, 'A goal can have no target amount');
+select throws_ok($$insert into public.savings_goals (budget_id, name, target_amount, automatic_percentage) values ('d1000000-0000-0000-0000-000000000001', 'Sem percentagem', 100, null)$$, '23514', null, 'New goals require a percentage');
+reset role;
+select lives_ok($$select private.reconcile_savings_reservations('d1000000-0000-0000-0000-000000000001')$$, 'Open-ended goals can be reconciled');
+select is((select r.amount from public.savings_goal_reservations r join public.savings_goals g on g.id = r.goal_id where g.name = 'Sem limite' and r.reservation_type = 'AUTOMATIC'), 4::numeric, 'Open-ended goal receives its percentage without a target cap');
 select * from finish();
 rollback;

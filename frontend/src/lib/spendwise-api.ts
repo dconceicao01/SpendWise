@@ -155,7 +155,7 @@ export type SavingsGoal = {
   id: string;
   budget_id: string;
   name: string;
-  target_amount: number;
+  target_amount: number | null;
   target_date: string | null;
   automatic_percentage: number | null;
   archived_at: string | null;
@@ -355,9 +355,9 @@ export const spendwiseApi = {
     budgetId: string,
     input: {
       name: string;
-      target_amount: number;
+      target_amount: number | null;
       target_date: string | null;
-      automatic_percentage: number | null;
+      automatic_percentage: number;
     },
   ) =>
     request<SavingsGoal>(

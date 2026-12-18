@@ -24,6 +24,10 @@ import {
   type ExpenseLabelShare,
   type MonthlySummary,
 } from "@/features/budget/budget-summary";
+import {
+  suggestBudgetPeriod,
+  suggestPeriodDate,
+} from "@/features/budget/period-dates";
 import { AccountSettings } from "@/features/profile/AccountSettings";
 import { BudgetInvitations } from "@/features/budget/BudgetInvitations";
 import {
@@ -302,7 +306,10 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   >([]);
   const [allocationTotalError, setAllocationTotalError] = useState(false);
   const [amount, setAmount] = useState("");
-  const [movementDate, setMovementDate] = useState(today());
+  const [movementDateInput, setMovementDateInput] = useState<{
+    key: string;
+    value: string;
+  } | null>(null);
   const [scheduleFrequency, setScheduleFrequency] =
     useState<IncomeScheduleFrequency>("MONTHLY");
   const [shortMonthBehavior, setShortMonthBehavior] =
@@ -374,6 +381,13 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
       ),
     [periods],
   );
+  const movementDateKey = `${selectedBudgetId}:${selectedPeriodId}:${tab}`;
+  const movementDate =
+    movementDateInput?.key === movementDateKey
+      ? movementDateInput.value
+      : tab === "income" && selectedPeriod
+        ? suggestPeriodDate(selectedPeriod, today())
+        : today();
   const selectedPeriodIndex = orderedPeriods.findIndex(
     (period) => period.id === selectedPeriodId,
   );
@@ -604,7 +618,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
         setSelectedPeriodId((current) =>
           nextPeriods.some((period) => period.id === current)
             ? current
-            : (nextPeriods[0]?.id ?? ""),
+            : (suggestBudgetPeriod(nextPeriods, today())?.id ?? ""),
         );
       } catch (error) {
         if (requestId !== workspaceRequestId.current) return;
@@ -1245,14 +1259,14 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     if (!savingsGoalName.trim()) {
       errors.savingsGoalName = t("savings.goalNameRequired");
     }
-    if (!parsedTarget) {
+    if (savingsGoalTarget.trim() && parsedTarget === null) {
       errors.savingsGoalTarget = t("savings.targetAmountInvalid");
     }
     if (
-      parsedPercent !== null &&
-      (!Number.isFinite(parsedPercent) ||
-        parsedPercent <= 0 ||
-        parsedPercent > 100)
+      parsedPercent === null ||
+      !Number.isFinite(parsedPercent) ||
+      parsedPercent <= 0 ||
+      parsedPercent > 100
     ) {
       errors.savingsGoalAutoPercent = t("savings.automaticPercentageInvalid");
     }
@@ -1271,7 +1285,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
       }
       return { ...next, ...errors };
     });
-    if (Object.keys(errors).length || !parsedTarget) {
+    if (Object.keys(errors).length || parsedPercent === null) {
       setIsError(false);
       setNotice("");
       return;
@@ -1381,7 +1395,14 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     const nextFieldErrors: Record<string, string> = {};
     if (!parsedAmount)
       nextFieldErrors.movementAmount = t("movement.amountInvalid");
-    if (!isValidDate(movementDate)) {
+    if (
+      !isValidDate(movementDate) ||
+      (tab === "income" &&
+        !incomeRecurring &&
+        selectedPeriod &&
+        (movementDate < selectedPeriod.starts_on ||
+          movementDate > selectedPeriod.ends_on))
+    ) {
       nextFieldErrors.movementDate = t("movement.dateInvalid");
     }
     if (
@@ -2072,7 +2093,6 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     invoiceRequestId.current += 1;
     setRequestedInvoices([]);
     setInvoiceListFailed(false);
-    setWorkspaceView("dashboard");
   }
 
   function selectPeriod(periodId: string) {
@@ -2937,7 +2957,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                         />
                         <FieldError message={fieldErrors.savingsGoalName} />
                         <Text style={styles.label}>
-                          {t("savings.targetAmount")}
+                          {t("savings.targetAmountOptional")}
                         </Text>
                         <TextInput
                           accessibilityLabel={t("savings.targetAmount")}
@@ -2974,7 +2994,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                           message={fieldErrors.savingsGoalTargetDate}
                         />
                         <Text style={styles.label}>
-                          {t("savings.automaticPercentageOptional")}
+                          {t("savings.automaticPercentageRequired")}
                         </Text>
                         <TextInput
                           accessibilityLabel={t(
@@ -3035,12 +3055,16 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                             <View style={styles.entryText}>
                               <Text style={styles.entryTitle}>{goal.name}</Text>
                               <Text style={styles.muted}>
-                                {t("savings.goalProgress", {
-                                  saved: formatAmount.format(saved),
-                                  target: formatAmount.format(
-                                    goal.target_amount,
-                                  ),
-                                })}
+                                {goal.target_amount === null
+                                  ? t("savings.goalProgressOpen", {
+                                      saved: formatAmount.format(saved),
+                                    })
+                                  : t("savings.goalProgress", {
+                                      saved: formatAmount.format(saved),
+                                      target: formatAmount.format(
+                                        goal.target_amount,
+                                      ),
+                                    })}
                               </Text>
                               {goal.automatic_percentage !== null ? (
                                 <Text style={styles.muted}>
@@ -3471,7 +3495,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                             : t("movement.date")
                         }
                         onChangeText={(value) => {
-                          setMovementDate(value);
+                          setMovementDateInput({ key: movementDateKey, value });
                           clearFieldError("movementDate");
                           clearFieldError("scheduleEndDate");
                         }}
