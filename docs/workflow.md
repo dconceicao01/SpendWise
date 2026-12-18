@@ -98,3 +98,6 @@ Cada fornecedor de hospedagem/segredos/monitorização será escolhido antes da 
 - Objetivos antigos sem percentagem são preservados. Os novos registos exigem percentagem.
 - Ao abrir o registo de rendimento, é sugerida uma data dentro do período selecionado. Se o período ainda não começou, é sugerido o primeiro dia; se terminou, o último dia. A data pode ser alterada pelo utilizador.
 - Ao selecionar outro orçamento, a página de detalhe mantém-se aberta e os dados são recarregados para o orçamento selecionado.
+
+- A dashboard mostra o progresso confirmado dos objetivos e uma estimativa do período atual. A estimativa usa o saldo positivo após reservas existentes e respeita o valor-alvo; pode mudar até ao fecho.
+- O detalhe de cada objetivo apresenta o histórico paginado de reservas manuais e automáticas. A API exige acesso de leitura ao orçamento.

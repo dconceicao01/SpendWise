@@ -28,6 +28,9 @@ import {
   suggestBudgetPeriod,
   suggestPeriodDate,
 } from "@/features/budget/period-dates";
+import { SavingsGoalCard } from "@/features/budget/SavingsGoalCard";
+import { SavingsGoalHistory } from "@/features/budget/SavingsGoalHistory";
+import { estimateSavingsContribution } from "@/features/budget/savings-progress";
 import { AccountSettings } from "@/features/profile/AccountSettings";
 import { BudgetInvitations } from "@/features/budget/BudgetInvitations";
 import {
@@ -220,6 +223,14 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   const [invoiceListFailed, setInvoiceListFailed] = useState(false);
   const [adjustments, setAdjustments] = useState<BudgetAdjustment[]>([]);
   const [savingsGoals, setSavingsGoals] = useState<SavingsGoal[]>([]);
+  const [selectedSavingsGoalId, setSelectedSavingsGoalId] = useState("");
+  const [dashboardGoalData, setDashboardGoalData] = useState<{
+    key: string;
+    remaining: number;
+    reserved: number;
+    failed?: boolean;
+  } | null>(null);
+  const [dashboardGoalRetry, setDashboardGoalRetry] = useState(0);
   const [visibleSavingsGoalCount, setVisibleSavingsGoalCount] =
     useState(initialListLimit);
   const [savingsReservations, setSavingsReservations] = useState<
@@ -388,6 +399,72 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
       : tab === "income" && selectedPeriod
         ? suggestPeriodDate(selectedPeriod, today())
         : today();
+  const currentGoalPeriod = periods.find(
+    (period) => period.starts_on <= today() && today() <= period.ends_on,
+  );
+  const currentGoalPeriodId = currentGoalPeriod?.id;
+  const hasSavingsGoals = savingsGoals.length > 0;
+  const dashboardGoalKey = [
+    selectedBudgetId,
+    currentGoalPeriodId,
+    annualRefreshKey,
+    dashboardGoalRetry,
+  ].join(":");
+  const selectedSavingsGoal = savingsGoals.find(
+    (goal) => goal.id === selectedSavingsGoalId,
+  );
+  useEffect(() => {
+    if (
+      workspaceView !== "dashboard" ||
+      !selectedBudgetId ||
+      !currentGoalPeriodId ||
+      !hasSavingsGoals
+    )
+      return;
+    let cancelled = false;
+    void Promise.all([
+      spendwiseApi.getPeriodStatistics(
+        accessToken,
+        selectedBudgetId,
+        currentGoalPeriodId,
+      ),
+      spendwiseApi.getSavingsPeriodReservationTotal(
+        accessToken,
+        selectedBudgetId,
+        currentGoalPeriodId,
+      ),
+    ])
+      .then(([statistics, reserved]) => {
+        if (!cancelled)
+          setDashboardGoalData({
+            key: dashboardGoalKey,
+            remaining:
+              statistics.income - statistics.expense + statistics.adjustment,
+            reserved,
+          });
+      })
+      .catch(() => {
+        if (!cancelled)
+          setDashboardGoalData({
+            key: dashboardGoalKey,
+            remaining: 0,
+            reserved: 0,
+            failed: true,
+          });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    accessToken,
+    selectedBudgetId,
+    currentGoalPeriodId,
+    hasSavingsGoals,
+    dashboardGoalKey,
+    workspaceView,
+  ]);
+  const currentGoalData =
+    dashboardGoalData?.key === dashboardGoalKey ? dashboardGoalData : null;
   const selectedPeriodIndex = orderedPeriods.findIndex(
     (period) => period.id === selectedPeriodId,
   );
@@ -2063,6 +2140,8 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     movementRequestId.current += 1;
     annualRequestId.current += 1;
     setSelectedBudgetId(budgetId);
+    setSelectedSavingsGoalId("");
+    setDashboardGoalData(null);
     setIsLoadingWorkspace(true);
     setIsLoadingAnnual(false);
     setAnnualLoadFailed(false);
@@ -2906,18 +2985,103 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                           void loadRequestedInvoices(year, "");
                         }}
                       />
-                      <DashboardShortcut
-                        title={t("savings.title")}
-                        description={t("savings.dashboardDescription")}
-                        action={t("savings.openGoals", {
+                    </View>
+                    <View style={styles.card}>
+                      <Text style={styles.sectionTitle}>
+                        {t("savings.title")}
+                      </Text>
+                      {currentGoalPeriodId && currentGoalData?.failed ? (
+                        <InlineLoadFailure
+                          message={t("savings.estimateError")}
+                          retryLabel={t("common.retry")}
+                          onRetry={() =>
+                            setDashboardGoalRetry((value) => value + 1)
+                          }
+                        />
+                      ) : null}
+                      {hasSavingsGoals &&
+                      currentGoalPeriodId &&
+                      !currentGoalData ? (
+                        <Text style={styles.muted}>{t("common.loading")}</Text>
+                      ) : null}
+                      {!currentGoalPeriodId && savingsGoals.length > 0 ? (
+                        <Text style={styles.muted}>
+                          {t("savings.noCurrentPeriod")}
+                        </Text>
+                      ) : null}
+                      <View style={styles.dashboardShortcuts}>
+                        {savingsGoals.slice(0, 3).map((goal) => {
+                          const confirmed = savingsProgressByGoal[goal.id] ?? 0;
+                          const estimate =
+                            currentGoalData && !currentGoalData.failed
+                              ? estimateSavingsContribution(
+                                  currentGoalData.remaining,
+                                  currentGoalData.reserved,
+                                  goal.automatic_percentage,
+                                  goal.target_amount,
+                                  confirmed,
+                                )
+                              : null;
+                          return (
+                            <SavingsGoalCard
+                              key={goal.id}
+                              goal={goal}
+                              confirmed={confirmed}
+                              estimate={estimate}
+                              periodEnd={
+                                currentGoalData && !currentGoalData.failed
+                                  ? currentGoalPeriod?.ends_on
+                                  : undefined
+                              }
+                              formatAmount={formatAmount}
+                              onPress={() => {
+                                setSelectedSavingsGoalId(goal.id);
+                                setWorkspaceView("savings");
+                              }}
+                            />
+                          );
+                        })}
+                      </View>
+                      {!savingsGoals.length ? (
+                        <Text style={styles.muted}>{t("savings.noGoals")}</Text>
+                      ) : null}
+                      <SecondaryActionButton
+                        label={t("savings.openGoals", {
                           count: savingsGoals.length,
                         })}
-                        onPress={() => setWorkspaceView("savings")}
+                        onPress={() => {
+                          setSelectedSavingsGoalId("");
+                          setWorkspaceView("savings");
+                        }}
                       />
                     </View>
                   </>
                 ) : null}
-                {workspaceView === "savings" ? (
+                {workspaceView === "savings" && selectedSavingsGoal ? (
+                  <View style={styles.card}>
+                    <SavingsGoalCard
+                      goal={selectedSavingsGoal}
+                      confirmed={
+                        savingsProgressByGoal[selectedSavingsGoal.id] ?? 0
+                      }
+                      estimate={null}
+                      formatAmount={formatAmount}
+                    />
+                    <SecondaryActionButton
+                      label={t("savings.allGoals")}
+                      onPress={() => setSelectedSavingsGoalId("")}
+                    />
+                    <SavingsGoalHistory
+                      key={selectedBudgetId + ":" + selectedSavingsGoal.id}
+                      accessToken={accessToken}
+                      budgetId={selectedBudgetId}
+                      goalId={selectedSavingsGoal.id}
+                      periods={periods}
+                      formatAmount={formatAmount}
+                    />
+                  </View>
+                ) : null}
+                {workspaceView === "savings" && !selectedSavingsGoal ? (
                   <View style={styles.card}>
                     <Text style={styles.muted}>{t("savings.description")}</Text>
                     <Pressable

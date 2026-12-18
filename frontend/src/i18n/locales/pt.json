@@ -63,6 +63,17 @@
     "manualReservation": "Reserva pontual",
     "targetAmountOptional": "Valor-alvo (opcional)",
     "automaticPercentageRequired": "Percentagem do valor não gasto",
+    "confirmedOpen": "Reservado confirmado: {{amount}}",
+    "confirmedTarget": "Reservado confirmado: {{amount}} de {{target}}",
+    "progressPercent": "Progresso confirmado: {{percent}}%",
+    "periodEstimate": "Estimativa ao fechar o período: +{{amount}}",
+    "nextConsolidation": "Consolidação prevista a partir de {{date}}",
+    "goalDetails": "Ver detalhes",
+    "estimateError": "Não foi possível calcular a estimativa.",
+    "noCurrentPeriod": "Não existe um período atual para estimar a contribuição.",
+    "allGoals": "Ver todos os objetivos",
+    "historyTitle": "Histórico de reservas",
+    "noHistory": "Ainda não existem reservas para este objetivo.",
     "goalProgressOpen": "Reservado: {{saved}}"
   },
   "auth": {

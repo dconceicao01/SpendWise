@@ -66,6 +66,19 @@ public class SupabaseSavingsGoalRepository implements SavingsGoalRepository {
     }
 
     @Override
+    public List<SavingsReservationResponse> findGoalReservations(UUID budgetId, UUID goalId, int limit, int offset) {
+        Map<String, String> query = new LinkedHashMap<>();
+        query.put("select", RESERVATION_COLUMNS);
+        query.put("budget_id", "eq." + budgetId);
+        query.put("goal_id", "eq." + goalId);
+        query.put("order", "created_at.desc,id.desc");
+        query.put("limit", Integer.toString(limit));
+        query.put("offset", Integer.toString(offset));
+        List<SavingsReservationResponse> rows = dataApiClient.request(HttpMethod.GET, "savings_goal_reservations", query, null, RESERVATION_ROWS);
+        return rows == null ? List.of() : List.copyOf(rows);
+    }
+
+    @Override
     public List<SavingsGoalTotalResponse> findGoalTotals(UUID budgetId) {
         Map<String, String> query = new LinkedHashMap<>();
         query.put("select", "goal_id,reserved_amount");

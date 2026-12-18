@@ -38,6 +38,14 @@ public class SavingsGoalService {
         return repository.findReservations(budgetId, periodId, Math.min(limit, MAX_PAGE_SIZE), offset);
     }
 
+    public List<SavingsReservationResponse> listGoalReservations(UUID budgetId, UUID goalId, int limit, int offset) {
+        authorizationService.requireAllowed(budgetId, BudgetAction.READ);
+        if (goalId == null || limit < 1 || offset < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reservation page is invalid");
+        }
+        return repository.findGoalReservations(budgetId, goalId, Math.min(limit, MAX_PAGE_SIZE), offset);
+    }
+
     public List<SavingsGoalTotalResponse> listGoalTotals(UUID budgetId) {
         authorizationService.requireAllowed(budgetId, BudgetAction.READ);
         return repository.findGoalTotals(budgetId);

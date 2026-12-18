@@ -46,6 +46,14 @@ public class SavingsGoalController {
         return service.listReservations(budgetId, periodId, limit, offset);
     }
 
+    @GetMapping("/{goalId}/reservations")
+    public List<SavingsReservationResponse> listGoalReservations(
+            @PathVariable UUID budgetId, @PathVariable UUID goalId,
+            @RequestParam(defaultValue = "20") int limit,
+            @RequestParam(defaultValue = "0") int offset) {
+        return service.listGoalReservations(budgetId, goalId, limit, offset);
+    }
+
     @GetMapping("/totals")
     public List<SavingsGoalTotalResponse> listGoalTotals(@PathVariable UUID budgetId) {
         return service.listGoalTotals(budgetId);
