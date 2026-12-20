@@ -1,4 +1,20 @@
 {
+  "comparison": {
+    "title": "Compare periods",
+    "description": "Compare the selected period with another period in this budget. Differences show the selected period minus the reference period.",
+    "empty": "Another period is needed to compare.",
+    "reference": "Choose a reference period",
+    "more": "Show more periods",
+    "compare": "Compare",
+    "income": "Income difference",
+    "expense": "Expense difference",
+    "remaining": "Virtual balance difference",
+    "rate": "Unspent rate difference",
+    "categories": "Expense change by category",
+    "noExpenses": "No expenses in these periods.",
+    "current": "Selected period",
+    "referenceShort": "Reference"
+  },
   "common": {
     "loading": "Loading…",
     "save": "Save",
