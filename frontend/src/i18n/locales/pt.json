@@ -13,7 +13,12 @@
     "categories": "Variação de despesas por categoria",
     "noExpenses": "Sem despesas nestes períodos.",
     "current": "Período selecionado",
-    "referenceShort": "Referência"
+    "referenceShort": "Referência",
+    "trends": "Tendências por período",
+    "trendDescription": "Consulta até seis períodos até ao período selecionado. Períodos de duração diferente podem não ser diretamente comparáveis.",
+    "loadTrends": "Carregar tendências",
+    "trendCategory": "Despesas por categoria",
+    "unspentRate": "Taxa não gasta"
   },
   "common": {
     "loading": "A carregar…",
