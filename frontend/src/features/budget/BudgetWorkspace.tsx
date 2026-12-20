@@ -30,6 +30,7 @@ import {
 } from "@/features/budget/period-dates";
 import { SavingsGoalCard } from "@/features/budget/SavingsGoalCard";
 import { SavingsGoalHistory } from "@/features/budget/SavingsGoalHistory";
+import { PeriodComparison } from "@/features/budget/PeriodComparison";
 import { estimateSavingsContribution } from "@/features/budget/savings-progress";
 import { AccountSettings } from "@/features/profile/AccountSettings";
 import { BudgetInvitations } from "@/features/budget/BudgetInvitations";
@@ -4283,6 +4284,17 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                 ) : null}
                 {workspaceView === "statistics" ? (
                   <>
+                    {selectedBudgetId && selectedPeriodId ? (
+                      <PeriodComparison
+                        key={selectedBudgetId + ":" + selectedPeriodId}
+                        token={accessToken}
+                        budgetId={selectedBudgetId}
+                        currentPeriodId={selectedPeriodId}
+                        periods={periods}
+                        categories={categories}
+                        format={formatAmount}
+                      />
+                    ) : null}
                     <View style={styles.card}>
                       <Text style={styles.sectionTitle}>
                         {t("dashboard.periodStatistics")}
