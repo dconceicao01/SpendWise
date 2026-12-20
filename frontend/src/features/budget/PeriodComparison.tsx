@@ -34,15 +34,13 @@ export function PeriodComparison({
   > | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const requestId = useRef(0);
+  // The parent keys this view by budget and period, so changing either remounts it.
   useEffect(() => {
-    requestId.current++;
-    setResult(null);
-    setStatus("idle");
-    setReferenceId("");
+    const requests = requestId;
     return () => {
-      requestId.current++;
+      requests.current++;
     };
-  }, [budgetId, currentPeriodId]);
+  }, []);
 
   async function compare() {
     if (!referenceId || !currentPeriodId || referenceId === currentPeriodId)
