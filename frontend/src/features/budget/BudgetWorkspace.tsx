@@ -4298,7 +4298,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                     ) : null}
                     {selectedBudgetId && selectedPeriodId ? (
                       <PeriodTrends
-                        key={"trends:" + selectedBudgetId + ":" + selectedPeriodId}
+                        key={
+                          "trends:" + selectedBudgetId + ":" + selectedPeriodId
+                        }
                         token={accessToken}
                         budgetId={selectedBudgetId}
                         currentPeriodId={selectedPeriodId}
