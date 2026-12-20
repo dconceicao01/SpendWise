@@ -30,15 +30,13 @@ export function PeriodTrends({
   const [categoryId, setCategoryId] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const requestId = useRef(0);
+  // The parent keys this view by budget and period, so changing either remounts it.
   useEffect(() => {
-    requestId.current++;
-    setRows([]);
-    setStatus("idle");
-    setCategoryId("");
+    const requests = requestId;
     return () => {
-      requestId.current++;
+      requests.current++;
     };
-  }, [budgetId, currentPeriodId]);
+  }, []);
 
   async function load() {
     const current = periods.find((period) => period.id === currentPeriodId);
