@@ -55,3 +55,16 @@ it("shows an open goal without a target progress bar", async () => {
   expect(screen.queryByText("savings.progressPercent")).toBeNull();
   expect(screen.getByText("savings.confirmedOpen")).toBeTruthy();
 });
+
+it("explains pending changes and hides the current-period estimate", async () => {
+  const screen = await render(
+    <SavingsGoalCard
+      goal={{ ...goal, configuration_effective_on: "2999-01-01" }}
+      confirmed={250}
+      estimate={30}
+      formatAmount={currency}
+    />,
+  );
+  expect(screen.getByText("savings.configurationPending")).toBeTruthy();
+  expect(screen.queryByText("savings.periodEstimate")).toBeNull();
+});

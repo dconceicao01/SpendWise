@@ -77,4 +77,29 @@ class SavingsGoalServiceTest {
         verify(authorizationService, org.mockito.Mockito.times(2))
                 .requireAllowed(BUDGET_ID, BudgetAction.MANAGE_SAVINGS);
     }
+    @Test
+    void updatesAndArchivesOnlyAfterSavingsAuthorization() {
+        CreateSavingsGoalRequest request = new CreateSavingsGoalRequest(
+                "Reserva", null, null, new BigDecimal("15.00"));
+        SavingsGoalResponse goal = new SavingsGoalResponse(
+                GOAL_ID, BUDGET_ID, "Reserva", null, null, new BigDecimal("15.00"),
+                null, Instant.parse("2026-12-01T00:00:00Z"), Instant.parse("2026-12-01T00:00:00Z"));
+        when(repository.updateGoal(BUDGET_ID, GOAL_ID, request)).thenReturn(Optional.of(goal));
+        when(repository.setGoalArchived(BUDGET_ID, GOAL_ID, true)).thenReturn(Optional.of(goal));
+        when(repository.setGoalArchived(BUDGET_ID, GOAL_ID, false)).thenReturn(Optional.of(goal));
+
+        assertThat(service.updateGoal(BUDGET_ID, GOAL_ID, request)).isEqualTo(goal);
+        assertThat(service.setGoalArchived(BUDGET_ID, GOAL_ID, true)).isEqualTo(goal);
+        assertThat(service.setGoalArchived(BUDGET_ID, GOAL_ID, false)).isEqualTo(goal);
+        verify(authorizationService, org.mockito.Mockito.times(3))
+                .requireAllowed(BUDGET_ID, BudgetAction.MANAGE_SAVINGS);
+    }
+
+    @Test
+    void returnsNotFoundForMissingGoal() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> service.setGoalArchived(BUDGET_ID, GOAL_ID, true))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
+                .hasMessageContaining("404");
+    }
 }

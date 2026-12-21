@@ -51,6 +51,18 @@
     "invoices": "Invoices"
   },
   "savings": {
+    "configurationPending": "Changes take effect from {{date}}.",
+    "goalUpdated": "Goal updated.",
+    "goalArchived": "Goal archived.",
+    "goalRestored": "Goal restored.",
+    "goalManageError": "Could not update the goal. Check the details and try again.",
+    "editGoal": "Edit goal",
+    "archiveGoal": "Archive goal",
+    "restoreGoal": "Restore goal",
+    "archiveConfirm": "Archive this goal? History is preserved and automatic changes apply from the next period.",
+    "showArchived": "Show archived goals",
+    "hideArchived": "Hide archived goals",
+    "changesNextPeriod": "Percentage and target changes apply from the next period.",
     "title": "Savings goals",
     "dashboardDescription": "Set aside virtual amounts for personal or shared goals.",
     "openGoals": "View goals ({{count}})",

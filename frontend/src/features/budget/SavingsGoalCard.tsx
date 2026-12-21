@@ -32,6 +32,9 @@ export function SavingsGoalCard({
   const percent = new Intl.NumberFormat(i18n.language, {
     maximumFractionDigits: 2,
   });
+  const pendingConfiguration =
+    goal.configuration_effective_on != null &&
+    goal.configuration_effective_on > new Date().toISOString().slice(0, 10);
   const content = (
     <>
       <Text style={styles.title}>{goal.name}</Text>
@@ -70,7 +73,17 @@ export function SavingsGoalCard({
           })}
         </Text>
       ) : null}
-      {estimate !== null ? (
+      {pendingConfiguration && goal.configuration_effective_on ? (
+        <Text style={styles.text}>
+          {t("savings.configurationPending", {
+            date: formatSavingsDate(
+              goal.configuration_effective_on,
+              i18n.language,
+            ),
+          })}
+        </Text>
+      ) : null}
+      {estimate !== null && !pendingConfiguration ? (
         <Text style={styles.estimate}>
           {t("savings.periodEstimate", {
             amount: formatAmount.format(estimate),
