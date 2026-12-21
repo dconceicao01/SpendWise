@@ -1,0 +1,41 @@
+# Viagens
+
+As viagens são grupos independentes dos orçamentos. Os valores são virtuais e
+os acertos registam pagamentos feitos fora do SpendWise.
+
+## Utilização
+
+1. Na página inicial, abre **Viagens** e cria um grupo com nome e moeda.
+2. O dono cria um link de uso único, válido durante sete dias, e partilha-o
+   com cada participante. O destinatário inicia sessão e abre o link.
+3. Regista a despesa, a pessoa que pagou e as quotas. A soma das quotas deve
+   corresponder ao valor total. O autor e o dono podem corrigir a despesa.
+4. Consulta os saldos, regista acertos e consulta as estatísticas por
+   categoria, data e participante.
+5. Cada participante pode ligar um orçamento pessoal, ou pode ser ligado um
+   orçamento partilhado. A moeda tem de coincidir. É necessário selecionar uma
+   categoria e um tipo de despesa existente. O pessoal recebe a quota do
+   participante e o partilhado recebe o total uma única vez.
+
+A ligação autoriza a sincronização automática das despesas. Se não existir
+um período correspondente à data, o registo fica pendente e pode ser tentado
+novamente na ligação. Desligar impede novas sincronizações e preserva o
+histórico já registado. Correções de valores criam ajustes no período original
+sem duplicar a despesa. A data de uma despesa já sincronizada não pode ser
+alterada.
+
+## Segurança e operação
+
+As tabelas de viagens são privadas. A RPC valida a identidade, a garantia MFA
+e a pertença ao grupo. Apenas o dono gere convites e membros. Os convites
+guardam o hash do token, têm limite de dez por viagem e hora e são consumidos
+atomicamente. A ligação a um orçamento exige permissões de escrita nesse
+orçamento. Os dados privados do orçamento não são apresentados aos restantes
+membros da viagem.
+
+Antes do deploy, aplica a migração Supabase e configura
+`SPENDWISE_INVITATION_BASE_URL` com o endereço HTTPS público da aplicação,
+por exemplo `https://app.example/invitations/accept`. A API deriva desse
+endereço a rota `/trips/accept`. A eliminação da conta do único dono de uma
+viagem com outros membros exige primeiro a transferência da propriedade.
+Os testes pgTAP verificam acesso, convites, quotas e correções sem duplicação.

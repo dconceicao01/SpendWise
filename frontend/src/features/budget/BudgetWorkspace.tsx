@@ -35,6 +35,7 @@ import { PeriodTrends } from "@/features/budget/PeriodTrends";
 import { estimateSavingsContribution } from "@/features/budget/savings-progress";
 import { AccountSettings } from "@/features/profile/AccountSettings";
 import { BudgetInvitations } from "@/features/budget/BudgetInvitations";
+import { TripShortcut } from "@/features/trips/TripShortcut";
 import {
   spendwiseApi,
   SpendWiseApiError,
@@ -2350,6 +2351,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
             t={t}
           />
         ) : null}
+        {workspaceView === "dashboard" &&
+          (!budgets.length || budgetLoadFailed) &&
+          !isCreatingBudget && <TripShortcut />}
         {notice && !budgetLoadFailed ? (
           <Text
             accessibilityLiveRegion="polite"
@@ -2973,6 +2977,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       )}
                     </View>
                     <View style={styles.dashboardShortcuts}>
+                      <TripShortcut />
                       <DashboardShortcut
                         title={t("dashboard.invoiceCardTitle")}
                         description={t("dashboard.invoiceCardDescription")}
