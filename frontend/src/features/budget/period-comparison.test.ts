@@ -61,4 +61,12 @@ describe("period comparison", () => {
       comparePeriods(empty, period(100, 30), [category]).categories[0].delta,
     ).toBe(-30);
   });
+
+  it("preserves negative remaining rates when spending exceeds income", () => {
+    const result = comparePeriods(period(100, 150), period(100, 50), [
+      category,
+    ]);
+    expect(result.remainingDelta).toBe(-100);
+    expect(result.rateDelta).toBe(-100);
+  });
 });
