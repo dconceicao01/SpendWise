@@ -102,4 +102,15 @@ class SavingsGoalServiceTest {
                 .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
                 .hasMessageContaining("404");
     }
+    @Test
+    void rejectsGoalManagementWhenAuthorizationFails() {
+        org.mockito.Mockito.doThrow(new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.FORBIDDEN))
+                .when(authorizationService).requireAllowed(BUDGET_ID, BudgetAction.MANAGE_SAVINGS);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> service.setGoalArchived(BUDGET_ID, GOAL_ID, true))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        org.mockito.Mockito.verifyNoInteractions(repository);
+    }
 }
