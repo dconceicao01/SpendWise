@@ -231,6 +231,9 @@ begin
     if p is null or jsonb_typeof(p) <> 'object' then
         raise exception using errcode = '22023', message = 'Invalid request';
     end if;
+    if p_action not in ('list','get') then
+        perform private.consume_authenticated_write_limit(txid_current(), clock_timestamp());
+    end if;
     if p_action = 'list' then
         return coalesce((select jsonb_agg(jsonb_build_object(
             'id', t.id, 'name', t.name, 'currency', t.currency, 'role', m.role,
