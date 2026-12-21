@@ -4,13 +4,8 @@ import { DateInput } from "@/components/DateInput";
 import { useTripCopy } from "./trip-copy";
 import { TripButton, TripField, tripStyles as s } from "./TripUi";
 import type { TripExpense, TripMember } from "./trip-api";
+import { units } from "./trip-money";
 
-export function units(value: string): number | null {
-  const normalized = value.trim().replace(",", ".");
-  if (!/^\d{1,10}(\.\d{1,4})?$/.test(normalized)) return null;
-  const [whole, fraction = ""] = normalized.split(".");
-  return Number(whole) * 10000 + Number(fraction.padEnd(4, "0"));
-}
 function today() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

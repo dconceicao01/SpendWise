@@ -18,7 +18,8 @@ import {
 } from "./trip-api";
 import { useTripCopy } from "./trip-copy";
 import { TripButton, TripField, tripStyles as s } from "./TripUi";
-import { TripExpenseForm, units } from "./TripExpenseForm";
+import { TripExpenseForm } from "./TripExpenseForm";
+import { units } from "./trip-money";
 import { TripBudgetLink } from "./TripBudgetLink";
 
 type Tab = "overview" | "expenses" | "balances" | "stats";
