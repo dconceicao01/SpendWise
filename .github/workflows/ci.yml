@@ -112,7 +112,8 @@ jobs:
         working-directory: Database
         run: |
           if ! pnpm exec supabase start --workdir . > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
-            echo "::error::Local Supabase failed to start; its generated credentials were suppressed from the log."
+            grep -E 'ERROR:|SQL state|At statement|failed to execute|failed to apply|error running|Applying migration' "$RUNNER_TEMP/supabase-start.log" | sed -E 's/(postgres(ql)?:\/\/)[^ ]+/\1[redacted]/g; s/eyJ[A-Za-z0-9._-]+/[redacted]/g' | head -80 || true
+            echo "::error::Local Supabase failed to start; credentials were suppressed."
             exit 1
           fi
 
