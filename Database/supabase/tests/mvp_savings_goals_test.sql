@@ -47,11 +47,11 @@ reset role;
 -- Simulate goals already in force when this historical period began.
 update private.savings_goal_versions set effective_on = current_date - 10
  where budget_id = 'd1000000-0000-0000-0000-000000000001';
-select lives_ok($select private.reconcile_savings_reservations('d1000000-0000-0000-0000-000000000001')$, 'Open-ended goals can be reconciled');
+select lives_ok($$select private.reconcile_savings_reservations('d1000000-0000-0000-0000-000000000001')$, 'Open-ended goals can be reconciled');
 select is((select r.amount from public.savings_goal_reservations r join public.savings_goals g on g.id = r.goal_id where g.name = 'Férias' and r.reservation_type = 'AUTOMATIC'), 24::numeric, 'Automatic percentage uses the remainder after manual reservations');
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'd0000000-0000-0000-0000-000000000001', true);
-select lives_ok($update public.savings_goals set automatic_percentage = 20 where name = 'Férias'$, 'Owner can change a future percentage');
+select lives_ok($$update public.savings_goals set automatic_percentage = 20 where name = 'Férias'$, 'Owner can change a future percentage');
 reset role;
 select is((select r.percentage_snapshot from public.savings_goal_reservations r join public.savings_goals g on g.id = r.goal_id where g.name = 'Férias' and r.reservation_type = 'AUTOMATIC'), 30::numeric, 'Closed period retains its original percentage');
 select is((select r.amount from public.savings_goal_reservations r join public.savings_goals g on g.id = r.goal_id where g.name = 'Sem limite' and r.reservation_type = 'AUTOMATIC'), 4::numeric, 'Open-ended goal receives its percentage without a target cap');
