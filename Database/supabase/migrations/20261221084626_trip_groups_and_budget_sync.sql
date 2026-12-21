@@ -297,8 +297,8 @@ begin
                         select lower(btrim(e.category)) category,sum(e.amount) amount
                         from private.trip_expenses e where e.trip_id=t.id group by lower(btrim(e.category))
                     ) q),'[]'::jsonb),
-                'days',coalesce((select jsonb_agg(jsonb_build_object('date',q.day,'amount',q.amount) order by q.day)
-                    from (select e.spent_on day,sum(e.amount) amount from private.trip_expenses e
+                'days',coalesce((select jsonb_agg(jsonb_build_object('date',q.spent_date,'amount',q.amount) order by q.spent_date)
+                    from (select e.spent_on as spent_date,sum(e.amount) amount from private.trip_expenses e
                           where e.trip_id=t.id group by e.spent_on) q),'[]'::jsonb),
                 'participants',coalesce((select jsonb_agg(jsonb_build_object('memberId',m.id,
                     'paid',coalesce((select sum(e.amount) from private.trip_expenses e
