@@ -1,4 +1,25 @@
 {
+  "comparison": {
+    "title": "Comparar períodos",
+    "description": "Compara o período selecionado com outro do mesmo orçamento. As diferenças são valores do período atual menos o período de referência.",
+    "empty": "É necessário outro período para comparar.",
+    "reference": "Escolhe o período de referência",
+    "more": "Ver mais períodos",
+    "compare": "Comparar",
+    "income": "Diferença de rendimentos",
+    "expense": "Diferença de despesas",
+    "remaining": "Diferença de saldo virtual",
+    "rate": "Diferença da taxa não gasta",
+    "categories": "Variação de despesas por categoria",
+    "noExpenses": "Sem despesas nestes períodos.",
+    "current": "Período selecionado",
+    "referenceShort": "Referência",
+    "trends": "Tendências por período",
+    "trendDescription": "Consulta até seis períodos até ao período selecionado. Períodos de duração diferente podem não ser diretamente comparáveis.",
+    "loadTrends": "Carregar tendências",
+    "trendCategory": "Despesas por categoria",
+    "unspentRate": "Taxa não gasta"
+  },
   "common": {
     "loading": "A carregar…",
     "save": "Guardar",

@@ -1,4 +1,25 @@
 {
+  "comparison": {
+    "title": "Compare periods",
+    "description": "Compare the selected period with another period in this budget. Differences show the selected period minus the reference period.",
+    "empty": "Another period is needed to compare.",
+    "reference": "Choose a reference period",
+    "more": "Show more periods",
+    "compare": "Compare",
+    "income": "Income difference",
+    "expense": "Expense difference",
+    "remaining": "Virtual balance difference",
+    "rate": "Unspent rate difference",
+    "categories": "Expense change by category",
+    "noExpenses": "No expenses in these periods.",
+    "current": "Selected period",
+    "referenceShort": "Reference",
+    "trends": "Period trends",
+    "trendDescription": "View up to six periods ending with the selected period. Periods of different lengths may not be directly comparable.",
+    "loadTrends": "Load trends",
+    "trendCategory": "Expense category",
+    "unspentRate": "Unspent rate"
+  },
   "common": {
     "loading": "Loading…",
     "save": "Save",
@@ -178,10 +199,7 @@
       "revoked": "Revoked",
       "expired": "Expired"
     },
-    "roles": {
-      "CONTRIBUTOR": "Can record movements",
-      "VIEWER": "View only"
-    }
+    "roles": { "CONTRIBUTOR": "Can record movements", "VIEWER": "View only" }
   },
   "budget": {
     "title": "Your budgets",
