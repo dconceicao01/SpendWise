@@ -276,7 +276,7 @@ begin
     select role into actor_role from private.trip_members where id=member_id;
     if p_action = 'get' then
         select jsonb_build_object(
-            'id',t.id,'name',t.name,'currency',t.currency,'role',actor_role,'syncMode',t.sync_mode,
+            'id',t.id,'name',t.name,'currency',t.currency,'role',actor_role,'myMemberId',member_id,'syncMode',t.sync_mode,
             'members',coalesce((select jsonb_agg(jsonb_build_object('id',m.id,'name',coalesce(pr.full_name,'Former member'),
                 'role',m.role,'active',m.removed_at is null) order by m.role,m.id)
                 from private.trip_members m left join public.profiles pr on pr.user_id=m.user_id where m.trip_id=t.id),'[]'::jsonb),
