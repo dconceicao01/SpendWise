@@ -2349,7 +2349,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
             t={t}
           />
         ) : null}
-        {workspaceView === "dashboard" && (!budgets.length || budgetLoadFailed) && !isCreatingBudget && <TripShortcut />}
+        {workspaceView === "dashboard" &&
+          (!budgets.length || budgetLoadFailed) &&
+          !isCreatingBudget && <TripShortcut />}
         {notice && !budgetLoadFailed ? (
           <Text
             accessibilityLiveRegion="polite"
