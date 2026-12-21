@@ -321,9 +321,11 @@ begin
     end if;
     -- Serialize all writes and synchronization for this trip.
     select * into trip from private.trips where id=trip_id for update;
-    if not found or private.trip_actor(trip_id) is null then
+    member_id := private.trip_actor(trip_id);
+    if not found or member_id is null then
         raise exception using errcode = '42501', message = 'Trip access denied';
     end if;
+    select m.role into actor_role from private.trip_members m where m.id=member_id;
     if p_action = 'invite' then
         if actor_role <> 'OWNER' then raise exception using errcode='42501', message='Owner required'; end if;
         if (select count(*) from private.trip_invitations i where i.trip_id=trip_id and i.created_at > now()-interval '1 hour') >= 10 then
