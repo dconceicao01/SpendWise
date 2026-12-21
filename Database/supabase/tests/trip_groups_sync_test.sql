@@ -18,9 +18,9 @@ insert into public.budget_periods(id,budget_id,starts_on,ends_on) values
  ('a4000000-0000-0000-0000-000000000001','a2000000-0000-0000-0000-000000000001',current_date-1,current_date+1);
 insert into public.budget_categories(id,budget_id,name,created_by_member_id) values
  ('a5000000-0000-0000-0000-000000000001','a2000000-0000-0000-0000-000000000001','Travel','a3000000-0000-0000-0000-000000000001');
-insert into public.expense_labels(id,budget_id,category_id,created_by_member_id,name,is_system) values
+insert into public.expense_labels(id,budget_id,category_id,created_by_member_id,name) values
  ('a6000000-0000-0000-0000-000000000001','a2000000-0000-0000-0000-000000000001',
-  'a5000000-0000-0000-0000-000000000001','a3000000-0000-0000-0000-000000000001','Travel',false);
+  'a5000000-0000-0000-0000-000000000001','a3000000-0000-0000-0000-000000000001','Travel');
 
 select ok(not has_table_privilege('authenticated','private.trips','select'),'Trip tables are private');
 select ok(not has_function_privilege('anon','public.trip_operation(text,jsonb)','execute'),'Anonymous users cannot call trip operations');
