@@ -51,6 +51,18 @@
     "invoices": "Faturas"
   },
   "savings": {
+    "configurationPending": "Alterações em vigor a partir de {{date}}.",
+    "goalUpdated": "Objetivo atualizado.",
+    "goalArchived": "Objetivo arquivado.",
+    "goalRestored": "Objetivo restaurado.",
+    "goalManageError": "Não foi possível atualizar o objetivo. Verifica os dados e tenta novamente.",
+    "editGoal": "Editar objetivo",
+    "archiveGoal": "Arquivar objetivo",
+    "restoreGoal": "Restaurar objetivo",
+    "archiveConfirm": "Arquivar este objetivo? O histórico será preservado e a alteração automática aplica-se a partir do próximo período.",
+    "showArchived": "Mostrar objetivos arquivados",
+    "hideArchived": "Ocultar objetivos arquivados",
+    "changesNextPeriod": "As alterações à percentagem e ao valor-alvo aplicam-se a partir do próximo período.",
     "title": "Objetivos de poupança",
     "dashboardDescription": "Reserva valores virtuais para objetivos pessoais ou partilhados.",
     "openGoals": "Ver objetivos ({{count}})",

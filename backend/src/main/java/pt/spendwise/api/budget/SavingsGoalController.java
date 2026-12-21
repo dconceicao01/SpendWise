@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -35,6 +36,23 @@ public class SavingsGoalController {
         SavingsGoalResponse goal = service.createGoal(budgetId, request);
         return ResponseEntity.created(URI.create("/api/v1/budgets/" + budgetId + "/savings-goals/" + goal.id()))
                 .body(goal);
+    }
+
+    @PutMapping("/{goalId}")
+    public SavingsGoalResponse updateGoal(
+            @PathVariable UUID budgetId, @PathVariable UUID goalId,
+            @Valid @RequestBody CreateSavingsGoalRequest request) {
+        return service.updateGoal(budgetId, goalId, request);
+    }
+
+    @PostMapping("/{goalId}/archive")
+    public SavingsGoalResponse archiveGoal(@PathVariable UUID budgetId, @PathVariable UUID goalId) {
+        return service.setGoalArchived(budgetId, goalId, true);
+    }
+
+    @PostMapping("/{goalId}/restore")
+    public SavingsGoalResponse restoreGoal(@PathVariable UUID budgetId, @PathVariable UUID goalId) {
+        return service.setGoalArchived(budgetId, goalId, false);
     }
 
     @GetMapping("/reservations")
