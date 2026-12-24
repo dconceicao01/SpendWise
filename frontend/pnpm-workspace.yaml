@@ -2,3 +2,7 @@ allowBuilds:
   "@parcel/watcher": false
 overrides:
   cross-spawn: 7.1.2
+  # GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr: no patched 3.x release exists.
+  # css-select 5 cannot use domutils 4 as its default adapter; react-native-svg
+  # always passes its own. Remove once react-native-svg uses css-select >=7.
+  domutils: 4.1.2
