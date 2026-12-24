@@ -2,6 +2,11 @@ import { useState } from "react";
 
 export function useFeedback() {
   const [notice, setNotice] = useState("");
+  /** The result of saving a movement, shown next to the form's save button. */
+  const [movementNotice, setMovementNotice] = useState<{
+    message: string;
+    isError: boolean;
+  } | null>(null);
   const [isError, setIsError] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -18,6 +23,8 @@ export function useFeedback() {
   return {
     notice,
     setNotice,
+    movementNotice,
+    setMovementNotice,
     isError,
     setIsError,
     isSaving,

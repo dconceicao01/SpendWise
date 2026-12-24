@@ -20,6 +20,9 @@ jest.mock("react-i18next", () => {
   const i18n = { language: "en" };
   return { useTranslation: () => ({ t, i18n }) };
 });
+jest.mock("expo-router", () => ({
+  useFocusEffect: jest.requireActual("react").useEffect,
+}));
 jest.mock("@/lib/spendwise-api", () => ({
   ...jest.requireActual("@/lib/spendwise-api"),
   spendwiseApi: new Proxy(
@@ -202,6 +205,35 @@ it("changes who paid a recorded expense", async () => {
       },
     ],
   ]);
+});
+
+it("refreshes the balances when the amount of an expense is edited", async () => {
+  shareHousehold(mockFake);
+  await open();
+  await press("dashboard.expenseCardTitle");
+  const before = mockFake.callsTo("getSettlement").length;
+  await press("movement.editExpense");
+  await type("movement.editedAmount", "50");
+  await press("movement.saveExpenseEdit");
+  expect(mockFake.callsTo("getSettlement")).toHaveLength(before + 1);
+
+  // An expense that was cancelled has nothing left to split.
+  await press("movement.editExpense");
+  await type("movement.editedAmount", "0");
+  await press("movement.saveExpenseEdit");
+  expect(screen.queryByText("settlement.change")).toBeNull();
+});
+
+it("splits an expense recorded with the add button", async () => {
+  shareHousehold(mockFake);
+  await open();
+  await fireEvent.press(screen.getByLabelText("mobileNav.addExpense"));
+  await settle();
+  await type("movement.amount", "30");
+  await press("Food");
+  await press("Groceries");
+  await press("common.save");
+  expect(mockFake.callsTo("createSharedExpense")).toHaveLength(1);
 });
 
 it("offers to retry when the members cannot be loaded", async () => {

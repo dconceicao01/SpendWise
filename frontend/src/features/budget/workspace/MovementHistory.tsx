@@ -1,7 +1,8 @@
 import { Pressable, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { DateInput } from "@/components/DateInput";
-import type { IncomeEntry } from "@/lib/spendwise-api";
+import { currentExpenseAmount } from "@/features/budget/expense-amount";
+import type { ExpenseEntry, IncomeEntry } from "@/lib/spendwise-api";
 import {
   ActionButton,
   CancelActionButton,
@@ -219,71 +220,147 @@ function IncomeCorrectionForm({
 function ExpenseHistory({ workspace }: { workspace: BudgetWorkspaceState }) {
   const { t } = useTranslation();
   const { formatAmount } = workspace.format;
-  const { categories, expenseLabelsByCategory } = workspace.data;
+  const { categories, selectedBudget } = workspace.data;
   const { expenses } = workspace.movements;
-  const {
-    reclassifyExpense,
-    reclassifyingExpenseId,
-    setReclassifyingExpenseId,
-  } = workspace.movementForm;
+  const { editingExpenseId, editResult, startExpenseEdit } =
+    workspace.expenseEdit;
+  const canEdit = selectedBudget?.current_user_role !== "VIEWER";
 
   return expenses.length ? (
     <View style={styles.list}>
-      {expenses.map((item) => (
-        <View key={item.id} style={styles.entry}>
-          <View style={styles.entryText}>
-            <Text style={styles.entryTitle}>
-              {categories.find((category) => category.id === item.category_id)
-                ?.name ?? t("movement.expense")}{" "}
-              · {item.label?.name ?? t("movement.unclassifiedLabel")}
-            </Text>
-            <Text style={styles.muted}>
-              {item.spent_on}
-              {item.description ? ` · ${item.description}` : ""}
-            </Text>
-            <Text style={styles.muted}>
-              {item.invoice_status === "REQUESTED" ? (
-                <>
-                  {t("movement.invoiceRequestedValue")} ·{" "}
-                  {t("movement.supplierNipc")}: {item.supplier_nipc}
-                </>
-              ) : (
-                t("movement.invoiceNotRequestedValue")
-              )}
-            </Text>
-            <ExpensePayer workspace={workspace} expense={item} />
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                setReclassifyingExpenseId((current) =>
-                  current === item.id ? null : item.id,
-                )
-              }
-            >
-              <Text style={styles.link}>{t("movement.changeLabel")}</Text>
-            </Pressable>
-            {reclassifyingExpenseId === item.id ? (
-              <View style={styles.rowWrap}>
-                {(expenseLabelsByCategory[item.category_id] ?? []).map(
-                  (label) => (
-                    <Choice
-                      key={label.id}
-                      label={label.name}
-                      selected={item.label_id === label.id}
-                      onPress={() => void reclassifyExpense(item, label.id)}
-                    />
-                  ),
-                )}
+      {expenses.map((item) => {
+        const amount = currentExpenseAmount(item);
+        const result = editResult?.expenseId === item.id ? editResult : null;
+        return (
+          <View key={item.id} style={styles.incomeRecord}>
+            <View style={styles.entry}>
+              <View style={styles.entryText}>
+                <Text style={styles.entryTitle}>
+                  {categories.find(
+                    (category) => category.id === item.category_id,
+                  )?.name ?? t("movement.expense")}{" "}
+                  · {item.label?.name ?? t("movement.unclassifiedLabel")}
+                </Text>
+                <Text style={styles.muted}>
+                  {item.spent_on}
+                  {item.description ? ` · ${item.description}` : ""}
+                </Text>
+                <Text style={styles.muted}>
+                  {item.invoice_status === "REQUESTED" ? (
+                    <>
+                      {t("movement.invoiceRequestedValue")} ·{" "}
+                      {t("movement.supplierNipc")}: {item.supplier_nipc}
+                    </>
+                  ) : (
+                    t("movement.invoiceNotRequestedValue")
+                  )}
+                </Text>
+                {amount !== item.amount ? (
+                  <Text style={styles.muted}>
+                    {t("movement.expenseCorrectedFrom", {
+                      amount: formatAmount.format(item.amount),
+                    })}
+                  </Text>
+                ) : null}
               </View>
+              <Text style={styles.entryAmount}>
+                {formatAmount.format(amount ? -amount : 0)}
+              </Text>
+            </View>
+            <ExpensePayer workspace={workspace} expense={item} />
+            {result ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                accessibilityRole={result.isError ? "alert" : undefined}
+                style={result.isError ? styles.error : styles.notice}
+              >
+                {result.message}
+              </Text>
+            ) : null}
+            {editingExpenseId === item.id ? (
+              <ExpenseEditForm workspace={workspace} expense={item} />
+            ) : canEdit ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("movement.editExpenseLabel", {
+                  name: item.description || item.label?.name,
+                  date: item.spent_on,
+                })}
+                hitSlop={10}
+                onPress={() => startExpenseEdit(item)}
+                style={styles.editAction}
+              >
+                <Text style={styles.link}>{t("movement.editExpense")}</Text>
+              </Pressable>
             ) : null}
           </View>
-          <Text style={styles.entryAmount}>
-            {formatAmount.format(-item.amount)}
-          </Text>
-        </View>
-      ))}
+        );
+      })}
     </View>
   ) : (
     <Text style={styles.muted}>{t("movement.expenseEmpty")}</Text>
+  );
+}
+
+function ExpenseEditForm({
+  workspace,
+  expense,
+}: {
+  workspace: BudgetWorkspaceState;
+  expense: ExpenseEntry;
+}) {
+  const { t } = useTranslation();
+  const { clearFieldError, fieldErrors, isSaving } = workspace.feedback;
+  const { expenseLabelsByCategory } = workspace.data;
+  const {
+    cancelExpenseEdit,
+    editedAmount,
+    editedLabelId,
+    setEditedAmount,
+    setEditedLabelId,
+    submitExpenseEdit,
+  } = workspace.expenseEdit;
+
+  return (
+    <View style={styles.correctionForm}>
+      <Text style={styles.label}>{t("movement.editedAmount")}</Text>
+      <TextInput
+        accessibilityLabel={t("movement.editedAmount")}
+        keyboardType="decimal-pad"
+        onChangeText={(value) => {
+          setEditedAmount(value);
+          clearFieldError("editedExpenseAmount");
+        }}
+        placeholder="0,00"
+        style={[
+          styles.input,
+          fieldErrors.editedExpenseAmount && styles.inputInvalid,
+        ]}
+        value={editedAmount}
+      />
+      <FieldError message={fieldErrors.editedExpenseAmount} />
+      <Text style={styles.muted}>{t("movement.editedAmountHelp")}</Text>
+      <Text style={styles.label}>{t("movement.label")}</Text>
+      <View style={styles.rowWrap}>
+        {(expenseLabelsByCategory[expense.category_id] ?? []).map((label) => (
+          <Choice
+            key={label.id}
+            label={label.name}
+            selected={editedLabelId === label.id}
+            onPress={() => setEditedLabelId(label.id)}
+          />
+        ))}
+      </View>
+      <Text style={styles.muted}>{t("movement.editExpenseLimits")}</Text>
+      <ActionButton
+        disabled={isSaving}
+        label={isSaving ? t("common.saving") : t("movement.saveExpenseEdit")}
+        onPress={() => void submitExpenseEdit(expense)}
+      />
+      <CancelActionButton
+        label={t("common.cancel")}
+        onPress={cancelExpenseEdit}
+      />
+    </View>
   );
 }

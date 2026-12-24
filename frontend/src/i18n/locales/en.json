@@ -36,6 +36,8 @@
     "next": "Next period"
   },
   "mobileNav": {
+    "add": "Add",
+    "addExpense": "Add expense",
     "budgets": "Budgets",
     "profile": "Profile",
     "home": "Home",
@@ -277,6 +279,77 @@
     }
   },
   "budget": {
+    "templates": {
+      "description": "Start from a ready-made set and change anything, or start from scratch. The percentages are only examples.",
+      "single": "Living alone",
+      "couple": "Couple",
+      "family": "Family with children",
+      "sharedFlat": "Shared flat",
+      "empty": "Start from scratch",
+      "types": "Expense types: {{types}}",
+      "categories": {
+        "housing": {
+          "name": "Home",
+          "typeOne": "Rent or mortgage",
+          "typeTwo": "Bills"
+        },
+        "food": {
+          "name": "Food",
+          "typeOne": "Groceries",
+          "typeTwo": "Restaurants"
+        },
+        "children": {
+          "name": "Children",
+          "typeOne": "School",
+          "typeTwo": "Activities"
+        },
+        "transport": {
+          "name": "Transport",
+          "typeOne": "Fuel",
+          "typeTwo": "Public transport"
+        },
+        "health": {
+          "name": "Health",
+          "typeOne": "Pharmacy",
+          "typeTwo": "Appointments"
+        },
+        "leisure": {
+          "name": "Leisure",
+          "typeOne": "Going out",
+          "typeTwo": "Subscriptions"
+        },
+        "other": {
+          "name": "Other",
+          "typeOne": "Shopping",
+          "typeTwo": "Unexpected"
+        },
+        "rent": {
+          "name": "Rent",
+          "typeOne": "Rent payment",
+          "typeTwo": "Building fees"
+        },
+        "sharedFood": {
+          "name": "Shared groceries",
+          "typeOne": "Groceries",
+          "typeTwo": "Shared meals"
+        },
+        "utilities": {
+          "name": "Water, power, gas and internet",
+          "typeOne": "Power, water and gas",
+          "typeTwo": "Internet and TV"
+        },
+        "household": {
+          "name": "Cleaning and home",
+          "typeOne": "Cleaning products",
+          "typeTwo": "Items for the home"
+        },
+        "reserve": {
+          "name": "Reserve for surprises",
+          "typeOne": "Repairs",
+          "typeTwo": "Replacements"
+        }
+      }
+    },
     "title": "Your budgets",
     "virtualTitle": "Values for guidance only",
     "virtualNotice": "Virtual amounts only: SpendWise does not move money or access bank accounts.",
@@ -364,6 +437,8 @@
     "loadError": "We couldn't load this budget. Check your connection and try again."
   },
   "movement": {
+    "moreDetails": "More details",
+    "lessDetails": "Fewer details",
     "overview": "Movements",
     "income": "Income",
     "expense": "Expenses",
@@ -419,9 +494,7 @@
     "labelRequired": "Select an expense type.",
     "labelNameRequired": "Enter the expense type name.",
     "labelCreateError": "We couldn't add this type. It may already exist in this category.",
-    "changeLabel": "Change type",
     "unclassifiedLabel": "Unclassified",
-    "labelUpdateError": "We couldn't update the expense type.",
     "description": "Description (optional)",
     "descriptionPlaceholder": "e.g. Groceries",
     "reason": "Adjustment reason",
@@ -445,7 +518,18 @@
     "dateInvalid": "Enter a valid date in YYYY-MM-DD format.",
     "categoryRequired": "Select a category.",
     "reasonRequired": "Enter a reason for the adjustment.",
-    "adjustmentSign": "Choose whether the adjustment increases or reduces the category balance."
+    "adjustmentSign": "Choose whether the adjustment increases or reduces the category balance.",
+    "editExpense": "Edit",
+    "editExpenseLabel": "Edit expense: {{name}}, {{date}}",
+    "editedAmount": "Correct expense amount",
+    "editedAmountHelp": "Enter 0 to cancel an expense recorded by mistake.",
+    "editAmountInvalid": "Enter an amount of zero or more, with up to four decimal places.",
+    "editExpenseLimits": "The date, category and description can't be changed. To change them, cancel this expense and record another. The original amount stays in the history.",
+    "saveExpenseEdit": "Save changes",
+    "expenseUpdated": "Expense updated.",
+    "expenseUpdateError": "We couldn't change this expense. Try again.",
+    "expenseCorrectedFrom": "Corrected. Original amount: {{amount}}",
+    "expenseCorrectionReason": "Expense amount correction"
   },
   "receipt": {
     "scan": "Scan receipt",
@@ -559,7 +643,16 @@
     "loadAnnual": "View summary",
     "netChange": "Virtual change",
     "invalidYear": "Enter a valid four-digit year.",
-    "loadError": "We couldn't load the annual summary."
+    "loadError": "We couldn't load the annual summary.",
+    "leftTitle": "Left to spend",
+    "overspentTitle": "Overspent by",
+    "leftNoIncome": "Record an income to see how much you can spend.",
+    "leftAfterSavings": "After {{amount}} set aside for savings.",
+    "spentOf": "{{spent}} spent of {{available}}",
+    "overspentBy": "{{amount}} over",
+    "leftAmount": "{{amount}} left",
+    "leftLastDay": "Today is the last day of the period: {{amount}}.",
+    "leftPerDay": "That's {{amount}} a day for the {{days}} days left."
   },
   "account": {
     "openSettings": "Profile and privacy",
@@ -643,5 +736,24 @@
     "enrollDescription": "Scan this QR code with your authenticator app or enter the setup key, then verify a code.",
     "operationError": "The security setting could not be updated. Try again.",
     "checkError": "We could not verify your account security. Try again or sign out."
+  },
+  "members": {
+    "title": "Members",
+    "description": "People with access to {{budget}}.",
+    "unnamed": "Unnamed person",
+    "joined": "since {{date}}",
+    "roles": {
+      "OWNER": "Budget owner",
+      "CONTRIBUTOR": "Can record movements",
+      "VIEWER": "View only"
+    },
+    "remove": "Remove",
+    "confirmRemove": "Remove from budget",
+    "removeConfirm": "{{name}} will no longer see this budget. The movements they recorded stay saved.",
+    "removed": "{{name}} no longer has access to this budget.",
+    "removeError": "We couldn't remove this person. Try again.",
+    "roleChanged": "{{name}}'s access was updated.",
+    "roleError": "We couldn't change the access. Try again.",
+    "loadError": "We couldn't load the members."
   }
 }

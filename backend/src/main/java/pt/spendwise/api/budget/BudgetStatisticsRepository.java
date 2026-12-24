@@ -16,6 +16,18 @@ public interface BudgetStatisticsRepository {
 
     List<BudgetLabelExpenseStatisticResponse> findPeriodLabels(UUID budgetId, UUID periodId);
 
+    /** Adjustments that correct an expense, dated on that expense. */
+    List<ExpenseCorrectionRow> findAnnualExpenseCorrections(UUID budgetId, int year);
+
+    List<ExpenseCorrectionRow> findPeriodExpenseCorrections(UUID budgetId, UUID periodId);
+
+    record ExpenseCorrectionRow(
+            java.time.LocalDate occurredOn,
+            UUID categoryId,
+            UUID labelId,
+            java.math.BigDecimal amountDelta) {
+    }
+
     record BudgetMovementTotalsRow(
             java.math.BigDecimal incomeAmount,
             java.math.BigDecimal expenseAmount,

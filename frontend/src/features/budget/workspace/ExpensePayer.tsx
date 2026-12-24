@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { ExpenseEntry } from "@/lib/spendwise-api";
+import { currentExpenseAmount } from "../expense-amount";
 import { fromPayment, type ExpenseSplit } from "../expense-split";
 import { ExpenseSplitFields } from "./ExpenseSplitFields";
 import { ActionButton, CancelActionButton } from "./WorkspaceUi";
@@ -45,8 +46,10 @@ export function ExpensePayer({
       : t("settlement.paidByValue", {
           name: memberName(payment.paid_by_member_id),
         });
+  const amount = currentExpenseAmount(expense);
   const canChange =
     canRecord &&
+    amount > 0 &&
     (workspace.data.selectedBudget?.current_user_role === "OWNER" ||
       expense.recorded_by_member_id === myMemberId);
 
@@ -85,7 +88,7 @@ export function ExpensePayer({
             onPress={() => setSplit(null)}
           />
           <ExpenseSplitFields
-            amount={expense.corrected_amount ?? expense.amount}
+            amount={amount}
             error={error}
             split={split}
             workspace={workspace}

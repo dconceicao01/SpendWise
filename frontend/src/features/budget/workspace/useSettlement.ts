@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { currentExpenseAmount } from "@/features/budget/expense-amount";
 import { toPayment, type ExpenseSplit } from "@/features/budget/expense-split";
 import {
   SpendWiseApiError,
@@ -177,7 +178,7 @@ export function useSettlement({
 
   /** Returns the reason when it could not be saved. */
   async function changePayment(expense: ExpenseEntry, split: ExpenseSplit) {
-    const amount = expense.corrected_amount ?? expense.amount;
+    const amount = currentExpenseAmount(expense);
     const invalid = splitError(split, amount);
     if (invalid) return invalid;
     setIsSaving(true);

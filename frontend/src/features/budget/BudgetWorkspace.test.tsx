@@ -4,7 +4,7 @@ import {
   render,
   type RenderResult,
 } from "@testing-library/react-native";
-import { Platform } from "react-native";
+import { BackHandler, Platform } from "react-native";
 import { BudgetWorkspace } from "./BudgetWorkspace";
 import type { ReceiptOutcome } from "./ReceiptScanner";
 import type { ReceiptExpense } from "./receipt-qr";
@@ -23,6 +23,9 @@ jest.mock("react-i18next", () => {
   const i18n = { language: "en" };
   return { useTranslation: () => ({ t, i18n }) };
 });
+jest.mock("expo-router", () => ({
+  useFocusEffect: jest.requireActual("react").useEffect,
+}));
 jest.mock("@/lib/spendwise-api", () => ({
   ...jest.requireActual("@/lib/spendwise-api"),
   spendwiseApi: new Proxy(
@@ -127,8 +130,10 @@ it("checks an expense, saves it and refreshes the period", async () => {
   await open();
   await press("dashboard.expenseCardTitle");
   await press("common.save");
-  for (const error of ["amountInvalid", "categoryRequired", "labelRequired"])
-    expect(screen.getByText(`movement.${error}`)).toBeTruthy();
+  expect(screen.getByText("movement.amountInvalid")).toBeTruthy();
+  await press("Leisure");
+  await press("common.save");
+  expect(screen.getByText("movement.labelRequired")).toBeTruthy();
   expect(mockFake.callsTo("createExpense")).toEqual([]);
 
   await type("movement.amount", "12,50");
@@ -188,9 +193,162 @@ it("fills in the form from a receipt and points out duplicates", async () => {
   expect(screen.getByLabelText("movement.amount").props.value).toBe("9.99");
   expect(screen.getByLabelText("movement.date").props.value).toBe("2026-11-20");
   expect(mockFake.callsTo("createExpense")).toEqual([]);
+  const description = () =>
+    screen.getByLabelText("movement.description").props.value;
+  expect(description()).toBe("Market");
+  await type("movement.description", "Dinner");
   expect(await scan({ ...receipt, amount: "200.00", date: "2026-12-10" })).toBe(
     "duplicate",
   );
+});
+
+it("corrects an expense without losing its first amount", async () => {
+  seedHousehold(mockFake);
+  await open();
+  await press("dashboard.expenseCardTitle");
+  await press("movement.editExpense");
+  expect(screen.getByLabelText("movement.editedAmount").props.value).toBe(
+    "200",
+  );
+  await type("movement.editedAmount", "-1");
+  await press("movement.saveExpenseEdit");
+  expect(screen.getByText("movement.editAmountInvalid")).toBeTruthy();
+  expect(mockFake.callsTo("createAdjustment")).toEqual([]);
+
+  await type("movement.editedAmount", "20,50");
+  await press("movement.saveExpenseEdit");
+  expect(mockFake.callsTo("createAdjustment")).toEqual([
+    [
+      "home",
+      {
+        period_id: "dec",
+        category_id: "food",
+        amount_delta: 179.5,
+        reason: "movement.expenseCorrectionReason",
+        occurred_on: "2026-12-10",
+        corrected_expense_entry_id: "market",
+      },
+    ],
+  ]);
+  expect(mockFake.callsTo("updateExpenseLabel")).toEqual([]);
+  expect(screen.getByText("movement.expenseUpdated")).toBeTruthy();
+  expect(screen.getByText("movement.expenseCorrectedFrom")).toBeTruthy();
+  expect(screen.getByText("-€20.50")).toBeTruthy();
+
+  await press("movement.editExpense");
+  await type("movement.editedAmount", "0");
+  await press("movement.saveExpenseEdit");
+  expect(mockFake.callsTo("createAdjustment").at(-1)).toMatchObject([
+    "home",
+    { amount_delta: 20.5 },
+  ]);
+});
+
+it("changes only the type of an expense and keeps the form after a failure", async () => {
+  seedHousehold(mockFake);
+  mockFake.state.labels.push({
+    ...mockFake.state.labels[0],
+    id: "snacks",
+    name: "Snacks",
+  });
+  await open();
+  await press("dashboard.expenseCardTitle");
+  await press("movement.editExpense");
+  await press("Snacks", -1 + screen.getAllByText("Snacks").length);
+  mockFake.failures.set("updateExpenseLabel", 500);
+  await press("movement.saveExpenseEdit");
+  expect(screen.getByText("movement.expenseUpdateError")).toBeTruthy();
+  mockFake.failures.clear();
+  await press("movement.saveExpenseEdit");
+  expect(mockFake.callsTo("updateExpenseLabel").at(-1)).toEqual([
+    "home",
+    "market",
+    "snacks",
+  ]);
+  expect(mockFake.callsTo("createAdjustment")).toEqual([]);
+  expect(screen.getByText("Food · Snacks")).toBeTruthy();
+});
+
+it("does not offer to edit expenses to someone who can only look", async () => {
+  seedHousehold(mockFake);
+  mockFake.state.budgets[0].current_user_role = "VIEWER";
+  await open();
+  await press("dashboard.expenseCardTitle");
+  expect(screen.getByText("Food · Groceries")).toBeTruthy();
+  expect(screen.queryByText("movement.editExpense")).toBeNull();
+});
+
+it("starts Home with what is left and marks overspent categories", async () => {
+  seedHousehold(mockFake);
+  mockFake.state.expenses.push({
+    ...mockFake.state.expenses[0],
+    id: "concert",
+    category_id: "fun",
+    label_id: "fun-label",
+    amount: 600,
+  });
+  await open();
+  await settle();
+  expect(screen.getByText("dashboard.leftTitle")).toBeTruthy();
+  expect(screen.getByText("€200.00")).toBeTruthy();
+  expect(screen.getByText("dashboard.leftPerDay")).toBeTruthy();
+  expect(screen.getAllByText("dashboard.overspentBy")).toHaveLength(1);
+
+  await screen.unmount();
+  mockFake.state.expenses[0].amount = 900;
+  await open();
+  await settle();
+  expect(screen.getByText("dashboard.overspentTitle")).toBeTruthy();
+  expect(screen.getByText("€500.00")).toBeTruthy();
+  expect(screen.queryByText("dashboard.leftPerDay")).toBeNull();
+});
+
+it("lets the owner change and remove the members of a shared budget", async () => {
+  seedHousehold(mockFake);
+  mockFake.state.budgets[0].budget_type = "SHARED";
+  const member = { joined_at: "2026-12-01T10:00:00Z", removed_at: null };
+  mockFake.state.members.push(
+    { ...member, member_id: "m1", role: "OWNER", display_name: "Ana" },
+    { ...member, member_id: "m2", role: "CONTRIBUTOR", display_name: "Rui" },
+  );
+  await open();
+  await press("mobileNav.budgets");
+  expect(screen.getByText("Ana")).toBeTruthy();
+  expect(screen.getAllByText("members.remove")).toHaveLength(1);
+
+  await press("members.roles.VIEWER");
+  expect(mockFake.callsTo("changeBudgetMemberRole")).toEqual([
+    ["home", "m2", "VIEWER"],
+  ]);
+  await press("members.remove");
+  expect(mockFake.callsTo("removeBudgetMember")).toEqual([]);
+  mockFake.failures.set("removeBudgetMember", 500);
+  await press("members.confirmRemove");
+  expect(screen.getByText("members.removeError")).toBeTruthy();
+  expect(screen.getByText("Rui")).toBeTruthy();
+  mockFake.failures.clear();
+  await press("members.confirmRemove");
+  expect(screen.queryByText("Rui")).toBeNull();
+  expect(screen.getByText("Ana")).toBeTruthy();
+});
+
+it("shows the members to someone who is not the owner, without controls", async () => {
+  seedHousehold(mockFake);
+  Object.assign(mockFake.state.budgets[0], {
+    budget_type: "SHARED",
+    current_user_role: "CONTRIBUTOR",
+  });
+  mockFake.state.members.push({
+    member_id: "m2",
+    role: "CONTRIBUTOR",
+    display_name: null,
+    joined_at: "2026-12-01T10:00:00Z",
+    removed_at: null,
+  });
+  await open();
+  await press("mobileNav.budgets");
+  expect(screen.getByText("members.unnamed")).toBeTruthy();
+  expect(screen.queryByText("members.remove")).toBeNull();
 });
 
 it("records an income correction without touching the original", async () => {
@@ -280,6 +438,129 @@ it("ignores a slow answer from the budget that was left", async () => {
   await act(async () => releaseHousehold());
   await settle();
   expect(screen.getByText("budget.noPeriods")).toBeTruthy();
+});
+
+it("adds an expense from the bottom menu, for today", async () => {
+  seedHousehold(mockFake);
+  await open();
+  await press("mobileNav.movements");
+  await fireEvent.press(screen.getByLabelText("common.previous"));
+  await settle();
+  await press("mobileNav.add");
+  expect(screen.getByLabelText("movement.date").props.value).toBe("2026-12-15");
+  await type("movement.amount", "12,50");
+  await press("Food");
+  await press("Groceries");
+  await press("common.save");
+  expect(screen.getByText("movement.expenseSaved")).toBeTruthy();
+  expect(mockFake.callsTo("createExpense")).toMatchObject([
+    ["home", { period_id: "dec", amount: 12.5, spent_on: "2026-12-15" }],
+  ]);
+  await press("mobileNav.movements");
+  expect(screen.queryByText("movement.expenseSaved")).toBeNull();
+});
+
+it("starts an expense from the latest category and type", async () => {
+  seedHousehold(mockFake);
+  await open();
+  await press("mobileNav.add");
+  await type("movement.amount", "3");
+  await press("common.save");
+  expect(mockFake.callsTo("createExpense")).toMatchObject([
+    ["home", { category_id: "food", label_id: "food-label", amount: 3 }],
+  ]);
+});
+
+it("keeps the description and invoice under more details", async () => {
+  seedHousehold(mockFake);
+  await open();
+  await press("mobileNav.add");
+  expect(screen.queryByLabelText("movement.description")).toBeNull();
+  await press("movement.moreDetails");
+  await type("movement.description", "Lunch");
+  await press("movement.invoiceRequested");
+  await press("movement.lessDetails");
+  await type("movement.amount", "3");
+  await press("common.save");
+  // A problem with a hidden field has to be visible.
+  expect(screen.getByText("movement.supplierNipcRequired")).toBeTruthy();
+  expect(mockFake.callsTo("createExpense")).toEqual([]);
+});
+
+it("creates a budget from a ready-made set of categories", async () => {
+  await open();
+  await press("budget.createFirst");
+  await press("budget.templates.couple");
+  await type("budget.name", "Home");
+  await type("budget.categoryName", "Rent", 0);
+  mockFake.failures.set("createExpenseLabel", 500);
+  await press("budget.setup");
+  expect(screen.getByText("budget.setupComplete")).toBeTruthy();
+  expect(mockFake.state.categories.map((item) => item.name)).toEqual([
+    "Rent",
+    ...["food", "transport", "health", "leisure", "other"].map(
+      (key) => `budget.templates.categories.${key}.name`,
+    ),
+  ]);
+  expect(
+    mockFake.state.allocationSets[0].items.map((i) => i.percentage),
+  ).toEqual([35, 25, 12, 5, 13, 10]);
+  // The renamed category loses its suggested types.
+  expect(mockFake.callsTo("createExpenseLabel")).toHaveLength(10);
+});
+
+it("saves a quick expense in the period of its date", async () => {
+  seedHousehold(mockFake);
+  await open();
+  await press("mobileNav.add");
+  await type("movement.date", "2026-11-20");
+  await settle();
+  await type("movement.amount", "5");
+  await press("Food");
+  await press("Groceries");
+  await press("common.save");
+  expect(mockFake.callsTo("createExpense")).toMatchObject([
+    ["home", { period_id: "nov", spent_on: "2026-11-20" }],
+  ]);
+});
+
+it("does not offer to add expenses to people who can only view", async () => {
+  seedHousehold(mockFake);
+  mockFake.state.budgets[0].current_user_role = "VIEWER";
+  await open();
+  expect(screen.queryByText("mobileNav.add")).toBeNull();
+});
+
+it("goes back through the visited screens and then leaves the app", async () => {
+  type BackListener = Parameters<typeof BackHandler.addEventListener>[1];
+  const handlers = new Set<BackListener>();
+  jest
+    .spyOn(BackHandler, "addEventListener")
+    .mockImplementation((_event, handler) => {
+      handlers.add(handler);
+      return { remove: () => handlers.delete(handler) };
+    });
+  const goBack = async () => {
+    let handled: ReturnType<BackListener>;
+    await act(async () => {
+      handled = [...handlers].at(-1)?.({} as Parameters<BackListener>[0]);
+    });
+    await settle();
+    return handled;
+  };
+  seedHousehold(mockFake);
+  await open();
+  await press("mobileNav.statistics");
+  await press("mobileNav.add");
+  await fireEvent.press(screen.getByLabelText("mobileNav.profile"));
+  await settle();
+  expect(await goBack()).toBe(true);
+  expect(screen.getByLabelText("movement.amount")).toBeTruthy();
+  expect(await goBack()).toBe(true);
+  expect(screen.getByText("comparison.title")).toBeTruthy();
+  expect(await goBack()).toBe(true);
+  expect(screen.getByText("dashboard.expenseCardTitle")).toBeTruthy();
+  expect(await goBack()).toBe(false);
 });
 
 it("links the web dashboard to the list of budgets", async () => {

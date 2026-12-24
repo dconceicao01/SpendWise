@@ -36,6 +36,8 @@
     "next": "Período seguinte"
   },
   "mobileNav": {
+    "add": "Adicionar",
+    "addExpense": "Adicionar despesa",
     "budgets": "Orçamentos",
     "profile": "Perfil",
     "home": "Início",
@@ -277,6 +279,77 @@
     }
   },
   "budget": {
+    "templates": {
+      "description": "Começa com um conjunto pronto e altera o que quiseres, ou começa do zero. As percentagens são apenas exemplos.",
+      "single": "Vivo sozinho/a",
+      "couple": "Casal",
+      "family": "Família com filhos",
+      "sharedFlat": "Casa partilhada",
+      "empty": "Começar do zero",
+      "types": "Tipos de despesa: {{types}}",
+      "categories": {
+        "housing": {
+          "name": "Casa",
+          "typeOne": "Renda ou prestação",
+          "typeTwo": "Água, luz e internet"
+        },
+        "food": {
+          "name": "Alimentação",
+          "typeOne": "Supermercado",
+          "typeTwo": "Restaurantes"
+        },
+        "children": {
+          "name": "Filhos",
+          "typeOne": "Escola",
+          "typeTwo": "Atividades"
+        },
+        "transport": {
+          "name": "Transportes",
+          "typeOne": "Combustível",
+          "typeTwo": "Transportes públicos"
+        },
+        "health": {
+          "name": "Saúde",
+          "typeOne": "Farmácia",
+          "typeTwo": "Consultas"
+        },
+        "leisure": {
+          "name": "Lazer",
+          "typeOne": "Saídas",
+          "typeTwo": "Subscrições"
+        },
+        "other": {
+          "name": "Outros",
+          "typeOne": "Compras",
+          "typeTwo": "Imprevistos"
+        },
+        "rent": {
+          "name": "Renda",
+          "typeOne": "Pagamento da renda",
+          "typeTwo": "Condomínio"
+        },
+        "sharedFood": {
+          "name": "Supermercado comum",
+          "typeOne": "Supermercado",
+          "typeTwo": "Refeições em conjunto"
+        },
+        "utilities": {
+          "name": "Água, luz, gás e internet",
+          "typeOne": "Água, luz e gás",
+          "typeTwo": "Internet e TV"
+        },
+        "household": {
+          "name": "Limpeza e casa",
+          "typeOne": "Produtos de limpeza",
+          "typeTwo": "Artigos para a casa"
+        },
+        "reserve": {
+          "name": "Reserva para imprevistos",
+          "typeOne": "Reparações",
+          "typeTwo": "Substituições"
+        }
+      }
+    },
     "title": "Os teus orçamentos",
     "virtualTitle": "Valores apenas para orientação",
     "virtualNotice": "Valores virtuais: o SpendWise não movimenta dinheiro nem acede a contas bancárias.",
@@ -364,6 +437,8 @@
     "loadError": "Não foi possível carregar este orçamento. Verifica a ligação e tenta novamente."
   },
   "movement": {
+    "moreDetails": "Mais detalhes",
+    "lessDetails": "Menos detalhes",
     "overview": "Movimentos",
     "income": "Rendimentos",
     "expense": "Despesas",
@@ -419,9 +494,7 @@
     "labelRequired": "Seleciona um tipo de despesa.",
     "labelNameRequired": "Indica o nome do tipo de despesa.",
     "labelCreateError": "Não foi possível adicionar este tipo. Pode já existir nesta categoria.",
-    "changeLabel": "Alterar tipo",
     "unclassifiedLabel": "Por classificar",
-    "labelUpdateError": "Não foi possível atualizar o tipo da despesa.",
     "description": "Descrição (opcional)",
     "descriptionPlaceholder": "Ex.: Supermercado",
     "reason": "Motivo do ajuste",
@@ -445,7 +518,18 @@
     "dateInvalid": "Introduz uma data válida no formato AAAA-MM-DD.",
     "categoryRequired": "Seleciona uma categoria.",
     "reasonRequired": "Indica o motivo do ajuste.",
-    "adjustmentSign": "Escolhe se o ajuste aumenta ou reduz o saldo da categoria."
+    "adjustmentSign": "Escolhe se o ajuste aumenta ou reduz o saldo da categoria.",
+    "editExpense": "Editar",
+    "editExpenseLabel": "Editar despesa: {{name}}, {{date}}",
+    "editedAmount": "Valor certo da despesa",
+    "editedAmountHelp": "Escreve 0 para anular uma despesa registada por engano.",
+    "editAmountInvalid": "Introduz um valor igual ou superior a zero, com até quatro casas decimais.",
+    "editExpenseLimits": "A data, a categoria e a descrição não podem ser alteradas. Para as mudar, anula esta despesa e regista outra. O valor original fica guardado no histórico.",
+    "saveExpenseEdit": "Guardar alterações",
+    "expenseUpdated": "Despesa atualizada.",
+    "expenseUpdateError": "Não foi possível alterar esta despesa. Tenta novamente.",
+    "expenseCorrectedFrom": "Corrigida. Valor original: {{amount}}",
+    "expenseCorrectionReason": "Correção do valor da despesa"
   },
   "receipt": {
     "scan": "Ler fatura",
@@ -559,7 +643,16 @@
     "loadAnnual": "Ver resumo",
     "netChange": "Variação virtual",
     "invalidYear": "Introduz um ano válido com quatro dígitos.",
-    "loadError": "Não foi possível carregar o resumo anual."
+    "loadError": "Não foi possível carregar o resumo anual.",
+    "leftTitle": "Ainda podes gastar",
+    "overspentTitle": "Gastaste a mais",
+    "leftNoIncome": "Regista um rendimento para veres quanto podes gastar.",
+    "leftAfterSavings": "Já sem {{amount}} reservados para poupança.",
+    "spentOf": "{{spent}} gastos de {{available}}",
+    "overspentBy": "{{amount}} a mais",
+    "leftAmount": "Restam {{amount}}",
+    "leftLastDay": "Hoje é o último dia do período: {{amount}}.",
+    "leftPerDay": "Dá {{amount}} por dia nos {{days}} dias que faltam."
   },
   "account": {
     "openSettings": "Perfil e privacidade",
@@ -643,5 +736,24 @@
     "enrollDescription": "Lê este código QR com a aplicação de autenticação ou introduz a chave de configuração e verifica um código.",
     "operationError": "Não foi possível atualizar a segurança. Tenta novamente.",
     "checkError": "Não foi possível verificar a segurança da conta. Tenta novamente ou termina a sessão."
+  },
+  "members": {
+    "title": "Membros",
+    "description": "Pessoas com acesso a {{budget}}.",
+    "unnamed": "Pessoa sem nome",
+    "joined": "desde {{date}}",
+    "roles": {
+      "OWNER": "Dono do orçamento",
+      "CONTRIBUTOR": "Pode registar movimentos",
+      "VIEWER": "Só pode consultar"
+    },
+    "remove": "Remover",
+    "confirmRemove": "Remover do orçamento",
+    "removeConfirm": "{{name}} deixa de ver este orçamento. Os movimentos que registou continuam guardados.",
+    "removed": "{{name}} já não tem acesso a este orçamento.",
+    "removeError": "Não foi possível remover esta pessoa. Tenta novamente.",
+    "roleChanged": "Acesso de {{name}} atualizado.",
+    "roleError": "Não foi possível alterar o acesso. Tenta novamente.",
+    "loadError": "Não foi possível carregar os membros."
   }
 }

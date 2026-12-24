@@ -1,6 +1,7 @@
 import { Pressable, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { ActionButton, FieldError } from "./WorkspaceUi";
+import { currentExpenseAmount } from "@/features/budget/expense-amount";
 import { styles } from "./styles";
 import type { BudgetWorkspaceState } from "./useBudgetWorkspace";
 
@@ -90,7 +91,7 @@ export function InvoicesView({
                 </Text>
               </View>
               <Text style={styles.entryAmount}>
-                {formatAmount.format(-item.amount)}
+                {formatAmount.format(-currentExpenseAmount(item))}
               </Text>
             </View>
           ))}

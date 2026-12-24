@@ -69,7 +69,7 @@ class SupabaseBudgetMovementRepositoryTest {
                         + "\",\"p_amount\":12.50,\"p_spent_on\":\"2026-11-22\",\"p_description\":\"Lunch\","
                         + "\"p_invoice_status\":\"REQUESTED\",\"p_supplier_nipc\":\"509123456\"}"))
                 .andRespond(withSuccess("\"" + ENTRY_ID + "\"", MediaType.APPLICATION_JSON));
-        mockServer.expect(requestTo("https://spendwise-test.supabase.co/rest/v1/expense_entries?select=id,budget_id,period_id,category_id,label_id,recorded_by_member_id,amount,spent_on,description,invoice_status,supplier_nipc,created_at,label:expense_labels(name,is_system)&budget_id=eq."
+        mockServer.expect(requestTo("https://spendwise-test.supabase.co/rest/v1/expense_entries?select=id,budget_id,period_id,category_id,label_id,recorded_by_member_id,amount,spent_on,description,invoice_status,supplier_nipc,created_at,label:expense_labels(name,is_system),corrections:budget_adjustments(amount_delta)&budget_id=eq."
                         + BUDGET_ID + "&id=eq." + ENTRY_ID + "&limit=1"))
                 .andExpect(header("Authorization", "Bearer " + ACCESS_TOKEN))
                 .andRespond(withSuccess("[{\"id\":\"" + ENTRY_ID + "\",\"budget_id\":\"" + BUDGET_ID
@@ -106,7 +106,8 @@ class SupabaseBudgetMovementRepositoryTest {
                         + "\"recorded_by_member_id\":\"5988f040-a1f5-492f-a2ab-4e7b6d93c8c3\","
                         + "\"amount\":12.50,\"spent_on\":\"2026-11-18\",\"description\":\"Almoço\","
                         + "\"invoice_status\":\"REQUESTED\",\"supplier_nipc\":\"509123456\","
-                        + "\"created_at\":\"2026-11-18T17:00:00Z\"}]", MediaType.APPLICATION_JSON));
+                        + "\"created_at\":\"2026-11-18T17:00:00Z\","
+                        + "\"corrections\":[{\"amount_delta\":4.50},{\"amount_delta\":-1.00}]}]", MediaType.APPLICATION_JSON));
 
         var invoices = movementRepository.findRequestedInvoices(
                 BUDGET_ID, LocalDate.of(2026, 11, 1), LocalDate.of(2026, 12, 1), 100, 0);
@@ -115,6 +116,8 @@ class SupabaseBudgetMovementRepositoryTest {
         assertThat(invoices.getFirst().invoiceStatus())
                 .isEqualTo(pt.spendwise.api.budget.ExpenseInvoiceStatus.REQUESTED);
         assertThat(invoices.getFirst().supplierNipc()).isEqualTo("509123456");
+        assertThat(invoices.getFirst().amount()).isEqualByComparingTo("12.50");
+        assertThat(invoices.getFirst().correctedAmount()).isEqualByComparingTo("9.00");
         mockServer.verify();
     }
 
