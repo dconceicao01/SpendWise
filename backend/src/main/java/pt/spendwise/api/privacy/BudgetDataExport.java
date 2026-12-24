@@ -24,7 +24,8 @@ public record BudgetDataExport(
         List<ExportIncomeCorrection> incomeCorrections,
         List<ExportIncomeSchedule> incomeSchedules,
         List<SavingsGoalResponse> savingsGoals,
-        List<SavingsReservationResponse> savingsReservations) {
+        List<SavingsReservationResponse> savingsReservations,
+        ExportSettlement settlement) {
 
     public BudgetDataExport {
         periods = List.copyOf(periods);

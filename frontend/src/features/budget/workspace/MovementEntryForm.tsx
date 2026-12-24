@@ -2,10 +2,16 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { DateInput } from "@/components/DateInput";
 import { ReceiptScanner } from "@/features/budget/ReceiptScanner";
-import { ActionButton, Choice, FieldError } from "./WorkspaceUi";
+import {
+  ActionButton,
+  Choice,
+  FieldError,
+  InlineLoadFailure,
+} from "./WorkspaceUi";
+import { ExpenseSplitFields } from "./ExpenseSplitFields";
 import { styles } from "./styles";
 import type { BudgetWorkspaceState } from "./useBudgetWorkspace";
-import { today } from "./workspace-rules";
+import { numberValue, today } from "./workspace-rules";
 
 export function MovementEntryForm({
   workspace,
@@ -129,6 +135,7 @@ export function MovementEntryForm({
       {tab === "income" && incomeRecurring ? (
         <RecurringIncomeFields workspace={workspace} />
       ) : null}
+      {tab === "expense" ? <NewExpenseSplit workspace={workspace} /> : null}
       {tab === "expense" ? <ExpenseFields workspace={workspace} /> : null}
       {tab === "adjustment" ? <AdjustmentFields workspace={workspace} /> : null}
       <ActionButton
@@ -239,6 +246,38 @@ function MovementCategoryFields({
         </>
       ) : null}
     </>
+  );
+}
+
+/** Only in shared budgets: who paid the expense and who shares it. */
+function NewExpenseSplit({ workspace }: { workspace: BudgetWorkspaceState }) {
+  const { t } = useTranslation();
+  const { clearFieldError, fieldErrors } = workspace.feedback;
+  const { amount } = workspace.movementForm;
+  const { hasFailed, isAvailable, newSplit, reload, setNewSplit } =
+    workspace.settlement;
+
+  if (hasFailed) {
+    return (
+      <InlineLoadFailure
+        message={t("settlement.payerLoadError")}
+        retryLabel={t("common.retry")}
+        onRetry={() => void reload()}
+      />
+    );
+  }
+  if (!isAvailable) return null;
+  return (
+    <ExpenseSplitFields
+      amount={numberValue(amount)}
+      error={fieldErrors.expenseSplit}
+      split={newSplit}
+      workspace={workspace}
+      onChange={(split) => {
+        setNewSplit(split);
+        clearFieldError("expenseSplit");
+      }}
+    />
   );
 }
 

@@ -68,6 +68,14 @@ export function DashboardView({
       <StatisticsPreview workspace={workspace} />
       <View style={styles.dashboardShortcuts}>
         <TripShortcut />
+        {workspace.settlement.isAvailable ? (
+          <DashboardShortcut
+            title={t("settlement.title")}
+            description={workspace.settlement.mySummary}
+            action={t("settlement.open")}
+            onPress={() => workspace.actions.openSection("settlement")}
+          />
+        ) : null}
         <DashboardShortcut
           title={t("dashboard.invoiceCardTitle")}
           description={t("dashboard.invoiceCardDescription")}

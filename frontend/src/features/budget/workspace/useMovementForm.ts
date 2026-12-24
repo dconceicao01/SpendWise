@@ -18,6 +18,7 @@ import type { AnnualStatistics } from "./useAnnualStatistics";
 import type { BudgetData } from "./useBudgetData";
 import type { Feedback } from "./useFeedback";
 import type { MovementData } from "./useMovementData";
+import type { Settlement } from "./useSettlement";
 import type { WorkspaceNavigationState } from "./useWorkspaceNavigationState";
 import { isValidDate, numberValue, today } from "./workspace-rules";
 
@@ -28,6 +29,7 @@ export function useMovementForm({
   data,
   movements,
   annual,
+  settlement,
 }: {
   accessToken: string;
   feedback: Feedback;
@@ -35,6 +37,7 @@ export function useMovementForm({
   data: BudgetData;
   movements: MovementData;
   annual: AnnualStatistics;
+  settlement: Settlement;
 }) {
   const { t, i18n } = useTranslation();
   const { setFieldErrors, setIsError, setIsSaving, setNotice } = feedback;
@@ -182,6 +185,10 @@ export function useMovementForm({
     ) {
       nextFieldErrors.supplierNipc = t("movement.supplierNipcRequired");
     }
+    if (tab === "expense" && parsedAmount) {
+      const splitError = settlement.newExpenseError(parsedAmount);
+      if (splitError) nextFieldErrors.expenseSplit = splitError;
+    }
     if (tab === "adjustment" && !reason.trim()) {
       nextFieldErrors.movementReason = t("movement.reasonRequired");
     }
@@ -222,7 +229,7 @@ export function useMovementForm({
           setNotice(t("movement.incomeSaved"));
         }
       } else if (tab === "expense") {
-        await spendwiseApi.createExpense(accessToken, selectedBudgetId, {
+        await settlement.createExpense({
           period_id: selectedPeriodId,
           category_id: movementCategoryId,
           label_id: movementLabelId,

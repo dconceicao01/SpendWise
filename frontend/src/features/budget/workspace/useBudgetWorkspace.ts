@@ -10,6 +10,7 @@ import { useInvoices } from "./useInvoices";
 import { useMovementData } from "./useMovementData";
 import { useMovementForm } from "./useMovementForm";
 import { useSavings } from "./useSavings";
+import { useSettlement } from "./useSettlement";
 import { useWorkspaceNavigationState } from "./useWorkspaceNavigationState";
 
 /** Puts together the state and actions behind every view of the workspace. */
@@ -38,6 +39,12 @@ export function useBudgetWorkspace(accessToken: string) {
     movements,
     annual,
   });
+  const settlement = useSettlement({
+    accessToken,
+    feedback,
+    navigation,
+    data,
+  });
   const movementForm = useMovementForm({
     accessToken,
     feedback,
@@ -45,6 +52,7 @@ export function useBudgetWorkspace(accessToken: string) {
     data,
     movements,
     annual,
+    settlement,
   });
   const incomeCorrection = useIncomeCorrection({
     accessToken,
@@ -82,10 +90,22 @@ export function useBudgetWorkspace(accessToken: string) {
     annual.resetAnnualStatistics();
     savings.resetSavings();
     invoices.resetInvoices();
+    settlement.resetSettlement();
+    const next = data.budgets.find((item) => item.id === budgetId);
+    if (
+      navigation.workspaceView === "settlement" &&
+      next?.budget_type !== "SHARED"
+    )
+      navigation.setWorkspaceView("dashboard");
   }
 
   function openSection(section: WorkspaceSection) {
-    if (section === "budgets" || section === "savings") {
+    if (
+      section === "budgets" ||
+      section === "savings" ||
+      section === "settlement"
+    ) {
+      settlement.resetSettlement();
       navigation.setWorkspaceView(section);
     } else if (section === "invoices") {
       invoices.openInvoices();
@@ -108,6 +128,7 @@ export function useBudgetWorkspace(accessToken: string) {
     movements,
     annual,
     savings,
+    settlement,
     movementForm,
     incomeCorrection,
     budgetForm,

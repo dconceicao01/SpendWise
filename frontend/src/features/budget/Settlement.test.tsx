@@ -1,0 +1,227 @@
+import {
+  act,
+  fireEvent,
+  render,
+  type RenderResult,
+} from "@testing-library/react-native";
+import { BudgetWorkspace } from "./BudgetWorkspace";
+import {
+  budget,
+  createFakeApi,
+  seedHousehold,
+  shareHousehold,
+} from "./test-support/fake-spendwise-api";
+
+let mockFake: ReturnType<typeof createFakeApi>;
+let screen: RenderResult;
+
+jest.mock("react-i18next", () => {
+  const t = (key: string) => key;
+  const i18n = { language: "en" };
+  return { useTranslation: () => ({ t, i18n }) };
+});
+jest.mock("@/lib/spendwise-api", () => ({
+  ...jest.requireActual("@/lib/spendwise-api"),
+  spendwiseApi: new Proxy(
+    {},
+    { get: (_target, method) => Reflect.get(mockFake.api, method) },
+  ),
+}));
+jest.mock("@/components/LanguageSwitcher", () => ({
+  LanguageSwitcher: () => null,
+}));
+jest.mock("@/components/DateInput", () => ({
+  DateInput: jest.requireActual("react-native").TextInput,
+}));
+jest.mock("@/features/trips/TripShortcut", () => ({
+  TripShortcut: () => null,
+}));
+jest.mock("@/features/profile/AccountSettings", () => ({
+  AccountSettings: () => null,
+}));
+jest.mock("./ReceiptScanner", () => ({ ReceiptScanner: () => null }));
+
+const settle = () => act(() => jest.advanceTimersByTimeAsync(600));
+async function press(name: string | RegExp, index = 0) {
+  await fireEvent.press(screen.getAllByText(name).at(index)!);
+  await settle();
+}
+const type = (label: string, value: string, index = 0) =>
+  fireEvent.changeText(screen.getAllByLabelText(label)[index], value);
+async function open() {
+  screen = await render(
+    <BudgetWorkspace accessToken="token" onSignOut={jest.fn()} />,
+  );
+  await settle();
+}
+async function fillInExpense(amount: string) {
+  await press("dashboard.expenseCardTitle");
+  await type("movement.amount", amount);
+  await press("Food");
+  await press("Groceries");
+}
+
+beforeEach(() => {
+  jest.useFakeTimers({ now: new Date("2026-12-15T12:00:00Z") });
+  mockFake = createFakeApi();
+  seedHousehold(mockFake);
+});
+afterEach(() => jest.useRealTimers());
+
+it("splits a new expense equally between the people who take part", async () => {
+  shareHousehold(mockFake);
+  await open();
+  await fillInExpense("25,01");
+  await press("common.save");
+  expect(mockFake.callsTo("createExpense")).toEqual([]);
+  expect(mockFake.callsTo("createSharedExpense")).toMatchObject([
+    [
+      "home",
+      { amount: 25.01, period_id: "dec" },
+      {
+        paid_by_member_id: "me",
+        shares: [
+          { member_id: "me", amount: 12.51 },
+          { member_id: "rui", amount: 12.5 },
+        ],
+      },
+    ],
+  ]);
+  expect(screen.getByText(/settlement.paidByYou/)).toBeTruthy();
+});
+
+it("asks for different amounts to add up to the expense", async () => {
+  shareHousehold(mockFake);
+  await open();
+  await fillInExpense("30");
+  await press("Rui");
+  await press("settlement.custom");
+  await type("settlement.shareOf", "10");
+  await type("settlement.shareOf", "15", 1);
+  await press("common.save");
+  expect(screen.getByText("settlement.customInvalid")).toBeTruthy();
+  expect(mockFake.callsTo("createSharedExpense")).toEqual([]);
+
+  await type("settlement.shareOf", "20", 1);
+  await press("common.save");
+  expect(mockFake.callsTo("createSharedExpense")[0][2]).toEqual({
+    paid_by_member_id: "rui",
+    shares: [
+      { member_id: "me", amount: 10 },
+      { member_id: "rui", amount: 20 },
+    ],
+  });
+});
+
+it("keeps using the shared pot until somebody pays from their pocket", async () => {
+  shareHousehold(mockFake);
+  mockFake.state.settlement!.in_use = false;
+  await open();
+  await fillInExpense("30");
+  await press("common.save");
+  expect(mockFake.callsTo("createExpense")).toHaveLength(1);
+  expect(mockFake.callsTo("createSharedExpense")).toEqual([]);
+});
+
+it.each(["an older API", "a database without the migration"])(
+  "hides everything and still records expenses with %s",
+  async (server) => {
+    shareHousehold(mockFake);
+    mockFake.state.settlement =
+      server === "an older API"
+        ? null
+        : {
+            available: false,
+            my_member_id: null,
+            in_use: false,
+            members: [],
+            suggestions: [],
+            settlements: [],
+          };
+    await open();
+    expect(screen.queryByText("settlement.title")).toBeNull();
+    await fillInExpense("30");
+    expect(screen.queryByText(/^settlement\./)).toBeNull();
+    await press("common.save");
+    expect(mockFake.callsTo("createExpense")).toHaveLength(1);
+  },
+);
+
+it("never asks for balances in a personal budget", async () => {
+  await open();
+  await fillInExpense("30");
+  expect(mockFake.callsTo("getSettlement")).toEqual([]);
+  expect(screen.queryByText("settlement.paidBy")).toBeNull();
+});
+
+it("records a payment, never above the debt", async () => {
+  shareHousehold(mockFake);
+  await open();
+  await press("settlement.title");
+  await press("settlement.useSuggestion");
+  await type("settlement.amount", "40.01");
+  await press("settlement.save");
+  expect(screen.getByText("settlement.tooMuch")).toBeTruthy();
+  expect(mockFake.callsTo("recordSettlement")).toEqual([]);
+
+  await type("settlement.amount", "40");
+  await press("settlement.save");
+  expect(mockFake.callsTo("recordSettlement")).toEqual([
+    ["home", { from_member_id: "rui", to_member_id: "me", amount: 40 }],
+  ]);
+  expect(screen.getByText("settlement.saved")).toBeTruthy();
+  expect(screen.getByText("settlement.allSettled")).toBeTruthy();
+  expect(screen.getByText("settlement.undo")).toBeTruthy();
+});
+
+it("changes who paid a recorded expense", async () => {
+  shareHousehold(mockFake);
+  await open();
+  await press("dashboard.expenseCardTitle");
+  expect(screen.getByText("settlement.paidFromPot")).toBeTruthy();
+  await press("settlement.change");
+  // The last group of names belongs to the expense, not to the new-expense form.
+  await fireEvent.press(
+    screen
+      .getAllByLabelText("settlement.paidBy")
+      .at(-1)!
+      .queryAll((node) => node.props.accessibilityRole === "button")[2],
+  );
+  await settle();
+  await press("settlement.savePayer");
+  expect(mockFake.callsTo("setExpensePayment")).toEqual([
+    [
+      "home",
+      "market",
+      {
+        paid_by_member_id: "rui",
+        shares: [
+          { member_id: "rui", amount: 100 },
+          { member_id: "me", amount: 100 },
+        ],
+      },
+    ],
+  ]);
+});
+
+it("offers to retry when the members cannot be loaded", async () => {
+  shareHousehold(mockFake);
+  mockFake.failures.set("getSettlement", 502);
+  await open();
+  await press("dashboard.expenseCardTitle");
+  expect(screen.getByText("settlement.payerLoadError")).toBeTruthy();
+  mockFake.failures.clear();
+  await press("common.retry");
+  expect(screen.getByText("settlement.paidBy")).toBeTruthy();
+});
+
+it("leaves the balances when a personal budget is chosen", async () => {
+  shareHousehold(mockFake);
+  mockFake.state.budgets.push(budget("own", { name: "Own" }));
+  await open();
+  await press("settlement.title");
+  expect(screen.getByText("settlement.balances")).toBeTruthy();
+  await press("Own");
+  expect(screen.queryByText("settlement.balances")).toBeNull();
+  expect(screen.queryByText("settlement.title")).toBeNull();
+});

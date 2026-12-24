@@ -59,9 +59,14 @@ public final class TripSettlementCalculator {
         List<Balance> ordered = balances.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey())
                 .map(entry -> new Balance(entry.getKey(), entry.getValue())).toList();
+        return new Result(ordered, suggest(ordered));
+    }
+
+    /** The payments that would settle these balances, starting with the largest amounts. */
+    public static List<Settlement> suggest(List<Balance> balances) {
         List<Balance> debtors = new ArrayList<>();
         List<Balance> creditors = new ArrayList<>();
-        for (Balance balance : ordered) {
+        for (Balance balance : balances) {
             if (balance.amount().signum() < 0) debtors.add(new Balance(balance.participantId(), balance.amount().negate()));
             if (balance.amount().signum() > 0) creditors.add(balance);
         }
@@ -81,7 +86,7 @@ public final class TripSettlementCalculator {
             if (debt.signum() == 0 && ++d < debtors.size()) debt = debtors.get(d).amount();
             if (credit.signum() == 0 && ++c < creditors.size()) credit = creditors.get(c).amount();
         }
-        return new Result(ordered, List.copyOf(suggestions));
+        return List.copyOf(suggestions);
     }
 
     private static void requireMember(Map<UUID, BigDecimal> balances, UUID id) {

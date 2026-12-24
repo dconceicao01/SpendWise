@@ -9,6 +9,7 @@ import {
   EntryList,
   FieldError,
 } from "./WorkspaceUi";
+import { ExpensePayer } from "./ExpensePayer";
 import { styles } from "./styles";
 import type { BudgetWorkspaceState } from "./useBudgetWorkspace";
 
@@ -250,6 +251,7 @@ function ExpenseHistory({ workspace }: { workspace: BudgetWorkspaceState }) {
                 t("movement.invoiceNotRequestedValue")
               )}
             </Text>
+            <ExpensePayer workspace={workspace} expense={item} />
             <Pressable
               accessibilityRole="button"
               onPress={() =>

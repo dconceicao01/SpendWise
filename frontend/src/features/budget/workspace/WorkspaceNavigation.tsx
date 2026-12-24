@@ -134,11 +134,13 @@ export function DesktopNavigation({
 export function SectionNavigation({
   view,
   selectedMovement,
+  showSettlement = false,
   onSelect,
   t,
 }: {
   view: WorkspaceView;
   selectedMovement: MovementTab;
+  showSettlement?: boolean;
   onSelect: (section: WorkspaceSection) => void;
   t: TFunction;
 }) {
@@ -148,12 +150,20 @@ export function SectionNavigation({
           { key: "budgets", label: t("workspaceSections.budgets") },
           { key: "savings", label: t("workspaceSections.savings") },
         ]
-      : view === "movement" || view === "invoices"
+      : view === "movement" || view === "invoices" || view === "settlement"
         ? [
             { key: "income", label: t("workspaceSections.income") },
             { key: "expense", label: t("workspaceSections.expenses") },
             { key: "adjustment", label: t("workspaceSections.adjustments") },
             { key: "invoices", label: t("workspaceSections.invoices") },
+            ...(showSettlement
+              ? [
+                  {
+                    key: "settlement" as const,
+                    label: t("workspaceSections.settlement"),
+                  },
+                ]
+              : []),
           ]
         : [];
 
@@ -176,8 +186,8 @@ export function SectionNavigation({
                 ? view === "budgets"
                 : section.key === "savings"
                   ? view === "savings"
-                  : section.key === "invoices"
-                    ? view === "invoices"
+                  : section.key === "invoices" || section.key === "settlement"
+                    ? view === section.key
                     : view === "movement" && section.key === selectedMovement
             }
             onPress={() => onSelect(section.key)}
