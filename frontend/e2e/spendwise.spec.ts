@@ -41,6 +41,7 @@ type MovementState = {
     label_id: string;
     label: { name: string; is_system: boolean };
     amount: number;
+    corrected_amount?: number;
     spent_on: string;
     description: string | null;
     invoice_status: "NOT_REQUESTED" | "REQUESTED";
@@ -67,6 +68,14 @@ type InvitationState = {
   revoked_at: string | null;
   created_at: string;
   invitation_link?: string | null;
+};
+
+type MemberState = {
+  member_id: string;
+  role: "OWNER" | "CONTRIBUTOR" | "VIEWER";
+  display_name: string | null;
+  joined_at: string;
+  removed_at: string | null;
 };
 
 type IncomeScheduleState = {
@@ -194,6 +203,7 @@ async function mockBudgetApi(page: Page) {
     }[];
     movements: MovementState;
     invitations: InvitationState[];
+    members: MemberState[];
     incomeSchedules: IncomeScheduleState[];
     profile: {
       user_id: string;
@@ -215,6 +225,7 @@ async function mockBudgetApi(page: Page) {
       adjustments: [],
     },
     invitations: [],
+    members: [],
     incomeSchedules: [],
     profile: {
       user_id: accountId,
@@ -290,6 +301,7 @@ async function mockBudgetApi(page: Page) {
       };
       const budget = {
         id: budgetId,
+        current_user_role: "OWNER" as const,
         name: input.name,
         budget_type: input.budgetType,
         currency_code: input.currencyCode,
@@ -455,7 +467,7 @@ async function mockBudgetApi(page: Page) {
     }
 
     const resource = path.match(
-      /^\/budgets\/[^/]+\/(periods|categories|allocation-sets|income-schedules|incomes|income-corrections|expenses|adjustments|invitations|savings-goals)(?:\/(.*))?$/,
+      /^\/budgets\/[^/]+\/(periods|categories|allocation-sets|income-schedules|incomes|income-corrections|expenses|adjustments|invitations|members|savings-goals)(?:\/(.*))?$/,
     );
     if (!resource) return respond({ error: "Unexpected test request" }, 404);
     const [, name, resourceId] = resource;
@@ -683,6 +695,13 @@ async function mockBudgetApi(page: Page) {
       state.movements.incomes = [...state.movements.incomes, income];
       return respond(income, 201);
     }
+    if (name === "members" && method === "GET") return respond(state.members);
+    if (name === "members" && method === "POST") {
+      const memberId = resourceId?.replace("/remove", "");
+      const member = state.members.find((item) => item.member_id === memberId);
+      state.members = state.members.filter((item) => item !== member);
+      return respond(member);
+    }
     if (name === "expenses" && method === "GET") {
       if (resourceId === "invoices") {
         const requestUrl = new URL(request.url());
@@ -729,6 +748,16 @@ async function mockBudgetApi(page: Page) {
         ...state.movements.adjustments,
         { id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", ...input },
       ];
+      state.movements.expenses = state.movements.expenses.map((expense) =>
+        expense.id === input.corrected_expense_entry_id
+          ? {
+              ...expense,
+              corrected_amount:
+                (expense.corrected_amount ?? expense.amount) -
+                input.amount_delta,
+            }
+          : expense,
+      );
       return respond(state.movements.adjustments.at(-1), 201);
     }
     return respond({ error: "Unexpected test request" }, 404);
@@ -872,6 +901,20 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await expect(
     page.getByText(/Invoice requested · Issuing company NIPC: 509123456/),
   ).toBeVisible();
+  await page
+    .getByRole("button", { name: `Edit expense: Groceries, ${year}-06-10` })
+    .click();
+  await page.getByLabel("Correct expense amount").fill("150");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Expense updated.")).toBeVisible();
+  await expect(page.getByText("-€150.00")).toBeVisible();
+  await expect(
+    page.getByText("Corrected. Original amount: €200.00"),
+  ).toBeVisible();
+  expect(state.movements.adjustments).toMatchObject([
+    { amount_delta: 50, occurred_on: `${year}-06-10` },
+  ]);
+  expect(state.movements.expenses[0]?.amount).toBe(200);
   await page.getByRole("button", { name: "Invoices", exact: true }).click();
   await expect(
     page.getByText("Requested invoices", { exact: true }).first(),
@@ -986,6 +1029,7 @@ test("fills in an expense from the QR code of a Portuguese invoice", async ({
     .analyze();
   expect(audit.violations).toEqual([]);
 
+  await page.getByLabel("Description (optional)").fill("Corner shop");
   await page.getByRole("button", { name: "General" }).click();
   await page.getByRole("button", { name: "Groceries" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -999,6 +1043,9 @@ test("fills in an expense from the QR code of a Portuguese invoice", async ({
 
   await choosePhoto("invoice-qr.png");
   await expect(page.getByText(/already exists/)).toBeVisible();
+  await expect(page.getByLabel("Description (optional)")).toHaveValue(
+    "Corner shop",
+  );
   expect(externalRequests).toEqual([]);
 });
 
@@ -1029,7 +1076,7 @@ test("creates and revokes a one-time invitation for a shared budget", async ({
   await signIn(page);
 
   await page.getByLabel("Budget name").fill("Shared pilot");
-  await page.getByRole("button", { name: "Shared" }).click();
+  await page.getByRole("button", { name: "Shared", exact: true }).click();
   await page.getByLabel("Currency (ISO code, e.g. EUR)").fill("EUR");
   await page.getByLabel("Start date").fill(`${year}-01-01`);
   await page.getByRole("button", { name: "Set an end date" }).click();
@@ -1038,8 +1085,24 @@ test("creates and revokes a one-time invitation for a shared budget", async ({
   await page.getByRole("button", { name: "Save budget" }).click();
 
   expect(state.budgets[0]?.budget_type).toBe("SHARED");
+  const joined = { joined_at: `${year}-01-01T10:00:00Z`, removed_at: null };
+  state.members = [
+    { ...joined, member_id: "m1", role: "OWNER", display_name: "Pilot" },
+    { ...joined, member_id: "m2", role: "VIEWER", display_name: "Robin" },
+  ];
   await page.getByRole("tab", { name: "Budgets", exact: true }).first().click();
   await expect(page.getByText("Select a budget")).toBeVisible();
+  await expect(page.getByText("Robin", { exact: true })).toBeVisible();
+  const audit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(audit.violations).toEqual([]);
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await page.getByRole("button", { name: "Remove from budget" }).click();
+  await expect(
+    page.getByText("Robin no longer has access to this budget."),
+  ).toBeVisible();
+  expect(state.members).toHaveLength(1);
   await expect(page.getByText("Manage invitations")).toBeVisible();
   await page.getByLabel("Invited email").fill("friend@example.test");
   await page.getByRole("radio", { name: "View only" }).click();

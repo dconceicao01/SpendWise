@@ -114,6 +114,12 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#ead2af",
   },
+  memberRow: {
+    gap: 6,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#e6ece7",
+  },
   archivedBudgetSection: { gap: 10, marginTop: 8 },
   archivedBudgetItem: {
     flexDirection: "row",
@@ -455,6 +461,31 @@ export const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 12,
   },
+  dashboardShortcutSlot: { flex: 1, minWidth: 240 },
+  leftToSpend: {
+    padding: 18,
+    gap: 4,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#bcd3c0",
+    backgroundColor: "#e6f0e7",
+  },
+  leftToSpendLabel: { color: "#26382d", fontSize: 15, fontWeight: "600" },
+  leftToSpendValue: { color: "#18291f", fontSize: 34, fontWeight: "700" },
+  overspentText: { color: "#a33024" },
+  categoryUsage: {
+    gap: 6,
+    paddingVertical: 12,
+    borderBottomColor: "#edf1ed",
+    borderBottomWidth: 1,
+  },
+  categoryUsageHeading: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  categoryUsageName: { flex: 1 },
+  editAction: { alignSelf: "flex-start" },
   dashboardShortcut: {
     flex: 1,
     minWidth: 240,
@@ -584,7 +615,6 @@ export const styles = StyleSheet.create({
   remainingBar: { backgroundColor: "#779a62" },
   chartMonth: { color: "#627168", fontSize: 10, textTransform: "capitalize" },
   tabs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  balanceValue: { alignItems: "flex-end", gap: 2 },
   annualRow: {
     flexDirection: "row",
     flexWrap: "wrap",

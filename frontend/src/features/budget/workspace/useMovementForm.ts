@@ -4,6 +4,7 @@ import type { ReceiptOutcome } from "@/features/budget/ReceiptScanner";
 import { suggestPeriodDate } from "@/features/budget/period-dates";
 import {
   isLikelyDuplicate,
+  latestDescription,
   suggestClassification,
   type ReceiptExpense,
 } from "@/features/budget/receipt-qr";
@@ -56,7 +57,7 @@ export function useMovementForm({
     selectedPeriodId,
     setExpenseLabelsByCategory,
   } = data;
-  const { expenses, loadMovements, selectPeriod, setExpenses } = movements;
+  const { expenses, loadMovements, selectPeriod } = movements;
   const { setAnnualRefreshKey } = annual;
 
   const [amount, setAmount] = useState("");
@@ -75,10 +76,8 @@ export function useMovementForm({
   const [pickedLabelId, setMovementLabelId] = useState("");
   const [newExpenseLabelName, setNewExpenseLabelName] = useState("");
   const [isAddingExpenseLabel, setIsAddingExpenseLabel] = useState(false);
-  const [reclassifyingExpenseId, setReclassifyingExpenseId] = useState<
-    string | null
-  >(null);
   const [description, setDescription] = useState("");
+  const [suggestedDescription, setSuggestedDescription] = useState("");
   const [invoiceStatus, setInvoiceStatus] = useState<
     "NOT_REQUESTED" | "REQUESTED"
   >("NOT_REQUESTED");
@@ -123,6 +122,31 @@ export function useMovementForm({
     );
   }
 
+  /** Invoices from the latest back, page by page, up to a limit. */
+  async function listPastInvoices(
+    year: number,
+    month: number | null,
+    maxPages: number,
+  ) {
+    const invoices: ExpenseEntry[] = [];
+    try {
+      for (let page = 0; page < maxPages; page += 1) {
+        const next = await spendwiseApi.listRequestedInvoices(
+          accessToken,
+          selectedBudgetId,
+          year,
+          month,
+          invoices.length,
+        );
+        invoices.push(...next);
+        if (next.length < 20) break;
+      }
+    } catch {
+      // Keep the pages that did arrive.
+    }
+    return invoices;
+  }
+
   /** Fills in the expense form from a receipt. Saving stays with the person. */
   async function fillFromReceipt(
     receipt: ReceiptExpense,
@@ -130,27 +154,17 @@ export function useMovementForm({
     const period = findPeriod(receipt.date);
     if (!period) return "noPeriod";
 
-    // Earlier invoices only help to suggest a category and spot duplicates, so
-    // the form is still filled in when they cannot be loaded.
+    // Earlier invoices only help to suggest a category and a description and to
+    // spot duplicates, so the form is still filled in when they cannot be loaded.
     const requestId = currentWorkspaceRequest();
     const [year, month] = receipt.date.split("-").map(Number);
-    const lookups = await Promise.allSettled(
-      [month, null].map((lookupMonth) =>
-        spendwiseApi.listRequestedInvoices(
-          accessToken,
-          selectedBudgetId,
-          year,
-          lookupMonth,
-        ),
-      ),
-    );
+    const lookups = await Promise.all([
+      listPastInvoices(year, month, 1),
+      listPastInvoices(year, null, 5),
+      listPastInvoices(year - 1, null, 5),
+    ]);
     if (requestId !== currentWorkspaceRequest()) return "filled";
-    const pastExpenses = [
-      ...expenses,
-      ...lookups.flatMap((lookup) =>
-        lookup.status === "fulfilled" ? lookup.value : [],
-      ),
-    ];
+    const pastExpenses = [...expenses, ...lookups.flat()];
     const suggestion = suggestClassification(
       pastExpenses,
       receipt.supplierNipc,
@@ -170,6 +184,12 @@ export function useMovementForm({
     setInvoiceStatus("REQUESTED");
     setShowExpenseDetails(true);
     setSupplierNipc(receipt.supplierNipc);
+    // What the person wrote stays; an earlier suggestion gives way to a new one.
+    if (!description.trim() || description === suggestedDescription) {
+      const shopName = latestDescription(pastExpenses, receipt.supplierNipc);
+      setDescription(shopName);
+      setSuggestedDescription(shopName);
+    }
     if (suggestion) {
       setMovementCategoryId(suggestion.categoryId);
       setMovementLabelId(suggestion.labelId);
@@ -376,28 +396,6 @@ export function useMovementForm({
     }
   }
 
-  async function reclassifyExpense(expense: ExpenseEntry, labelId: string) {
-    if (!selectedBudgetId) return;
-    setIsSaving(true);
-    try {
-      const updated = await spendwiseApi.updateExpenseLabel(
-        accessToken,
-        selectedBudgetId,
-        expense.id,
-        labelId,
-      );
-      setExpenses((current) =>
-        current.map((item) => (item.id === updated.id ? updated : item)),
-      );
-      setReclassifyingExpenseId(null);
-    } catch {
-      setIsError(true);
-      setNotice(t("movement.labelUpdateError"));
-    } finally {
-      setIsSaving(false);
-    }
-  }
-
   async function setIncomeScheduleStatus(
     schedule: IncomeSchedule,
     status: "ACTIVE" | "PAUSED" | "CANCELLED",
@@ -444,8 +442,6 @@ export function useMovementForm({
     setNewExpenseLabelName,
     isAddingExpenseLabel,
     setIsAddingExpenseLabel,
-    reclassifyingExpenseId,
-    setReclassifyingExpenseId,
     description,
     setDescription,
     invoiceStatus,
@@ -462,7 +458,6 @@ export function useMovementForm({
     fillFromReceipt,
     submitMovement,
     addExpenseLabel,
-    reclassifyExpense,
     setIncomeScheduleStatus,
   };
 }

@@ -1,5 +1,6 @@
 import {
   isLikelyDuplicate,
+  latestDescription,
   parseReceiptQr,
   suggestClassification,
 } from "./receipt-qr";
@@ -49,6 +50,7 @@ const past = (overrides: object = {}) => ({
   label_id: "groceries",
   label: { name: "Groceries", is_system: false },
   amount: 12.5,
+  description: "Pingo Doce",
   spent_on: "2026-12-24",
   supplier_nipc: "509123456",
   ...overrides,
@@ -78,6 +80,17 @@ it("does not suggest the unclassified type", () => {
   ).toEqual({ categoryId: "food", labelId: "" });
 });
 
+it("remembers the last description written for the same company", () => {
+  const expenses = [
+    past({ spent_on: "2026-10-01", description: "Old name" }),
+    past({ spent_on: "2026-12-01", description: " Pingo Doce " }),
+    past({ spent_on: "2026-12-10", description: null }),
+    past({ supplier_nipc: "500000000", description: "Another shop" }),
+  ];
+  expect(latestDescription(expenses, "509123456")).toBe("Pingo Doce");
+  expect(latestDescription(expenses, "511111111")).toBe("");
+});
+
 it("spots a receipt that was probably recorded already", () => {
   const receipt = {
     amount: "12.50",
@@ -86,6 +99,9 @@ it("spots a receipt that was probably recorded already", () => {
   };
   expect(isLikelyDuplicate([past()], receipt)).toBe(true);
   expect(isLikelyDuplicate([past({ amount: 12.51 })], receipt)).toBe(false);
+  expect(
+    isLikelyDuplicate([past({ amount: 20, corrected_amount: 12.5 })], receipt),
+  ).toBe(true);
   expect(isLikelyDuplicate([past({ spent_on: "2026-12-23" })], receipt)).toBe(
     false,
   );

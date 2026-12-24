@@ -1,0 +1,25 @@
+import type { CategoryBalance } from "@/features/budget/budget-summary";
+
+/** Days from a date to the end of a period, both included. Null outside it. */
+export function daysLeftInPeriod(
+  period: { starts_on: string; ends_on: string },
+  date: string,
+): number | null {
+  if (date < period.starts_on || date > period.ends_on) return null;
+  const day = (value: string) => Date.parse(`${value}T00:00:00Z`) / 86_400_000;
+  return day(period.ends_on) - day(date) + 1;
+}
+
+/** How full a category's bar is, from 0 to 100, and whether it was overspent. */
+export function categoryUsage(
+  item: Pick<CategoryBalance, "allocated" | "spent" | "adjusted" | "balance">,
+) {
+  const available = item.allocated + item.adjusted;
+  const overspent = item.balance < 0;
+  const percentage = overspent
+    ? 100
+    : available > 0
+      ? Math.min(Math.max((item.spent / available) * 100, 0), 100)
+      : 0;
+  return { available, overspent, percentage };
+}

@@ -4,6 +4,7 @@ import type { MobileDestination, MovementTab, WorkspaceSection } from "./types";
 import { useAnnualStatistics } from "./useAnnualStatistics";
 import { useBudgetData } from "./useBudgetData";
 import { useBudgetForm } from "./useBudgetForm";
+import { useExpenseEdit } from "./useExpenseEdit";
 import { useFeedback } from "./useFeedback";
 import { useIncomeCorrection } from "./useIncomeCorrection";
 import { useInvoices } from "./useInvoices";
@@ -48,6 +49,13 @@ export function useBudgetWorkspace(accessToken: string) {
     annual,
   });
   const incomeCorrection = useIncomeCorrection({
+    accessToken,
+    feedback,
+    data,
+    movements,
+    annual,
+  });
+  const expenseEdit = useExpenseEdit({
     accessToken,
     feedback,
     data,
@@ -133,6 +141,7 @@ export function useBudgetWorkspace(accessToken: string) {
     savings,
     movementForm,
     incomeCorrection,
+    expenseEdit,
     budgetForm,
     invoices,
     actions: {
