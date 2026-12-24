@@ -9,6 +9,9 @@ function healthyFetch(overrides = {}) {
   return async (input, options = {}) => {
     const url = new URL(input);
     if (url.origin === webOrigin) {
+      if (url.pathname === overrides.missingDeepLink) {
+        return new Response("Not found", { status: 404 });
+      }
       return new Response("<!doctype html><html><body>SpendWise</body></html>", {
         headers: { "content-type": "text/html; charset=utf-8" },
       });
@@ -45,7 +48,26 @@ test("passes when web, API health, CORS, and anonymous protection are healthy", 
     fetchImpl: healthyFetch(),
     log: (message) => messages.push(message),
   });
-  assert.equal(messages.length, 4);
+  assert.equal(messages.length, 8);
+});
+
+test("fails when a direct auth callback or invitation link is missing", async () => {
+  for (const path of [
+    "/auth/callback",
+    "/auth/reset-password",
+    "/invitations/accept",
+    "/trips/accept",
+  ]) {
+    await assert.rejects(
+      runStagingSmoke({
+        webUrl: webOrigin,
+        apiUrl: apiOrigin,
+        fetchImpl: healthyFetch({ missingDeepLink: path }),
+        log: () => {},
+      }),
+      (error) => error.message.includes(`deep link ${path}`),
+    );
+  }
 });
 
 test("rejects a non-HTTPS staging origin before making a request", async () => {
