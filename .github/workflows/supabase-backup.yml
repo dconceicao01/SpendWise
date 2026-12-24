@@ -76,6 +76,7 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm exec supabase --version
           aws --version
+          psql --version
           go version
 
       - name: Install pinned age encryption tool
@@ -85,7 +86,7 @@ jobs:
           go install filippo.io/age/cmd/age@v1.2.1
           "$(go env GOPATH)/bin/age" --version
 
-      - name: Dump database using the Supabase self-hosted restore guide
+      - name: Dump and verify the database
         shell: bash
         env:
           SUPABASE_DB_URL: ${{ secrets.SPENDWISE_SUPABASE_DB_URL }}
@@ -94,40 +95,17 @@ jobs:
           work_dir="$RUNNER_TEMP/spendwise-backup-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           mkdir -m 700 "$work_dir"
           echo "SPENDWISE_BACKUP_WORK_DIR=$work_dir" >> "$GITHUB_ENV"
-          cd Database
-          if ! pnpm exec supabase db dump --db-url "$SUPABASE_DB_URL" -f "$work_dir/roles.sql" --role-only > "$work_dir/cli.log" 2>&1; then
-            echo "::error::Supabase role dump failed; provider output was suppressed."
-            exit 1
-          fi
-          if ! pnpm exec supabase db dump --db-url "$SUPABASE_DB_URL" --schema auth,public,private -f "$work_dir/schema.sql" > "$work_dir/cli.log" 2>&1; then
-            echo "::error::Supabase schema dump failed; provider output was suppressed."
-            exit 1
-          fi
-          if ! pnpm exec supabase db dump --db-url "$SUPABASE_DB_URL" --schema auth,public,private -f "$work_dir/data.sql" --use-copy --data-only > "$work_dir/cli.log" 2>&1; then
-            echo "::error::Supabase data dump failed; provider output was suppressed."
-            exit 1
-          fi
-          rm -f "$work_dir/cli.log"
-          node ../scripts/supabase-backup/verify-dump.mjs "$work_dir/schema.sql" "$work_dir/data.sql"
+          scripts/supabase-backup/dump.sh "$work_dir"
 
-      - name: Create encrypted archive and upload to EU R2
+      - name: Create encrypted archive
         shell: bash
         env:
           AGE_RECIPIENT: ${{ vars.SPENDWISE_AGE_RECIPIENT }}
         run: |
           set -euo pipefail
-          work_dir="$SPENDWISE_BACKUP_WORK_DIR"
-          archive="$RUNNER_TEMP/spendwise-backup-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tar.gz"
-          encrypted="$archive.age"
-          cd Database
-          supabase_version="$(pnpm exec supabase --version 2>/dev/null | tail -n 1)"
-          cd "$GITHUB_WORKSPACE"
-          printf '{"created_at":"%s","run_id":"%s","supabase_cli":"%s"}\n' \
-            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$GITHUB_RUN_ID" "$supabase_version" > "$work_dir/manifest.json"
-          (cd "$work_dir" && sha256sum roles.sql schema.sql data.sql manifest.json > SHA256SUMS)
-          tar -C "$work_dir" -czf "$archive" roles.sql schema.sql data.sql manifest.json SHA256SUMS
-          "$(go env GOPATH)/bin/age" -r "$AGE_RECIPIENT" -o "$encrypted" "$archive"
-          rm -f "$archive" "$work_dir/roles.sql" "$work_dir/schema.sql" "$work_dir/data.sql" "$work_dir/manifest.json" "$work_dir/SHA256SUMS"
+          PATH="$(go env GOPATH)/bin:$PATH" scripts/supabase-backup/package.sh \
+            "$SPENDWISE_BACKUP_WORK_DIR" \
+            "$RUNNER_TEMP/spendwise-backup-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tar.gz.age"
 
       - name: Upload encrypted archive to EU R2
         shell: bash
