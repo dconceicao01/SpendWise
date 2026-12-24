@@ -166,6 +166,46 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
 
+  backup-restore:
+    name: Backup and restore rehearsal
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.20.0
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: Database/pnpm-lock.yaml
+
+      - name: Install database and encryption tooling
+        run: |
+          (cd Database && pnpm install --frozen-lockfile)
+          go install filippo.io/age/cmd/...@v1.2.1
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Start local Supabase with the SpendWise migrations
+        working-directory: Database
+        run: |
+          if ! pnpm exec supabase start --workdir . > /dev/null 2>&1; then
+            echo "::error::Local Supabase failed to start; see the backend job for migration errors."
+            exit 1
+          fi
+
+      - name: Back up, restore into an empty database and compare
+        run: scripts/supabase-backup/rehearse.sh
+
   repository-security:
     name: Dependency, secret and configuration scan
     runs-on: ubuntu-24.04
@@ -202,4 +242,4 @@ jobs:
           node-version: 24
 
       - name: Verify monitoring logic
-        run: node --test scripts/backup-freshness.test.mjs scripts/staging-smoke.test.mjs
+        run: node --test scripts/backup-freshness.test.mjs scripts/staging-smoke.test.mjs scripts/supabase-backup/restore.test.mjs
