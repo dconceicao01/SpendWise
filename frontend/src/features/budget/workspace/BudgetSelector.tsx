@@ -11,7 +11,7 @@ export function BudgetSelector({
   workspace: BudgetWorkspaceState;
 }) {
   const { t } = useTranslation();
-  const { isNative } = useWorkspaceLayout();
+  const { hasBottomMenu } = useWorkspaceLayout();
   const { setWorkspaceView, workspaceView } = workspace.navigation;
   const { budgets, selectedBudget, selectedBudgetId } = workspace.data;
   const { startCreatingBudget } = workspace.budgetForm;
@@ -20,7 +20,7 @@ export function BudgetSelector({
   return (
     <>
       <Text style={styles.sectionTitle}>{t("budget.select")}</Text>
-      {isNative ? (
+      {hasBottomMenu ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <View style={styles.rowWrap}>
             {budgets.map((budget) => (
@@ -61,7 +61,7 @@ export function BudgetSelector({
           · {selectedBudget.currency_code}
         </Text>
       ) : null}
-      {!isNative && workspaceView === "dashboard" ? (
+      {!hasBottomMenu && workspaceView === "dashboard" ? (
         <SecondaryActionButton
           label={t("budget.openList")}
           onPress={() => setWorkspaceView("budgets")}

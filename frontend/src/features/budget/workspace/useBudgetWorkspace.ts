@@ -1,15 +1,17 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { MovementTab, WorkspaceSection } from "./types";
+import type { MobileDestination, MovementTab, WorkspaceSection } from "./types";
 import { useAnnualStatistics } from "./useAnnualStatistics";
 import { useBudgetData } from "./useBudgetData";
 import { useBudgetForm } from "./useBudgetForm";
+import { useExpenseEdit } from "./useExpenseEdit";
 import { useFeedback } from "./useFeedback";
 import { useIncomeCorrection } from "./useIncomeCorrection";
 import { useInvoices } from "./useInvoices";
 import { useMovementData } from "./useMovementData";
 import { useMovementForm } from "./useMovementForm";
 import { useSavings } from "./useSavings";
+import { useWorkspaceHistory } from "./useWorkspaceHistory";
 import { useWorkspaceNavigationState } from "./useWorkspaceNavigationState";
 
 /** Puts together the state and actions behind every view of the workspace. */
@@ -53,8 +55,21 @@ export function useBudgetWorkspace(accessToken: string) {
     movements,
     annual,
   });
+  const expenseEdit = useExpenseEdit({
+    accessToken,
+    feedback,
+    data,
+    movements,
+    annual,
+  });
   const budgetForm = useBudgetForm({ accessToken, feedback, navigation, data });
   const invoices = useInvoices({ accessToken, feedback, navigation, data });
+  const { goBack } = useWorkspaceHistory({
+    budgetForm,
+    feedback,
+    navigation,
+    savings,
+  });
   const { selectedBudget, selectedBudgetId } = data;
   const { currency } = budgetForm;
 
@@ -77,6 +92,7 @@ export function useBudgetWorkspace(accessToken: string) {
 
   function selectBudget(budgetId: string) {
     if (budgetId === selectedBudgetId) return;
+    feedback.setMovementNotice(null);
     data.selectBudgetData(budgetId);
     movements.resetMovements();
     annual.resetAnnualStatistics();
@@ -84,7 +100,21 @@ export function useBudgetWorkspace(accessToken: string) {
     invoices.resetInvoices();
   }
 
+  function openDestination(destination: MobileDestination) {
+    feedback.setMovementNotice(null);
+    navigation.setShowAccountSettings(destination === "profile");
+    if (destination === "newExpense") {
+      if (navigation.workspaceView !== "newExpense") {
+        feedback.setFieldErrors({});
+        movementForm.startNewExpense();
+      }
+      navigation.setTab("expense");
+    }
+    if (destination !== "profile") navigation.setWorkspaceView(destination);
+  }
+
   function openSection(section: WorkspaceSection) {
+    feedback.setMovementNotice(null);
     if (section === "budgets" || section === "savings") {
       navigation.setWorkspaceView(section);
     } else if (section === "invoices") {
@@ -96,6 +126,7 @@ export function useBudgetWorkspace(accessToken: string) {
   }
 
   function openMovements(tab: MovementTab) {
+    feedback.setMovementNotice(null);
     navigation.setTab(tab);
     navigation.setWorkspaceView("movement");
   }
@@ -110,9 +141,16 @@ export function useBudgetWorkspace(accessToken: string) {
     savings,
     movementForm,
     incomeCorrection,
+    expenseEdit,
     budgetForm,
     invoices,
-    actions: { selectBudget, openSection, openMovements },
+    actions: {
+      selectBudget,
+      openDestination,
+      openSection,
+      openMovements,
+      goBack,
+    },
     format: { formatAmount, percentageFormat },
   };
 }

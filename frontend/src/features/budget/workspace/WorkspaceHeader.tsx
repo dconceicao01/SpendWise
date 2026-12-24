@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import Svg, { Circle, Path } from "react-native-svg";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { styles } from "./styles";
 import type { BudgetWorkspaceState } from "./useBudgetWorkspace";
@@ -15,32 +16,37 @@ export function WorkspaceHeader({
   userEmail?: string;
 }) {
   const { t } = useTranslation();
-  const { isCompact, isNative } = useWorkspaceLayout();
+  const { isCompact, hasBottomMenu } = useWorkspaceLayout();
   const { setShowVirtualNotice, showVirtualNotice, workspaceView } =
     workspace.navigation;
   const { budgets } = workspace.data;
-  const { editingBudgetId, startCreatingBudget } = workspace.budgetForm;
+  const { editingBudgetId, isCreatingBudget, startCreatingBudget } =
+    workspace.budgetForm;
 
   return (
     <>
       <View style={[styles.header, isCompact && styles.headerCompact]}>
         <View>
-          {!isNative ? <Text style={styles.eyebrow}>SPENDWISE</Text> : null}
+          {!hasBottomMenu ? (
+            <Text style={styles.eyebrow}>SPENDWISE</Text>
+          ) : null}
           <Text
             accessibilityRole="header"
             style={[styles.brand, isCompact && styles.brandCompact]}
           >
             {workspaceView === "dashboard"
               ? t("mobileNav.home")
-              : workspaceView === "movement"
-                ? t("mobileNav.movements")
-                : workspaceView === "statistics"
-                  ? t("dashboard.statisticsTitle")
-                  : workspaceView === "invoices"
-                    ? t("movement.invoiceListTitle")
-                    : workspaceView === "savings"
-                      ? t("savings.title")
-                      : t("budget.title")}
+              : workspaceView === "newExpense"
+                ? t("movement.saveExpense")
+                : workspaceView === "movement"
+                  ? t("mobileNav.movements")
+                  : workspaceView === "statistics"
+                    ? t("dashboard.statisticsTitle")
+                    : workspaceView === "invoices"
+                      ? t("movement.invoiceListTitle")
+                      : workspaceView === "savings"
+                        ? t("savings.title")
+                        : t("budget.title")}
           </Text>
         </View>
         <View
@@ -50,7 +56,7 @@ export function WorkspaceHeader({
           ]}
         >
           <LanguageSwitcher />
-          {!isNative && budgets.length > 0 && !editingBudgetId ? (
+          {!hasBottomMenu && budgets.length > 0 && !editingBudgetId ? (
             <Pressable
               accessibilityRole="button"
               onPress={startCreatingBudget}
@@ -59,7 +65,20 @@ export function WorkspaceHeader({
               <Text style={styles.link}>{t("budget.new")}</Text>
             </Pressable>
           ) : null}
-          {!isNative ? (
+          {hasBottomMenu && !isCreatingBudget && !editingBudgetId ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("mobileNav.profile")}
+              onPress={() => workspace.actions.openDestination("profile")}
+              style={styles.headerProfileButton}
+            >
+              <Svg width={22} height={22} viewBox="0 0 24 24">
+                <Circle cx={12} cy={8} r={4} fill="#285c3c" />
+                <Path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z" fill="#285c3c" />
+              </Svg>
+            </Pressable>
+          ) : null}
+          {!hasBottomMenu ? (
             <>
               <Pressable
                 onPress={onSignOut}
@@ -72,25 +91,35 @@ export function WorkspaceHeader({
           ) : null}
         </View>
       </View>
-      {userEmail && !isNative ? (
+      {userEmail && !hasBottomMenu ? (
         <Text style={styles.muted}>{userEmail}</Text>
       ) : null}
-      <View style={[styles.disclaimer, isNative && styles.disclaimerCompact]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: showVirtualNotice }}
-          onPress={() => setShowVirtualNotice((current) => !current)}
-          style={styles.disclaimerToggle}
+      {workspaceView !== "newExpense" ? (
+        <View
+          style={[styles.disclaimer, hasBottomMenu && styles.disclaimerCompact]}
         >
-          <Text style={styles.disclaimerTitle}>{t("budget.virtualTitle")}</Text>
-          <Text style={styles.link}>
-            {showVirtualNotice ? t("schedule.collapse") : t("schedule.expand")}
-          </Text>
-        </Pressable>
-        {showVirtualNotice ? (
-          <Text style={styles.disclaimerText}>{t("budget.virtualNotice")}</Text>
-        ) : null}
-      </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showVirtualNotice }}
+            onPress={() => setShowVirtualNotice((current) => !current)}
+            style={styles.disclaimerToggle}
+          >
+            <Text style={styles.disclaimerTitle}>
+              {t("budget.virtualTitle")}
+            </Text>
+            <Text style={styles.link}>
+              {showVirtualNotice
+                ? t("schedule.collapse")
+                : t("schedule.expand")}
+            </Text>
+          </Pressable>
+          {showVirtualNotice ? (
+            <Text style={styles.disclaimerText}>
+              {t("budget.virtualNotice")}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
     </>
   );
 }

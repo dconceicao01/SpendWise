@@ -1,4 +1,5 @@
 import type { ExpenseEntry } from "@/lib/spendwise-api";
+import { currentExpenseAmount } from "./expense-amount";
 
 export type ReceiptExpense = {
   amount: string;
@@ -86,7 +87,14 @@ function parseDate(value: string): string | null {
 
 type PastExpense = Pick<
   ExpenseEntry,
-  "category_id" | "label_id" | "label" | "amount" | "spent_on" | "supplier_nipc"
+  | "category_id"
+  | "label_id"
+  | "label"
+  | "amount"
+  | "corrected_amount"
+  | "description"
+  | "spent_on"
+  | "supplier_nipc"
 >;
 
 /** Category and type of the latest expense recorded for the same company. */
@@ -109,6 +117,22 @@ export function suggestClassification(
   };
 }
 
+/** What the person last wrote for the same company, usually the shop's name. */
+export function latestDescription(
+  pastExpenses: PastExpense[],
+  supplierNipc: string,
+): string {
+  return (
+    pastExpenses
+      .filter(
+        (expense) =>
+          expense.supplier_nipc === supplierNipc && expense.description?.trim(),
+      )
+      .sort((left, right) => right.spent_on.localeCompare(left.spent_on))[0]
+      ?.description?.trim() ?? ""
+  );
+}
+
 export function isLikelyDuplicate(
   pastExpenses: PastExpense[],
   receipt: ReceiptExpense,
@@ -117,6 +141,6 @@ export function isLikelyDuplicate(
     (expense) =>
       expense.supplier_nipc === receipt.supplierNipc &&
       expense.spent_on === receipt.date &&
-      Number(expense.amount) === Number(receipt.amount),
+      currentExpenseAmount(expense) === Number(receipt.amount),
   );
 }

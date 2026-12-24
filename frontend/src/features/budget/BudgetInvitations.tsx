@@ -319,6 +319,7 @@ function RoleChoice({
   return (
     <Pressable
       accessibilityRole="radio"
+      aria-checked={selected}
       accessibilityState={{ selected }}
       onPress={onPress}
       style={[styles.roleChoice, selected && styles.roleChoiceSelected]}

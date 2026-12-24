@@ -7,6 +7,7 @@ import {
   type BudgetCategory,
   type BudgetPeriodFrequency,
 } from "@/lib/spendwise-api";
+import { draftFromTemplate, type CategoryTemplate } from "./category-templates";
 import type { DraftCategory } from "./types";
 import type { BudgetData } from "./useBudgetData";
 import type { Feedback } from "./useFeedback";
@@ -68,6 +69,8 @@ export function useBudgetForm({
   const [draftCategories, setDraftCategories] = useState<DraftCategory[]>([
     { name: "", percentage: "100" },
   ]);
+  const [categoryTemplate, setCategoryTemplate] =
+    useState<CategoryTemplate | null>(null);
   const [categoryNameErrors, setCategoryNameErrors] = useState<number[]>([]);
   const [categoryPercentageErrors, setCategoryPercentageErrors] = useState<
     number[]
@@ -196,6 +199,19 @@ export function useBudgetForm({
           budget.id,
           allocation.id,
         );
+        // The budget works without these types, and they can be added later.
+        await Promise.allSettled(
+          createdCategories.flatMap((category, index) =>
+            (draftCategories[index].expenseTypes ?? []).map((name) =>
+              spendwiseApi.createExpenseLabel(
+                accessToken,
+                budget.id,
+                category.id,
+                name,
+              ),
+            ),
+          ),
+        );
         await Promise.all([loadBudgets(), loadWorkspace(budget.id)]);
         setNotice(t("budget.setupComplete"));
       } catch {
@@ -258,16 +274,26 @@ export function useBudgetForm({
     }
   }
 
+  /** Replaces the categories in the form. Null starts from an empty one. */
+  function chooseCategoryTemplate(template: CategoryTemplate | null) {
+    setCategoryTemplate(template);
+    setDraftCategories(
+      template
+        ? draftFromTemplate(template, t)
+        : [{ name: "", percentage: "100" }],
+    );
+    setCategoryNameErrors([]);
+    setCategoryPercentageErrors([]);
+    setAllocationTotalError(false);
+  }
+
   function startCreatingBudget() {
     setBudgetName("");
     setStartsOn(today());
     setBudgetEndOn("");
     setBudgetPeriodFrequency("MONTHLY");
-    setDraftCategories([{ name: "", percentage: "100" }]);
+    chooseCategoryTemplate(null);
     setFieldErrors({});
-    setCategoryNameErrors([]);
-    setCategoryPercentageErrors([]);
-    setAllocationTotalError(false);
     setEditingBudgetId(null);
     setIsCreatingBudget(true);
   }
@@ -479,7 +505,14 @@ export function useBudgetForm({
   ) => {
     setDraftCategories((current) =>
       current.map((category, itemIndex) =>
-        itemIndex === index ? { ...category, [field]: value } : category,
+        itemIndex === index
+          ? {
+              ...category,
+              [field]: value,
+              // The suggested types may not suit a category that was renamed.
+              ...(field === "name" ? { expenseTypes: undefined } : {}),
+            }
+          : category,
       ),
     );
     if (field === "name" && value.trim()) {
@@ -550,6 +583,8 @@ export function useBudgetForm({
     additionalPeriodEnd,
     setAdditionalPeriodEnd,
     draftCategories,
+    categoryTemplate,
+    chooseCategoryTemplate,
     categoryNameErrors,
     categoryPercentageErrors,
     allocationTotalError,
