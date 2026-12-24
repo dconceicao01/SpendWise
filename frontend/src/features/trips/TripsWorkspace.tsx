@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "@/auth/auth-context";
+import { useAndroidBack } from "@/lib/use-android-back";
 import {
   tripOperation,
   type TripAction,
@@ -177,6 +178,13 @@ export function TripsWorkspace() {
     setFailed(false);
     void refreshList().catch(() => setFailed(true));
   }
+  useAndroidBack(() => {
+    if (editing) setEditing(null);
+    else if (tripId) backToList();
+    else if (creating) setCreating(false);
+    else return false;
+    return true;
+  });
   function retry() {
     setFailed(false);
     void (tripId ? refreshTrip(tripId) : refreshList()).catch(() =>

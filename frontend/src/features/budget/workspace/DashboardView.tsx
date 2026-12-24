@@ -1,15 +1,21 @@
 import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { currentExpenseAmount } from "@/features/budget/expense-amount";
 import { SavingsGoalCard } from "@/features/budget/SavingsGoalCard";
 import { estimateSavingsContribution } from "@/features/budget/savings-progress";
+import {
+  categoryUsage,
+  daysLeftInPeriod,
+} from "@/features/budget/spending-left";
 import { DebtShortcut } from "@/features/debts/DebtShortcut";
 import { TripShortcut } from "@/features/trips/TripShortcut";
 import { DashboardCard, DashboardShortcut } from "./DashboardCards";
-import { AnnualBarChart, StatisticsMetric } from "./StatisticsCharts";
+import { AnnualBarChart } from "./StatisticsCharts";
 import { InlineLoadFailure, SecondaryActionButton } from "./WorkspaceUi";
 import { styles } from "./styles";
 import type { BudgetWorkspaceState } from "./useBudgetWorkspace";
 import { useWorkspaceLayout } from "./useWorkspaceLayout";
+import { today } from "./workspace-rules";
 
 export function DashboardView({
   workspace,
@@ -27,6 +33,8 @@ export function DashboardView({
 
   return (
     <>
+      <LeftToSpend workspace={workspace} />
+      <PeriodBalances workspace={workspace} />
       <View
         style={[styles.summaryCards, isCompact && styles.summaryCardsCompact]}
       >
@@ -57,7 +65,7 @@ export function DashboardView({
           recent={currentMonthExpenses.slice(0, 2).map((item) => ({
             label: `${categories.find((category) => category.id === item.category_id)?.name ?? t("movement.expense")} · ${item.description ?? ""}`,
             date: item.spent_on,
-            amount: -item.amount,
+            amount: -currentExpenseAmount(item),
           }))}
           empty={t("dashboard.recentExpenseEmpty")}
           format={formatAmount}
@@ -65,10 +73,11 @@ export function DashboardView({
           onPress={() => openMovements("expense")}
         />
       </View>
-      <PeriodBalances workspace={workspace} />
       <StatisticsPreview workspace={workspace} />
       <View style={styles.dashboardShortcuts}>
-        <TripShortcut />
+        <View style={styles.dashboardShortcutSlot}>
+          <TripShortcut />
+        </View>
         <DebtShortcut />
         <DashboardShortcut
           title={t("dashboard.invoiceCardTitle")}
@@ -82,6 +91,62 @@ export function DashboardView({
   );
 }
 
+function LeftToSpend({ workspace }: { workspace: BudgetWorkspaceState }) {
+  const { t } = useTranslation();
+  const { formatAmount } = workspace.format;
+  const { selectedPeriod } = workspace.data;
+  const {
+    periodIncomeTotal,
+    periodRemaining,
+    periodStatisticsReady,
+    savingsPeriodReservedTotal,
+  } = workspace.movements;
+  if (!selectedPeriod) return null;
+
+  const left = periodRemaining - savingsPeriodReservedTotal;
+  const daysLeft = daysLeftInPeriod(selectedPeriod, today());
+  return (
+    <View style={styles.leftToSpend}>
+      <Text style={styles.leftToSpendLabel}>
+        {left < 0 && periodStatisticsReady
+          ? t("dashboard.overspentTitle")
+          : t("dashboard.leftTitle")}
+      </Text>
+      <Text
+        style={[
+          styles.leftToSpendValue,
+          left < 0 && periodStatisticsReady && styles.overspentText,
+        ]}
+      >
+        {periodStatisticsReady ? formatAmount.format(Math.abs(left)) : "—"}
+      </Text>
+      {periodStatisticsReady && left > 0 && daysLeft ? (
+        <Text style={styles.muted}>
+          {t(
+            daysLeft === 1 ? "dashboard.leftLastDay" : "dashboard.leftPerDay",
+            {
+              amount: formatAmount.format(
+                Math.floor((left / daysLeft) * 100) / 100,
+              ),
+              days: daysLeft,
+            },
+          )}
+        </Text>
+      ) : null}
+      {periodStatisticsReady && periodIncomeTotal === 0 ? (
+        <Text style={styles.muted}>{t("dashboard.leftNoIncome")}</Text>
+      ) : null}
+      {savingsPeriodReservedTotal > 0 ? (
+        <Text style={styles.muted}>
+          {t("dashboard.leftAfterSavings", {
+            amount: formatAmount.format(savingsPeriodReservedTotal),
+          })}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 function PeriodBalances({ workspace }: { workspace: BudgetWorkspaceState }) {
   const { t } = useTranslation();
   const { formatAmount, percentageFormat } = workspace.format;
@@ -89,7 +154,7 @@ function PeriodBalances({ workspace }: { workspace: BudgetWorkspaceState }) {
     workspace.navigation;
   const { activeAllocationPercentages, periods, selectedPeriodId } =
     workspace.data;
-  const { categoryBalances } = workspace.movements;
+  const { categoryBalances, periodStatisticsReady } = workspace.movements;
   const { openMovements } = workspace.actions;
 
   return (
@@ -108,31 +173,63 @@ function PeriodBalances({ workspace }: { workspace: BudgetWorkspaceState }) {
       <View style={styles.list}>
         {categoryBalances
           .slice(0, showAllDashboardCategories ? categoryBalances.length : 5)
-          .map((item) => (
-            <View key={item.category.id} style={styles.entry}>
-              <View style={styles.entryText}>
-                <Text style={styles.entryTitle}>
-                  {item.category.name}
-                  {activeAllocationPercentages.has(item.category.id)
-                    ? ` · ${percentageFormat.format(activeAllocationPercentages.get(item.category.id) ?? 0)}%`
-                    : ""}
-                </Text>
+          .map((item) => {
+            const usage = categoryUsage(item);
+            const spent = t("dashboard.spentOf", {
+              spent: formatAmount.format(item.spent),
+              available: formatAmount.format(usage.available),
+            });
+            const left = usage.overspent
+              ? t("dashboard.overspentBy", {
+                  amount: formatAmount.format(-item.balance),
+                })
+              : t("dashboard.leftAmount", {
+                  amount: formatAmount.format(item.balance),
+                });
+            return (
+              <View key={item.category.id} style={styles.categoryUsage}>
+                <View style={styles.categoryUsageHeading}>
+                  <Text style={[styles.entryTitle, styles.categoryUsageName]}>
+                    {item.category.name}
+                    {activeAllocationPercentages.has(item.category.id)
+                      ? ` · ${percentageFormat.format(activeAllocationPercentages.get(item.category.id) ?? 0)}%`
+                      : ""}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.entryAmount,
+                      usage.overspent && styles.overspentText,
+                    ]}
+                  >
+                    {periodStatisticsReady ? left : "—"}
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel={
+                    periodStatisticsReady
+                      ? `${item.category.name}: ${spent}. ${left}`
+                      : item.category.name
+                  }
+                  accessibilityRole="progressbar"
+                  aria-valuemax={100}
+                  aria-valuemin={0}
+                  aria-valuenow={Math.round(usage.percentage)}
+                  style={styles.progressTrack}
+                >
+                  <View
+                    style={[
+                      styles.progressFill,
+                      usage.overspent && styles.progressFillOver,
+                      { width: `${usage.percentage}%` },
+                    ]}
+                  />
+                </View>
                 <Text style={styles.muted}>
-                  {t("dashboard.allocated")}:{" "}
-                  {formatAmount.format(item.allocated)} · {t("dashboard.spent")}
-                  : {formatAmount.format(item.spent)} ·{" "}
-                  {t("dashboard.adjusted")}:{" "}
-                  {formatAmount.format(item.adjusted)}
+                  {periodStatisticsReady ? spent : t("common.loading")}
                 </Text>
               </View>
-              <View style={styles.balanceValue}>
-                <Text style={styles.muted}>{t("dashboard.balance")}</Text>
-                <Text style={styles.entryAmount}>
-                  {formatAmount.format(item.balance)}
-                </Text>
-              </View>
-            </View>
-          ))}
+            );
+          })}
       </View>
       {categoryBalances.length > 5 ? (
         <Pressable
@@ -163,15 +260,12 @@ function PeriodBalances({ workspace }: { workspace: BudgetWorkspaceState }) {
 
 function StatisticsPreview({ workspace }: { workspace: BudgetWorkspaceState }) {
   const { t, i18n } = useTranslation();
-  const { formatAmount } = workspace.format;
   const { setWorkspaceView } = workspace.navigation;
   const {
     annualDataReady,
     annualHasActivity,
     annualLoadFailed,
     annualMonths,
-    dashboardMonthSummary,
-    dashboardStatsReady,
     isLoadingAnnual,
     loadAnnualSummary,
   } = workspace.annual;
@@ -199,18 +293,6 @@ function StatisticsPreview({ workspace }: { workspace: BudgetWorkspaceState }) {
           <Text style={styles.link}>{t("dashboard.viewStatistics")}</Text>
         </Pressable>
       </View>
-      {dashboardStatsReady ? (
-        <View style={styles.monthSummaryRow}>
-          <StatisticsMetric
-            label={t("dashboard.remainingTitle")}
-            value={formatAmount.format(dashboardMonthSummary?.remaining ?? 0)}
-          />
-        </View>
-      ) : annualLoadFailed ? (
-        <Text style={styles.muted}>—</Text>
-      ) : (
-        <Text style={styles.muted}>{t("common.loading")}</Text>
-      )}
       {annualLoadFailed ? (
         <InlineLoadFailure
           message={t("dashboard.loadError")}

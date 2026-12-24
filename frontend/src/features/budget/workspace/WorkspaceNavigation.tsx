@@ -12,27 +12,40 @@ import type {
 function MobileTab({
   icon,
   label,
+  accessibilityLabel = label,
+  isAdd = false,
   selected,
   onPress,
 }: {
   icon: string;
   label: string;
+  accessibilityLabel?: string;
+  isAdd?: boolean;
   selected: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="tab"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected }}
       onPress={onPress}
       style={[styles.mobileTab, selected && styles.mobileTabSelected]}
     >
-      <Text
-        style={[styles.mobileTabIcon, selected && styles.mobileTabIconSelected]}
-      >
-        {icon}
-      </Text>
+      {isAdd ? (
+        <View style={styles.mobileTabAdd}>
+          <Text style={styles.mobileTabAddIcon}>{icon}</Text>
+        </View>
+      ) : (
+        <Text
+          style={[
+            styles.mobileTabIcon,
+            selected && styles.mobileTabIconSelected,
+          ]}
+        >
+          {icon}
+        </Text>
+      )}
       <Text
         adjustsFontSizeToFit
         numberOfLines={1}
@@ -45,10 +58,12 @@ function MobileTab({
 }
 
 export function MobileNavigation({
+  canAddExpense,
   current,
   onSelect,
   t,
 }: {
+  canAddExpense: boolean;
   current: MobileDestination;
   onSelect: (destination: MobileDestination) => void;
   t: TFunction;
@@ -56,13 +71,23 @@ export function MobileNavigation({
   const destinations: {
     key: MobileDestination;
     label: string;
+    accessibilityLabel?: string;
     icon: string;
   }[] = [
-    { key: "budgets", label: t("mobileNav.budgets"), icon: "▤" },
-    { key: "movement", label: t("mobileNav.movements"), icon: "↔" },
     { key: "dashboard", label: t("mobileNav.home"), icon: "⌂" },
+    { key: "movement", label: t("mobileNav.movements"), icon: "↔" },
+    ...(canAddExpense
+      ? [
+          {
+            key: "newExpense" as const,
+            label: t("mobileNav.add"),
+            accessibilityLabel: t("mobileNav.addExpense"),
+            icon: "+",
+          },
+        ]
+      : []),
     { key: "statistics", label: t("mobileNav.statistics"), icon: "▥" },
-    { key: "profile", label: t("mobileNav.profile"), icon: "◉" },
+    { key: "budgets", label: t("mobileNav.budgets"), icon: "▤" },
   ];
 
   return (
@@ -72,6 +97,8 @@ export function MobileNavigation({
           key={destination.key}
           icon={destination.icon}
           label={destination.label}
+          accessibilityLabel={destination.accessibilityLabel}
+          isAdd={destination.key === "newExpense"}
           selected={current === destination.key}
           onPress={() => onSelect(destination.key)}
         />
@@ -101,7 +128,11 @@ export function DesktopNavigation({
   ];
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.desktopNavigationScroll}
+    >
       <View style={styles.desktopNavigation} accessibilityRole="tablist">
         {destinations.map((destination) => (
           <Pressable

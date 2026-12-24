@@ -10,6 +10,7 @@ import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/auth/auth-context";
+import { useAndroidBack } from "@/lib/use-android-back";
 import {
   ActionButton,
   InlineLoadFailure,
@@ -73,6 +74,15 @@ function DebtsContent({ accessToken }: { accessToken: string }) {
   const [isAdding, setIsAdding] = useState(false);
   const [open, setOpen] = useState<OpenPanel>(null);
   const [showPaid, setShowPaid] = useState(false);
+
+  // Closes an open form first; otherwise the system goes back to Home.
+  useAndroidBack(() => {
+    if (!isAdding && !open) return false;
+    setIsAdding(false);
+    setOpen(null);
+    debts.clearError();
+    return true;
+  });
 
   if (debts.hasFailed)
     return (

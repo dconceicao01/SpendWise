@@ -21,6 +21,7 @@ import pt.spendwise.api.budget.CreateExpenseRequest;
 import pt.spendwise.api.budget.CreateIncomeRequest;
 import pt.spendwise.api.budget.CreateIncomeCorrectionRequest;
 import pt.spendwise.api.budget.ExpenseEntryResponse;
+import pt.spendwise.api.budget.ExpenseInvoiceStatus;
 import pt.spendwise.api.budget.IncomeAllocationSnapshotResponse;
 import pt.spendwise.api.budget.IncomeCorrectionAllocationResponse;
 import pt.spendwise.api.budget.IncomeCorrectionResponse;
@@ -34,7 +35,7 @@ public class SupabaseBudgetMovementRepository implements BudgetMovementRepositor
     private static final String SELECT_SNAPSHOT =
             "income_entry_id,category_id,percentage_basis_points,allocated_amount";
     private static final String SELECT_EXPENSE =
-            "id,budget_id,period_id,category_id,label_id,recorded_by_member_id,amount,spent_on,description,invoice_status,supplier_nipc,created_at,label:expense_labels(name,is_system)";
+            "id,budget_id,period_id,category_id,label_id,recorded_by_member_id,amount,spent_on,description,invoice_status,supplier_nipc,created_at,label:expense_labels(name,is_system),corrections:budget_adjustments(amount_delta)";
     private static final String SELECT_ADJUSTMENT =
             "id,budget_id,period_id,category_id,corrected_expense_entry_id,recorded_by_member_id,amount_delta,reason,occurred_on,created_at";
     private static final String SELECT_INCOME_CORRECTION =
@@ -46,7 +47,7 @@ public class SupabaseBudgetMovementRepository implements BudgetMovementRepositor
             new ParameterizedTypeReference<>() {};
     private static final ParameterizedTypeReference<List<SnapshotRow>> SNAPSHOT_ROWS =
             new ParameterizedTypeReference<>() {};
-    private static final ParameterizedTypeReference<List<ExpenseEntryResponse>> EXPENSE_ROWS =
+    private static final ParameterizedTypeReference<List<ExpenseRow>> EXPENSE_ROWS =
             new ParameterizedTypeReference<>() {};
     private static final ParameterizedTypeReference<List<BudgetAdjustmentResponse>> ADJUSTMENT_ROWS =
             new ParameterizedTypeReference<>() {};
@@ -126,9 +127,7 @@ public class SupabaseBudgetMovementRepository implements BudgetMovementRepositor
     public List<ExpenseEntryResponse> findExpenses(UUID budgetId, UUID periodId, int limit, int offset) {
         Map<String, String> query =
                 movementQuery(budgetId, periodId, SELECT_EXPENSE, "spent_on.desc,created_at.desc", limit, offset);
-        List<ExpenseEntryResponse> rows =
-                dataApiClient.request(HttpMethod.GET, "expense_entries", query, null, EXPENSE_ROWS);
-        return rows == null ? List.of() : List.copyOf(rows);
+        return toExpenses(dataApiClient.request(HttpMethod.GET, "expense_entries", query, null, EXPENSE_ROWS));
     }
 
     @Override
@@ -158,9 +157,7 @@ public class SupabaseBudgetMovementRepository implements BudgetMovementRepositor
         query.put("order", "spent_on.desc,created_at.desc");
         query.put("limit", Integer.toString(limit));
         query.put("offset", Integer.toString(offset));
-        List<ExpenseEntryResponse> rows = dataApiClient.request(
-                HttpMethod.GET, "expense_entries", query, null, EXPENSE_ROWS);
-        return rows == null ? List.of() : List.copyOf(rows);
+        return toExpenses(dataApiClient.request(HttpMethod.GET, "expense_entries", query, null, EXPENSE_ROWS));
     }
 
     @Override
@@ -267,9 +264,13 @@ public class SupabaseBudgetMovementRepository implements BudgetMovementRepositor
         query.put("budget_id", "eq." + budgetId);
         query.put("id", "eq." + expenseId);
         query.put("limit", "1");
-        List<ExpenseEntryResponse> rows =
-                dataApiClient.request(HttpMethod.GET, "expense_entries", query, null, EXPENSE_ROWS);
-        return rows == null ? Optional.empty() : rows.stream().findFirst();
+        return toExpenses(dataApiClient.request(HttpMethod.GET, "expense_entries", query, null, EXPENSE_ROWS))
+                .stream()
+                .findFirst();
+    }
+
+    private static List<ExpenseEntryResponse> toExpenses(List<ExpenseRow> rows) {
+        return rows == null ? List.of() : rows.stream().map(ExpenseRow::toResponse).toList();
     }
 
     private Optional<BudgetAdjustmentResponse> findAdjustment(UUID budgetId, UUID adjustmentId) {
@@ -349,5 +350,35 @@ public class SupabaseBudgetMovementRepository implements BudgetMovementRepositor
             @JsonProperty("category_id") UUID categoryId,
             @JsonProperty("percentage_basis_points") int percentageBasisPoints,
             @JsonProperty("allocated_amount") BigDecimal allocatedAmount) {
+    }
+
+    private record ExpenseRow(
+            UUID id,
+            @JsonProperty("budget_id") UUID budgetId,
+            @JsonProperty("period_id") UUID periodId,
+            @JsonProperty("category_id") UUID categoryId,
+            @JsonProperty("label_id") UUID labelId,
+            ExpenseEntryResponse.ExpenseLabelDetails label,
+            @JsonProperty("recorded_by_member_id") UUID recordedByMemberId,
+            BigDecimal amount,
+            @JsonProperty("spent_on") LocalDate spentOn,
+            String description,
+            @JsonProperty("invoice_status") ExpenseInvoiceStatus invoiceStatus,
+            @JsonProperty("supplier_nipc") String supplierNipc,
+            @JsonProperty("created_at") Instant createdAt,
+            List<CorrectionRow> corrections) {
+
+        /** A positive correction returns money to the balance, so it lowers the expense. */
+        private ExpenseEntryResponse toResponse() {
+            BigDecimal correctedAmount = corrections == null
+                    ? amount
+                    : corrections.stream().map(CorrectionRow::amountDelta).reduce(amount, BigDecimal::subtract);
+            return new ExpenseEntryResponse(
+                    id, budgetId, periodId, categoryId, labelId, label, recordedByMemberId, amount,
+                    correctedAmount, spentOn, description, invoiceStatus, supplierNipc, createdAt);
+        }
+    }
+
+    private record CorrectionRow(@JsonProperty("amount_delta") BigDecimal amountDelta) {
     }
 }
