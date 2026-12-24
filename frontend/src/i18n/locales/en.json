@@ -384,6 +384,21 @@
     "reasonRequired": "Enter a reason for the adjustment.",
     "adjustmentSign": "Choose whether the adjustment increases or reduces the category balance."
   },
+  "receipt": {
+    "scan": "Scan receipt",
+    "closeCamera": "Close camera",
+    "choosePhoto": "Choose photo",
+    "help": "Reads the QR code on a Portuguese invoice. The photo never leaves your device.",
+    "aim": "Point the camera at the invoice's QR code.",
+    "cameraLabel": "Camera for reading the QR code",
+    "filled": "We filled in the expense. Check the details and the type before saving.",
+    "duplicate": "We filled in the expense, but one with the same amount, date and NIPC already exists. Check that it isn't a repeat.",
+    "noPeriod": "This budget has no period that covers this invoice's date.",
+    "notFound": "We couldn't find the QR code of a Portuguese invoice. Try again or fill in the form.",
+    "notExpense": "This document doesn't count as an expense, for example a credit note or a table bill.",
+    "cameraDenied": "Allow camera access in your settings or choose a photo.",
+    "cameraError": "We couldn't open the camera. Choose a photo or fill in the form."
+  },
   "schedule": {
     "title": "Recurring income",
     "description": "Set when this virtual income repeats; you can pause or cancel it.",

@@ -930,6 +930,74 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await expect(page.getByLabel("Email")).toBeVisible();
 });
 
+test("fills in an expense from the QR code of a Portuguese invoice", async ({
+  page,
+}) => {
+  const externalRequests: string[] = [];
+  page.on("request", (request) => {
+    const { protocol, hostname } = new URL(request.url());
+    if (
+      protocol.startsWith("http") &&
+      !["localhost", "127.0.0.1", "e2e.supabase.co"].includes(hostname)
+    )
+      externalRequests.push(request.url());
+  });
+  await enableEnglish(page);
+  await mockSignIn(page);
+  const state = await mockBudgetApi(page);
+  await page.goto("/");
+  await signIn(page);
+  await page.getByLabel("Budget name").fill("Household pilot");
+  await page.getByLabel("Currency (ISO code, e.g. EUR)").fill("EUR");
+  await page.getByLabel("Start date").fill("2026-01-01");
+  await page.getByRole("button", { name: "Yearly" }).click();
+  await page.getByRole("button", { name: "Set an end date" }).click();
+  await page.getByLabel("End date (optional)").fill("2026-12-31");
+  await page.getByLabel("Category name").fill("General");
+  await page.getByRole("button", { name: "Save budget" }).click();
+  await expect(page.getByText("Budget configured.")).toBeVisible();
+  await page.getByText("Income this month").click();
+  await page.getByRole("button", { name: "Expenses" }).click();
+
+  async function choosePhoto(name: string) {
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Choose photo" }).click();
+    await (await chooser).setFiles(`e2e/fixtures/${name}`);
+  }
+
+  await choosePhoto("credit-note-qr.png");
+  await expect(page.getByText(/doesn't count as an expense/)).toBeVisible();
+  await expect(page.getByLabel("Amount")).toHaveValue("");
+
+  await choosePhoto("invoice-qr.png");
+  await expect(page.getByText(/We filled in the expense\./)).toBeVisible();
+  await expect(page.getByLabel("Amount")).toHaveValue("12.50");
+  await expect(page.getByLabel("Date (YYYY-MM-DD)")).toHaveValue("2026-06-10");
+  await expect(page.getByLabel("Issuing company NIPC")).toHaveValue(
+    "509123456",
+  );
+  expect(state.movements.expenses).toHaveLength(0);
+  const audit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(audit.violations).toEqual([]);
+
+  await page.getByRole("button", { name: "General" }).click();
+  await page.getByRole("button", { name: "Groceries" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Expense recorded.")).toBeVisible();
+  expect(state.movements.expenses[0]).toMatchObject({
+    amount: 12.5,
+    spent_on: "2026-06-10",
+    invoice_status: "REQUESTED",
+    supplier_nipc: "509123456",
+  });
+
+  await choosePhoto("invoice-qr.png");
+  await expect(page.getByText(/already exists/)).toBeVisible();
+  expect(externalRequests).toEqual([]);
+});
+
 test("accepts a one-time shared-budget invitation", async ({ page }) => {
   await enableEnglish(page);
   await mockSignIn(page);

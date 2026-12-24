@@ -387,6 +387,21 @@
     "reasonRequired": "Indica o motivo do ajuste.",
     "adjustmentSign": "Escolhe se o ajuste aumenta ou reduz o saldo da categoria."
   },
+  "receipt": {
+    "scan": "Ler fatura",
+    "closeCamera": "Fechar câmara",
+    "choosePhoto": "Escolher foto",
+    "help": "Lê o código QR de uma fatura portuguesa. A foto não sai do teu dispositivo.",
+    "aim": "Aponta a câmara ao código QR da fatura.",
+    "cameraLabel": "Câmara para ler o código QR",
+    "filled": "Preenchemos a despesa. Confirma os dados e o tipo antes de guardar.",
+    "duplicate": "Preenchemos a despesa, mas já existe uma com o mesmo valor, data e NIPC. Confirma que não é repetida.",
+    "noPeriod": "Este orçamento não tem um período com a data desta fatura.",
+    "notFound": "Não encontrámos o código QR de uma fatura portuguesa. Tenta outra vez ou preenche à mão.",
+    "notExpense": "Este documento não conta como despesa, por exemplo, uma nota de crédito ou uma consulta de mesa.",
+    "cameraDenied": "Permite o acesso à câmara nas definições ou escolhe uma foto.",
+    "cameraError": "Não foi possível abrir a câmara. Escolhe uma foto ou preenche à mão."
+  },
   "schedule": {
     "title": "Rendimentos recorrentes",
     "description": "Define quando o rendimento virtual se repete; podes pausá-lo ou cancelá-lo.",
