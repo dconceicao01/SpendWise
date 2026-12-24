@@ -87,6 +87,7 @@ Read `README.md`, `docs/architecture.md`, `docs/workflow.md`, `docs/privacy-secu
 ### Movements and dashboard
 
 - One-off and recurring virtual income; schedules are user-configured. Short months can use the last day or skip the month. Loss of write permission pauses schedules. Occurrences without a matching period remain pending.
+- Recurring expenses (rent, bills) follow the same rules, with a category and label. Dates that pass while paused are not recorded. They need migration `20261224220500_recurring_expenses.sql`; until it is applied, the app hides the option.
 - Expenses require a category and a reusable label. Labels are scoped to a budget/category; older expenses use an unclassified label until corrected. An optional invoice workflow records requested/not requested and supplier NIPC when requested. This is tracking, not fiscal filing.
 - Corrections are auditable adjustments in the original period, preserving the original record and effective date.
 - Dashboard cards summarize income, expenses, unspent virtual amounts and category balances. Statistics include category/label breakdowns, annual trends, comparisons and unspent rate. Use charts with clear periods and accessible text equivalents. Detail screens preserve the selected budget and navigation context.

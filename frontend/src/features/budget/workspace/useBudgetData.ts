@@ -9,6 +9,7 @@ import {
   type BudgetCategory,
   type BudgetPeriod,
   type ExpenseLabel,
+  type ExpenseSchedule,
   type IncomeSchedule,
   type SavingsGoal,
   type SavingsGoalTotal,
@@ -50,6 +51,11 @@ export function useBudgetData({
   const [selectedPeriodId, setSelectedPeriodId] = useState("");
   const [incomeSchedules, setIncomeSchedules] = useState<IncomeSchedule[]>([]);
   const [hasMoreSchedules, setHasMoreSchedules] = useState(false);
+  /** Null while the API cannot offer recurring expenses. */
+  const [expenseSchedules, setExpenseSchedules] = useState<
+    ExpenseSchedule[] | null
+  >(null);
+  const [hasMoreExpenseSchedules, setHasMoreExpenseSchedules] = useState(false);
   const [savingsGoals, setSavingsGoals] = useState<SavingsGoal[]>([]);
   const [archivedSavingsGoals, setArchivedSavingsGoals] = useState<
     SavingsGoal[]
@@ -120,6 +126,7 @@ export function useBudgetData({
           nextPeriods,
           nextCategories,
           nextSchedules,
+          nextExpenseSchedules,
           nextAllocationSets,
           nextSavingsGoals,
           nextSavingsGoalTotals,
@@ -127,6 +134,11 @@ export function useBudgetData({
           spendwiseApi.listPeriods(accessToken, budgetId),
           spendwiseApi.listCategories(accessToken, budgetId),
           spendwiseApi.listIncomeSchedules(accessToken, budgetId, 0),
+          // The database may not have recurring expenses yet. The budget must
+          // still open, only without that option.
+          spendwiseApi
+            .listExpenseSchedules(accessToken, budgetId, 0)
+            .catch(() => null),
           spendwiseApi.listAllocationSets(accessToken, budgetId),
           spendwiseApi.listSavingsGoals(accessToken, budgetId),
           spendwiseApi.listSavingsGoalTotals(accessToken, budgetId),
@@ -150,6 +162,8 @@ export function useBudgetData({
         setExpenseLabelsByCategory(Object.fromEntries(labelGroups));
         setIncomeSchedules(nextSchedules);
         setHasMoreSchedules(nextSchedules.length === 20);
+        setExpenseSchedules(nextExpenseSchedules);
+        setHasMoreExpenseSchedules(nextExpenseSchedules?.length === 20);
         setAllocationSets(nextAllocationSets);
         setSavingsGoals(nextSavingsGoals.filter((goal) => !goal.archived_at));
         setArchivedSavingsGoals(
@@ -205,6 +219,38 @@ export function useBudgetData({
     accessToken,
     hasMoreSchedules,
     incomeSchedules.length,
+    isLoadingMore,
+    selectedBudgetId,
+    setIsError,
+    setIsLoadingMore,
+    setNotice,
+    t,
+  ]);
+
+  const expenseScheduleCount = expenseSchedules?.length ?? 0;
+  const loadMoreExpenseSchedules = useCallback(async () => {
+    if (!selectedBudgetId || isLoadingMore || !hasMoreExpenseSchedules) return;
+    const requestId = workspaceRequestId.current;
+    setIsLoadingMore(true);
+    try {
+      const next = await spendwiseApi.listExpenseSchedules(
+        accessToken,
+        selectedBudgetId,
+        expenseScheduleCount,
+      );
+      if (requestId !== workspaceRequestId.current) return;
+      setExpenseSchedules((current) => [...(current ?? []), ...next]);
+      setHasMoreExpenseSchedules(next.length === 20);
+    } catch {
+      setIsError(true);
+      setNotice(t("common.error"));
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [
+    accessToken,
+    expenseScheduleCount,
+    hasMoreExpenseSchedules,
     isLoadingMore,
     selectedBudgetId,
     setIsError,
@@ -339,6 +385,8 @@ export function useBudgetData({
     setPeriods([]);
     setCategories([]);
     setAllocationSets([]);
+    setExpenseSchedules(null);
+    setHasMoreExpenseSchedules(false);
     setArchivedSavingsGoals([]);
     setSavingsGoalTotals([]);
   }
@@ -365,6 +413,8 @@ export function useBudgetData({
     setSelectedPeriodId,
     incomeSchedules,
     hasMoreSchedules,
+    expenseSchedules,
+    hasMoreExpenseSchedules,
     savingsGoals,
     archivedSavingsGoals,
     savingsGoalTotals,
@@ -382,6 +432,7 @@ export function useBudgetData({
     loadBudgets,
     loadWorkspace,
     loadMoreSchedules,
+    loadMoreExpenseSchedules,
     retryBudgetLoad,
     selectBudgetData,
     currentWorkspaceRequest,

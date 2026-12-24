@@ -438,7 +438,16 @@
     "pendingNoPeriod": "Pending: the virtual entry has not been created for this date yet.",
     "pause": "Pause",
     "resume": "Resume",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "expense": {
+      "title": "Recurring expenses",
+      "description": "Rent, bills and other expenses that repeat. You can pause or cancel them.",
+      "recurringDescription": "This expense is recorded automatically overnight, from the first date. Nothing is paid from your bank.",
+      "create": "Create recurring expense",
+      "created": "Recurring expense created. Each entry is recorded overnight on its date.",
+      "saveError": "We couldn't save this recurring expense.",
+      "pendingArchivedCategory": "Pending: this category was archived. Cancel it and create it again in a current category."
+    }
   },
   "dashboard": {
     "periodBalances": "Categories for this period",
@@ -532,6 +541,7 @@
         "adjustments": "What are adjustments and corrections for?",
         "expenseTypes": "What are expense types?",
         "recurringIncome": "How does recurring income work?",
+        "recurringExpenses": "How do recurring expenses work?",
         "statistics": "How is the annual summary calculated?",
         "goals": "How do savings goals work?",
         "invoices": "What does marking an invoice as requested mean?"
@@ -544,6 +554,7 @@
         "adjustments": "An adjustment increases or reduces a category balance and stores the reason in the history. An income correction changes the selected period and uses the percentages active when you make the correction.",
         "expenseTypes": "Each expense has a category and a type, such as Culture or Sports. Types belong to a category and add detail to statistics. Older expenses may show as “Unclassified” until you update them.",
         "recurringIncome": "Choose a frequency and date. SpendWise creates virtual entries automatically. For days that do not occur in a month, choose the last day or skip that month. If there is no matching period, the entry stays pending.",
+        "recurringExpenses": "When adding an expense, choose Recurring, a frequency and the first date. SpendWise records it overnight on each date, without paying anything. If you pause it, the dates that pass meanwhile are not recorded.",
         "statistics": "The annual summary groups income, expenses, and adjustments by their effective date. Balances do not carry between periods.",
         "goals": "You can reserve a one-off amount from what remains unspent or set an automatic percentage of that amount. Each reservation belongs to its period and does not change recorded expenses.",
         "invoices": "The “Requested” status means you have received the invoice. SpendWise stores the status and the company's NIPC, but not the invoice file. You can view expenses by year or month."
