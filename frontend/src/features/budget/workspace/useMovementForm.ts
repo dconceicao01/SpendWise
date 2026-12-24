@@ -48,6 +48,7 @@ export function useMovementForm({
   const {
     activeCategories,
     currentWorkspaceRequest,
+    expenseLabelsByCategory,
     loadWorkspace,
     orderedPeriods,
     selectedBudgetId,
@@ -70,8 +71,8 @@ export function useMovementForm({
   const [scheduleEndDate, setScheduleEndDate] = useState("");
   const [incomeRecurring, setIncomeRecurring] = useState(false);
   const [incomeDescription, setIncomeDescription] = useState("");
-  const [movementCategoryId, setMovementCategoryId] = useState("");
-  const [movementLabelId, setMovementLabelId] = useState("");
+  const [pickedCategoryId, setMovementCategoryId] = useState("");
+  const [pickedLabelId, setMovementLabelId] = useState("");
   const [newExpenseLabelName, setNewExpenseLabelName] = useState("");
   const [isAddingExpenseLabel, setIsAddingExpenseLabel] = useState(false);
   const [reclassifyingExpenseId, setReclassifyingExpenseId] = useState<
@@ -82,6 +83,7 @@ export function useMovementForm({
     "NOT_REQUESTED" | "REQUESTED"
   >("NOT_REQUESTED");
   const [supplierNipc, setSupplierNipc] = useState("");
+  const [showExpenseDetails, setShowExpenseDetails] = useState(false);
   const [adjustmentSign, setAdjustmentSign] = useState<1 | -1>(1);
   const [reason, setReason] = useState("");
   const movementDateKey = `${selectedBudgetId}:${selectedPeriodId}:${tab}`;
@@ -91,6 +93,29 @@ export function useMovementForm({
       : tab === "income" && selectedPeriod
         ? suggestPeriodDate(selectedPeriod, today())
         : today();
+
+  // Until a category is picked, an expense starts from the latest one's.
+  const hasPickedCategory = activeCategories.some(
+    (category) => category.id === pickedCategoryId,
+  );
+  const latestExpense =
+    tab === "expense" && !hasPickedCategory
+      ? expenses
+          .filter((expense) =>
+            activeCategories.some(
+              (category) => category.id === expense.category_id,
+            ),
+          )
+          .sort((left, right) => right.spent_on.localeCompare(left.spent_on))[0]
+      : undefined;
+  const movementCategoryId = hasPickedCategory
+    ? pickedCategoryId
+    : (latestExpense?.category_id ?? "");
+  const availableLabels = expenseLabelsByCategory[movementCategoryId] ?? [];
+  const movementLabelId =
+    [pickedLabelId, latestExpense?.label_id].find((labelId) =>
+      availableLabels.some((label) => label.id === labelId),
+    ) ?? "";
 
   function findPeriod(date: string) {
     return [selectedPeriod, ...orderedPeriods].find(
@@ -143,6 +168,7 @@ export function useMovementForm({
         : receipt.amount,
     );
     setInvoiceStatus("REQUESTED");
+    setShowExpenseDetails(true);
     setSupplierNipc(receipt.supplierNipc);
     if (suggestion) {
       setMovementCategoryId(suggestion.categoryId);
@@ -211,6 +237,7 @@ export function useMovementForm({
       !/^[0-9]{9}$/.test(supplierNipc)
     ) {
       nextFieldErrors.supplierNipc = t("movement.supplierNipcRequired");
+      setShowExpenseDetails(true);
     }
     if (tab === "adjustment" && !reason.trim()) {
       nextFieldErrors.movementReason = t("movement.reasonRequired");
@@ -289,6 +316,7 @@ export function useMovementForm({
       setDescription("");
       setInvoiceStatus("NOT_REQUESTED");
       setSupplierNipc("");
+      setShowExpenseDetails(false);
       setIncomeDescription("");
       setReason("");
       await loadMovements();
@@ -424,6 +452,8 @@ export function useMovementForm({
     setInvoiceStatus,
     supplierNipc,
     setSupplierNipc,
+    showExpenseDetails,
+    setShowExpenseDetails,
     adjustmentSign,
     setAdjustmentSign,
     reason,

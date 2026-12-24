@@ -5,6 +5,7 @@ export const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#f5f7f2",
   },
+  desktopNavigationScroll: { flexGrow: 0, flexShrink: 0 },
   desktopNavigation: {
     flexDirection: "row",
     flexWrap: "nowrap",

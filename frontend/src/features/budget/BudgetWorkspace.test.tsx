@@ -130,8 +130,10 @@ it("checks an expense, saves it and refreshes the period", async () => {
   await open();
   await press("dashboard.expenseCardTitle");
   await press("common.save");
-  for (const error of ["amountInvalid", "categoryRequired", "labelRequired"])
-    expect(screen.getByText(`movement.${error}`)).toBeTruthy();
+  expect(screen.getByText("movement.amountInvalid")).toBeTruthy();
+  await press("Leisure");
+  await press("common.save");
+  expect(screen.getByText("movement.labelRequired")).toBeTruthy();
   expect(mockFake.callsTo("createExpense")).toEqual([]);
 
   await type("movement.amount", "12,50");
@@ -303,6 +305,55 @@ it("adds an expense from the bottom menu, for today", async () => {
   ]);
   await press("mobileNav.movements");
   expect(screen.queryByText("movement.expenseSaved")).toBeNull();
+});
+
+it("starts an expense from the latest category and type", async () => {
+  seedHousehold(mockFake);
+  await open();
+  await press("mobileNav.add");
+  await type("movement.amount", "3");
+  await press("common.save");
+  expect(mockFake.callsTo("createExpense")).toMatchObject([
+    ["home", { category_id: "food", label_id: "food-label", amount: 3 }],
+  ]);
+});
+
+it("keeps the description and invoice under more details", async () => {
+  seedHousehold(mockFake);
+  await open();
+  await press("mobileNav.add");
+  expect(screen.queryByLabelText("movement.description")).toBeNull();
+  await press("movement.moreDetails");
+  await type("movement.description", "Lunch");
+  await press("movement.invoiceRequested");
+  await press("movement.lessDetails");
+  await type("movement.amount", "3");
+  await press("common.save");
+  // A problem with a hidden field has to be visible.
+  expect(screen.getByText("movement.supplierNipcRequired")).toBeTruthy();
+  expect(mockFake.callsTo("createExpense")).toEqual([]);
+});
+
+it("creates a budget from a ready-made set of categories", async () => {
+  await open();
+  await press("budget.createFirst");
+  await press("budget.templates.couple");
+  await type("budget.name", "Home");
+  await type("budget.categoryName", "Rent", 0);
+  mockFake.failures.set("createExpenseLabel", 500);
+  await press("budget.setup");
+  expect(screen.getByText("budget.setupComplete")).toBeTruthy();
+  expect(mockFake.state.categories.map((item) => item.name)).toEqual([
+    "Rent",
+    ...["food", "transport", "health", "leisure", "other"].map(
+      (key) => `budget.templates.categories.${key}.name`,
+    ),
+  ]);
+  expect(
+    mockFake.state.allocationSets[0].items.map((i) => i.percentage),
+  ).toEqual([35, 25, 12, 5, 13, 10]);
+  // The renamed category loses its suggested types.
+  expect(mockFake.callsTo("createExpenseLabel")).toHaveLength(10);
 });
 
 it("saves a quick expense in the period of its date", async () => {

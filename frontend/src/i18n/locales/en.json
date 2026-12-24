@@ -213,9 +213,83 @@
       "revoked": "Revoked",
       "expired": "Expired"
     },
-    "roles": { "CONTRIBUTOR": "Can record movements", "VIEWER": "View only" }
+    "roles": {
+      "CONTRIBUTOR": "Can record movements",
+      "VIEWER": "View only"
+    }
   },
   "budget": {
+    "templates": {
+      "description": "Start from a ready-made set and change anything, or start from scratch. The percentages are only examples.",
+      "single": "Living alone",
+      "couple": "Couple",
+      "family": "Family with children",
+      "sharedFlat": "Shared flat",
+      "empty": "Start from scratch",
+      "types": "Expense types: {{types}}",
+      "categories": {
+        "housing": {
+          "name": "Home",
+          "typeOne": "Rent or mortgage",
+          "typeTwo": "Bills"
+        },
+        "food": {
+          "name": "Food",
+          "typeOne": "Groceries",
+          "typeTwo": "Restaurants"
+        },
+        "children": {
+          "name": "Children",
+          "typeOne": "School",
+          "typeTwo": "Activities"
+        },
+        "transport": {
+          "name": "Transport",
+          "typeOne": "Fuel",
+          "typeTwo": "Public transport"
+        },
+        "health": {
+          "name": "Health",
+          "typeOne": "Pharmacy",
+          "typeTwo": "Appointments"
+        },
+        "leisure": {
+          "name": "Leisure",
+          "typeOne": "Going out",
+          "typeTwo": "Subscriptions"
+        },
+        "other": {
+          "name": "Other",
+          "typeOne": "Shopping",
+          "typeTwo": "Unexpected"
+        },
+        "rent": {
+          "name": "Rent",
+          "typeOne": "Rent payment",
+          "typeTwo": "Building fees"
+        },
+        "sharedFood": {
+          "name": "Shared groceries",
+          "typeOne": "Groceries",
+          "typeTwo": "Shared meals"
+        },
+        "utilities": {
+          "name": "Water, power, gas and internet",
+          "typeOne": "Power, water and gas",
+          "typeTwo": "Internet and TV"
+        },
+        "household": {
+          "name": "Cleaning and home",
+          "typeOne": "Cleaning products",
+          "typeTwo": "Items for the home"
+        },
+        "reserve": {
+          "name": "Reserve for surprises",
+          "typeOne": "Repairs",
+          "typeTwo": "Replacements"
+        }
+      }
+    },
     "title": "Your budgets",
     "virtualTitle": "Values for guidance only",
     "virtualNotice": "Virtual amounts only: SpendWise does not move money or access bank accounts.",
@@ -303,6 +377,8 @@
     "loadError": "We couldn't load this budget. Check your connection and try again."
   },
   "movement": {
+    "moreDetails": "More details",
+    "lessDetails": "Fewer details",
     "overview": "Movements",
     "income": "Income",
     "expense": "Expenses",

@@ -862,6 +862,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await page.getByRole("button", { name: "Groceries" }).click();
   await page.getByLabel("Amount").fill("200");
   await page.getByLabel("Date (YYYY-MM-DD)").fill(`${year}-06-10`);
+  await page.getByRole("button", { name: "More details" }).click();
   await page.getByLabel("Description (optional)").fill("Groceries");
   await page.getByRole("button", { name: "Requested", exact: true }).click();
   await page.getByLabel("Issuing company NIPC").fill("509123456");
@@ -913,7 +914,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
     .getByRole("tab", { name: "Profile" })
     .or(page.getByRole("button", { name: "Profile" }))
     .click();
-  await expect(page.getByText("My profile")).toBeVisible();
+  await expect(page.getByText("My profile")).toBeInViewport();
   await page.getByLabel("Name").fill("Updated Pilot");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Profile updated.")).toBeVisible();

@@ -7,6 +7,7 @@ import {
   Choice,
   FieldError,
 } from "./WorkspaceUi";
+import { categoryTemplateKeys } from "./category-templates";
 import { styles } from "./styles";
 import type { BudgetWorkspaceState } from "./useBudgetWorkspace";
 import { budgetPeriodFrequencies, today } from "./workspace-rules";
@@ -206,6 +207,9 @@ function CategoryAllocationFields({
     addCategory,
     allocationTotalError,
     categoryNameErrors,
+    categoryTemplate,
+    chooseCategoryTemplate,
+    editingBudgetId,
     categoryPercentageErrors,
     draftCategories,
     percentageTotal,
@@ -216,6 +220,26 @@ function CategoryAllocationFields({
   return (
     <>
       <Text style={styles.sectionTitle}>{t("budget.categories")}</Text>
+      {!editingBudgetId ? (
+        <>
+          <Text style={styles.muted}>{t("budget.templates.description")}</Text>
+          <View style={styles.rowWrap}>
+            {categoryTemplateKeys.map((template) => (
+              <Choice
+                key={template}
+                label={t(`budget.templates.${template}`)}
+                selected={categoryTemplate === template}
+                onPress={() => chooseCategoryTemplate(template)}
+              />
+            ))}
+            <Choice
+              label={t("budget.templates.empty")}
+              selected={!categoryTemplate}
+              onPress={() => chooseCategoryTemplate(null)}
+            />
+          </View>
+        </>
+      ) : null}
       {draftCategories.map((category, index) => (
         <View key={index} style={styles.categoryItem}>
           <View style={styles.categoryRow}>
@@ -260,6 +284,13 @@ function CategoryAllocationFields({
               </Pressable>
             ) : null}
           </View>
+          {category.expenseTypes?.length ? (
+            <Text style={styles.muted}>
+              {t("budget.templates.types", {
+                types: category.expenseTypes.join(", "),
+              })}
+            </Text>
+          ) : null}
           {categoryNameErrors.includes(index) ? (
             <Text accessibilityLiveRegion="polite" style={styles.fieldError}>
               {t("budget.categoryNameRequired")}

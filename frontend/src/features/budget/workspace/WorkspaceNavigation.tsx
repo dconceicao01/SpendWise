@@ -128,7 +128,11 @@ export function DesktopNavigation({
   ];
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.desktopNavigationScroll}
+    >
       <View style={styles.desktopNavigation} accessibilityRole="tablist">
         {destinations.map((destination) => (
           <Pressable

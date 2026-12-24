@@ -219,6 +219,77 @@
     }
   },
   "budget": {
+    "templates": {
+      "description": "Começa com um conjunto pronto e altera o que quiseres, ou começa do zero. As percentagens são apenas exemplos.",
+      "single": "Vivo sozinho/a",
+      "couple": "Casal",
+      "family": "Família com filhos",
+      "sharedFlat": "Casa partilhada",
+      "empty": "Começar do zero",
+      "types": "Tipos de despesa: {{types}}",
+      "categories": {
+        "housing": {
+          "name": "Casa",
+          "typeOne": "Renda ou prestação",
+          "typeTwo": "Água, luz e internet"
+        },
+        "food": {
+          "name": "Alimentação",
+          "typeOne": "Supermercado",
+          "typeTwo": "Restaurantes"
+        },
+        "children": {
+          "name": "Filhos",
+          "typeOne": "Escola",
+          "typeTwo": "Atividades"
+        },
+        "transport": {
+          "name": "Transportes",
+          "typeOne": "Combustível",
+          "typeTwo": "Transportes públicos"
+        },
+        "health": {
+          "name": "Saúde",
+          "typeOne": "Farmácia",
+          "typeTwo": "Consultas"
+        },
+        "leisure": {
+          "name": "Lazer",
+          "typeOne": "Saídas",
+          "typeTwo": "Subscrições"
+        },
+        "other": {
+          "name": "Outros",
+          "typeOne": "Compras",
+          "typeTwo": "Imprevistos"
+        },
+        "rent": {
+          "name": "Renda",
+          "typeOne": "Pagamento da renda",
+          "typeTwo": "Condomínio"
+        },
+        "sharedFood": {
+          "name": "Supermercado comum",
+          "typeOne": "Supermercado",
+          "typeTwo": "Refeições em conjunto"
+        },
+        "utilities": {
+          "name": "Água, luz, gás e internet",
+          "typeOne": "Água, luz e gás",
+          "typeTwo": "Internet e TV"
+        },
+        "household": {
+          "name": "Limpeza e casa",
+          "typeOne": "Produtos de limpeza",
+          "typeTwo": "Artigos para a casa"
+        },
+        "reserve": {
+          "name": "Reserva para imprevistos",
+          "typeOne": "Reparações",
+          "typeTwo": "Substituições"
+        }
+      }
+    },
     "title": "Os teus orçamentos",
     "virtualTitle": "Valores apenas para orientação",
     "virtualNotice": "Valores virtuais: o SpendWise não movimenta dinheiro nem acede a contas bancárias.",
@@ -306,6 +377,8 @@
     "loadError": "Não foi possível carregar este orçamento. Verifica a ligação e tenta novamente."
   },
   "movement": {
+    "moreDetails": "Mais detalhes",
+    "lessDetails": "Menos detalhes",
     "overview": "Movimentos",
     "income": "Rendimentos",
     "expense": "Despesas",

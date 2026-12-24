@@ -30,6 +30,33 @@ export function MovementEntryForm({
     submitMovement,
   } = workspace.movementForm;
 
+  const amountField = (
+    <>
+      <Text style={styles.label}>
+        {tab === "income"
+          ? t("movement.incomeAmount")
+          : tab === "expense"
+            ? t("movement.expenseAmount")
+            : t("movement.amount")}
+      </Text>
+      <TextInput
+        accessibilityLabel={t("movement.amount")}
+        keyboardType="decimal-pad"
+        onChangeText={(value) => {
+          setAmount(value);
+          clearFieldError("movementAmount");
+        }}
+        placeholder="0,00"
+        style={[
+          styles.input,
+          fieldErrors.movementAmount && styles.inputInvalid,
+        ]}
+        value={amount}
+      />
+      <FieldError message={fieldErrors.movementAmount} />
+    </>
+  );
+
   return (
     <View style={styles.card}>
       {workspaceView !== "newExpense" ? (
@@ -50,6 +77,7 @@ export function MovementEntryForm({
           onReceipt={fillFromReceipt}
         />
       ) : null}
+      {tab === "expense" ? amountField : null}
       {tab === "income" ? (
         <>
           <View style={styles.rowWrap}>
@@ -73,28 +101,7 @@ export function MovementEntryForm({
       ) : (
         <MovementCategoryFields workspace={workspace} />
       )}
-      <Text style={styles.label}>
-        {tab === "income"
-          ? t("movement.incomeAmount")
-          : tab === "expense"
-            ? t("movement.expenseAmount")
-            : t("movement.amount")}
-      </Text>
-      <TextInput
-        accessibilityLabel={t("movement.amount")}
-        keyboardType="decimal-pad"
-        onChangeText={(value) => {
-          setAmount(value);
-          clearFieldError("movementAmount");
-        }}
-        placeholder="0,00"
-        style={[
-          styles.input,
-          fieldErrors.movementAmount && styles.inputInvalid,
-        ]}
-        value={amount}
-      />
-      <FieldError message={fieldErrors.movementAmount} />
+      {tab !== "expense" ? amountField : null}
       <Text style={styles.label}>
         {tab === "income" && incomeRecurring
           ? t("schedule.startDate")
@@ -335,6 +342,31 @@ function RecurringIncomeFields({
 }
 
 function ExpenseFields({ workspace }: { workspace: BudgetWorkspaceState }) {
+  const { t } = useTranslation();
+  const { setShowExpenseDetails, showExpenseDetails } = workspace.movementForm;
+
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showExpenseDetails }}
+        onPress={() => setShowExpenseDetails((current) => !current)}
+        style={styles.inlineAction}
+      >
+        <Text style={styles.link}>
+          {t(
+            showExpenseDetails
+              ? "movement.lessDetails"
+              : "movement.moreDetails",
+          )}
+        </Text>
+      </Pressable>
+      {showExpenseDetails ? <ExpenseDetails workspace={workspace} /> : null}
+    </>
+  );
+}
+
+function ExpenseDetails({ workspace }: { workspace: BudgetWorkspaceState }) {
   const { t } = useTranslation();
   const { clearFieldError, fieldErrors } = workspace.feedback;
   const {
