@@ -2,6 +2,12 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const REQUEST_TIMEOUT_MS = 10_000;
+const WEB_DEEP_LINKS = [
+  "/auth/callback",
+  "/auth/reset-password",
+  "/invitations/accept",
+  "/trips/accept",
+];
 
 function parseStagingOrigin(value, name) {
   if (!value) {
@@ -99,7 +105,7 @@ export async function runStagingSmoke({
 
   // Direct navigation must work after an external redirect or an invitation link.
   // Never send real authorization codes or invitation tokens in a smoke check.
-  for (const path of ["/auth/callback", "/auth/reset-password", "/invitations/accept"]) {
+  for (const path of WEB_DEEP_LINKS) {
     const response = await request(fetchImpl, `${webOrigin}${path}`, {}, "Web deep link");
     const type = response.headers.get("content-type") ?? "";
     const html = await response.text();

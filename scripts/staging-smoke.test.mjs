@@ -48,11 +48,16 @@ test("passes when web, API health, CORS, and anonymous protection are healthy", 
     fetchImpl: healthyFetch(),
     log: (message) => messages.push(message),
   });
-  assert.equal(messages.length, 7);
+  assert.equal(messages.length, 8);
 });
 
 test("fails when a direct auth callback or invitation link is missing", async () => {
-  for (const path of ["/auth/callback", "/auth/reset-password", "/invitations/accept"]) {
+  for (const path of [
+    "/auth/callback",
+    "/auth/reset-password",
+    "/invitations/accept",
+    "/trips/accept",
+  ]) {
     await assert.rejects(
       runStagingSmoke({
         webUrl: webOrigin,
