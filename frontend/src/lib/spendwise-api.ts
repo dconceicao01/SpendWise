@@ -95,6 +95,46 @@ export type ExpenseEntry = {
   description: string | null;
   invoice_status: "NOT_REQUESTED" | "REQUESTED";
   supplier_nipc: string | null;
+  recorded_by_member_id?: string;
+};
+
+export type ExpenseShare = { member_id: string; amount: number };
+export type ExpensePaymentInput = {
+  paid_by_member_id: string;
+  shares: ExpenseShare[];
+};
+export type ExpensePayment = ExpensePaymentInput & { expense_id: string };
+/** Expenses that are not listed were paid from the shared pot. */
+export type ExpensePayments = {
+  payments: ExpensePayment[];
+  trip_expense_ids: string[];
+};
+export type SettlementMember = {
+  member_id: string;
+  display_name: string | null;
+  role: BudgetRole;
+  active: boolean;
+  /** Positive when the others owe this member, negative when this member owes. */
+  balance: number;
+};
+export type SettlementTransfer = {
+  from_member_id: string;
+  to_member_id: string;
+  amount: number;
+};
+export type BudgetSettlement = {
+  /** False while the database does not support balances between members. */
+  available: boolean;
+  my_member_id: string | null;
+  in_use: boolean;
+  members: SettlementMember[];
+  suggestions: SettlementTransfer[];
+  settlements: (SettlementTransfer & {
+    id: string;
+    recorded_by_member_id: string;
+    created_at: string;
+    voided_at: string | null;
+  })[];
 };
 
 export type BudgetMember = {
@@ -181,6 +221,11 @@ export type IncomeSchedule = {
   end_date: string | null;
   next_occurrence_on: string;
   status: IncomeScheduleStatus;
+};
+
+export type ExpenseSchedule = IncomeSchedule & {
+  category_id: string;
+  label_id: string;
 };
 
 export type SavingsGoal = {
@@ -307,6 +352,18 @@ function movementQuery(periodId: string, offset = 0) {
   });
   return `?${params.toString()}`;
 }
+
+export type CreateExpenseInput = Pick<
+  ExpenseEntry,
+  | "period_id"
+  | "category_id"
+  | "label_id"
+  | "amount"
+  | "spent_on"
+  | "description"
+  | "invoice_status"
+  | "supplier_nipc"
+>;
 
 export const spendwiseApi = {
   getProfile: (token: string) => request<UserProfile>(token, "/me/profile"),
@@ -667,6 +724,41 @@ export const spendwiseApi = {
       `/budgets/${budgetId}/income-schedules/${scheduleId}`,
       { method: "PATCH", body: JSON.stringify({ status }) },
     ),
+  listExpenseSchedules: (token: string, budgetId: string, offset = 0) =>
+    request<ExpenseSchedule[]>(
+      token,
+      `/budgets/${budgetId}/expense-schedules?limit=20&offset=${offset}`,
+    ),
+  createExpenseSchedule: (
+    token: string,
+    budgetId: string,
+    input: {
+      categoryId: string;
+      labelId: string;
+      amount: number;
+      frequency: IncomeScheduleFrequency;
+      monthlyShortMonthBehavior: MonthlyShortMonthBehavior;
+      startDate: string;
+      endDate: string | null;
+      description: string | null;
+    },
+  ) =>
+    request<ExpenseSchedule>(
+      token,
+      `/budgets/${budgetId}/expense-schedules`,
+      jsonBody(input),
+    ),
+  updateExpenseSchedule: (
+    token: string,
+    budgetId: string,
+    scheduleId: string,
+    status: Exclude<IncomeScheduleStatus, "COMPLETED">,
+  ) =>
+    request<ExpenseSchedule>(
+      token,
+      `/budgets/${budgetId}/expense-schedules/${scheduleId}`,
+      { method: "PATCH", body: JSON.stringify({ status }) },
+    ),
   listExpenses: (
     token: string,
     budgetId: string,
@@ -676,6 +768,51 @@ export const spendwiseApi = {
     request<ExpenseEntry[]>(
       token,
       `/budgets/${budgetId}/expenses${movementQuery(periodId, offset)}`,
+    ),
+  getSettlement: (token: string, budgetId: string) =>
+    request<BudgetSettlement>(token, `/budgets/${budgetId}/settlement`),
+  listExpensePayments: (token: string, budgetId: string, periodId: string) =>
+    request<ExpensePayments>(
+      token,
+      `/budgets/${budgetId}/settlement/expenses?${new URLSearchParams({ periodId })}`,
+    ),
+  createSharedExpense: (
+    token: string,
+    budgetId: string,
+    expense: CreateExpenseInput,
+    payment: ExpensePaymentInput,
+  ) =>
+    request<{ id: string }>(
+      token,
+      `/budgets/${budgetId}/settlement/expenses`,
+      jsonBody({ expense, payment }),
+    ),
+  setExpensePayment: (
+    token: string,
+    budgetId: string,
+    expenseId: string,
+    payment: ExpensePaymentInput | null,
+  ) =>
+    request<void>(
+      token,
+      `/budgets/${budgetId}/settlement/expenses/${expenseId}`,
+      payment ? jsonPutBody(payment) : { method: "DELETE" },
+    ),
+  recordSettlement: (
+    token: string,
+    budgetId: string,
+    input: SettlementTransfer,
+  ) =>
+    request<BudgetSettlement>(
+      token,
+      `/budgets/${budgetId}/settlement/payments`,
+      jsonBody(input),
+    ),
+  undoSettlement: (token: string, budgetId: string, settlementId: string) =>
+    request<BudgetSettlement>(
+      token,
+      `/budgets/${budgetId}/settlement/payments/${settlementId}/undo`,
+      { method: "POST" },
     ),
   createExpense: (
     token: string,

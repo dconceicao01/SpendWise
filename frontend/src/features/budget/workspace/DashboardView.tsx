@@ -78,6 +78,14 @@ export function DashboardView({
         <View style={styles.dashboardShortcutSlot}>
           <TripShortcut />
         </View>
+        {workspace.settlement.isAvailable ? (
+          <DashboardShortcut
+            title={t("settlement.title")}
+            description={workspace.settlement.mySummary}
+            action={t("settlement.open")}
+            onPress={() => workspace.actions.openSection("settlement")}
+          />
+        ) : null}
         <DebtShortcut />
         <DashboardShortcut
           title={t("dashboard.invoiceCardTitle")}

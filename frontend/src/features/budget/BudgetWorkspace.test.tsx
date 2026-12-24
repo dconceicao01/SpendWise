@@ -162,6 +162,65 @@ it("checks an expense, saves it and refreshes the period", async () => {
   expect(screen.getByText("-€12.50")).toBeTruthy();
 });
 
+it("sets up a recurring expense, then pauses it", async () => {
+  seedHousehold(mockFake);
+  await open();
+  await press("dashboard.expenseCardTitle");
+  expect(screen.queryByText("schedule.expense.title")).toBeNull();
+  await press("schedule.recurring");
+  expect(screen.queryByText("movement.invoiceStatus")).toBeNull();
+  await type("movement.amount", "650");
+  await type("schedule.startDate", "2027-01-31");
+  await type("movement.description", "Rent");
+  await press("Food");
+  await press("Groceries");
+  await press("schedule.selectEndDate");
+  await press("schedule.expense.create");
+  expect(screen.getByText("schedule.endDateInvalid")).toBeTruthy();
+  await press("schedule.noEndDate");
+  await press("schedule.shortMonthBehaviors.SKIP");
+  await press("schedule.expense.create");
+  expect(screen.getByText("schedule.expense.created")).toBeTruthy();
+  expect(mockFake.callsTo("createExpense")).toEqual([]);
+  expect(mockFake.callsTo("createExpenseSchedule")).toEqual([
+    [
+      "home",
+      {
+        categoryId: "food",
+        labelId: "food-label",
+        amount: 650,
+        frequency: "MONTHLY",
+        monthlyShortMonthBehavior: "SKIP",
+        startDate: "2027-01-31",
+        endDate: null,
+        description: "Rent",
+      },
+    ],
+  ]);
+  // The next expense is a normal one again.
+  expect(screen.getByText("common.save")).toBeTruthy();
+
+  await press("schedule.expense.title");
+  expect(screen.getByText("Rent")).toBeTruthy();
+  await press("schedule.pause");
+  expect(mockFake.state.expenseSchedules[0].status).toBe("PAUSED");
+  await press("schedule.resume");
+  expect(mockFake.state.expenseSchedules[0].status).toBe("ACTIVE");
+});
+
+it("opens the budget when recurring expenses are not available", async () => {
+  seedHousehold(mockFake);
+  mockFake.failures.set("listExpenseSchedules", 503);
+  await open();
+  await press("dashboard.expenseCardTitle");
+  expect(screen.queryByText("schedule.recurring")).toBeNull();
+  await type("movement.amount", "5");
+  await press("Food");
+  await press("Groceries");
+  await press("common.save");
+  expect(screen.getByText("movement.expenseSaved")).toBeTruthy();
+});
+
 it("keeps what was typed when an expense cannot be saved", async () => {
   seedHousehold(mockFake);
   await open();

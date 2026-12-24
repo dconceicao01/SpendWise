@@ -90,6 +90,10 @@ type IncomeScheduleState = {
   next_occurrence_on: string;
   status: "ACTIVE" | "PAUSED" | "CANCELLED" | "COMPLETED";
 };
+type ExpenseScheduleState = IncomeScheduleState & {
+  category_id: string;
+  label_id: string;
+};
 
 async function enableEnglish(page: Page) {
   await page.addInitScript(() => {
@@ -205,6 +209,7 @@ async function mockBudgetApi(page: Page) {
     invitations: InvitationState[];
     members: MemberState[];
     incomeSchedules: IncomeScheduleState[];
+    expenseSchedules: ExpenseScheduleState[];
     profile: {
       user_id: string;
       email: string;
@@ -227,6 +232,7 @@ async function mockBudgetApi(page: Page) {
     invitations: [],
     members: [],
     incomeSchedules: [],
+    expenseSchedules: [],
     profile: {
       user_id: accountId,
       email: "pilot@example.test",
@@ -467,7 +473,7 @@ async function mockBudgetApi(page: Page) {
     }
 
     const resource = path.match(
-      /^\/budgets\/[^/]+\/(periods|categories|allocation-sets|income-schedules|incomes|income-corrections|expenses|adjustments|invitations|members|savings-goals)(?:\/(.*))?$/,
+      /^\/budgets\/[^/]+\/(periods|categories|allocation-sets|income-schedules|expense-schedules|incomes|income-corrections|expenses|adjustments|invitations|members|savings-goals)(?:\/(.*))?$/,
     );
     if (!resource) return respond({ error: "Unexpected test request" }, 404);
     const [, name, resourceId] = resource;
@@ -641,6 +647,36 @@ async function mockBudgetApi(page: Page) {
         status: "ACTIVE",
       };
       state.incomeSchedules = [...state.incomeSchedules, schedule];
+      return respond(schedule, 201);
+    }
+    if (name === "expense-schedules" && method === "GET")
+      return respond(state.expenseSchedules);
+    if (name === "expense-schedules" && method === "POST") {
+      const input = request.postDataJSON() as {
+        categoryId: string;
+        labelId: string;
+        amount: number;
+        description: string | null;
+        frequency: ExpenseScheduleState["frequency"];
+        monthlyShortMonthBehavior: ExpenseScheduleState["monthly_short_month_behavior"];
+        startDate: string;
+        endDate: string | null;
+      };
+      const schedule: ExpenseScheduleState = {
+        id: "eeeeeeee-ssss-4sss-8sss-ssssssssssss",
+        budget_id: budgetId,
+        category_id: input.categoryId,
+        label_id: input.labelId,
+        amount: input.amount,
+        description: input.description,
+        frequency: input.frequency,
+        monthly_short_month_behavior: input.monthlyShortMonthBehavior,
+        start_date: input.startDate,
+        end_date: input.endDate,
+        next_occurrence_on: input.startDate,
+        status: "ACTIVE",
+      };
+      state.expenseSchedules = [...state.expenseSchedules, schedule];
       return respond(schedule, 201);
     }
     if (name === "income-corrections" && method === "GET")
@@ -915,6 +951,22 @@ test("creates a budget, records virtual movements and reviews annual totals", as
     { amount_delta: 50, occurred_on: `${year}-06-10` },
   ]);
   expect(state.movements.expenses[0]?.amount).toBe(200);
+
+  await page.getByRole("button", { name: "Recurring", exact: true }).click();
+  await page.getByLabel("Amount").fill("650");
+  await page
+    .getByLabel("First entry date (YYYY-MM-DD)")
+    .fill(`${year + 1}-01-01`);
+  await page.getByLabel("Description (optional)").fill("Rent");
+  const recurringAudit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(recurringAudit.violations).toEqual([]);
+  await page.getByRole("button", { name: "Create recurring expense" }).click();
+  await expect(page.getByText(/^Recurring expense created\./)).toBeVisible();
+  await page.getByRole("button", { name: /^Recurring expenses Show$/ }).click();
+  await expect(page.getByText("Rent", { exact: true })).toBeVisible();
+
   await page.getByRole("button", { name: "Invoices", exact: true }).click();
   await expect(
     page.getByText("Requested invoices", { exact: true }).first(),
@@ -948,6 +1000,12 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   expect(state.movements.incomes).toHaveLength(1);
   expect(state.movements.incomes[0]?.description).toBe("June salary");
   expect(state.incomeSchedules[0]?.description).toBe("Recurring salary");
+  expect(state.expenseSchedules).toHaveLength(1);
+  expect(state.expenseSchedules[0]).toMatchObject({
+    amount: 650,
+    description: "Rent",
+    start_date: `${year + 1}-01-01`,
+  });
   expect(state.movements.incomeCorrections).toHaveLength(1);
   expect(state.movements.expenses).toHaveLength(1);
   expect(state.movements.expenses[0]?.invoice_status).toBe("REQUESTED");

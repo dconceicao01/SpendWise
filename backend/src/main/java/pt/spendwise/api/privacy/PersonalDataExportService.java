@@ -12,11 +12,16 @@ import pt.spendwise.api.budget.BudgetMovementService;
 import pt.spendwise.api.budget.BudgetPeriodService;
 import pt.spendwise.api.budget.BudgetResponse;
 import pt.spendwise.api.budget.BudgetService;
+import pt.spendwise.api.budget.ExpenseScheduleResponse;
+import pt.spendwise.api.budget.ExpenseScheduleService;
+import pt.spendwise.api.budget.ExpenseSchedulesUnavailableException;
 import pt.spendwise.api.budget.IncomeScheduleResponse;
 import pt.spendwise.api.budget.IncomeScheduleService;
 import pt.spendwise.api.budget.ExpenseLabelService;
+import pt.spendwise.api.budget.BudgetType;
 import pt.spendwise.api.budget.SavingsGoalService;
 import pt.spendwise.api.debt.DebtService;
+import pt.spendwise.api.settlement.BudgetSettlementService;
 
 @Service
 public class PersonalDataExportService {
@@ -30,8 +35,10 @@ public class PersonalDataExportService {
     private final AllocationSetService allocationService;
     private final BudgetMovementService movementService;
     private final IncomeScheduleService scheduleService;
+    private final ExpenseScheduleService expenseScheduleService;
     private final ExpenseLabelService expenseLabelService;
     private final SavingsGoalService savingsGoalService;
+    private final BudgetSettlementService settlementService;
     private final DebtService debtService;
 
     public PersonalDataExportService(
@@ -42,8 +49,10 @@ public class PersonalDataExportService {
             AllocationSetService allocationService,
             BudgetMovementService movementService,
             IncomeScheduleService scheduleService,
+            ExpenseScheduleService expenseScheduleService,
             ExpenseLabelService expenseLabelService,
             SavingsGoalService savingsGoalService,
+            BudgetSettlementService settlementService,
             DebtService debtService) {
         this.exportRepository = exportRepository;
         this.budgetService = budgetService;
@@ -52,8 +61,10 @@ public class PersonalDataExportService {
         this.allocationService = allocationService;
         this.movementService = movementService;
         this.scheduleService = scheduleService;
+        this.expenseScheduleService = expenseScheduleService;
         this.expenseLabelService = expenseLabelService;
         this.savingsGoalService = savingsGoalService;
+        this.settlementService = settlementService;
         this.debtService = debtService;
     }
 
@@ -98,13 +109,43 @@ public class PersonalDataExportService {
                 allPages(offset -> scheduleService.list(budgetId, PAGE_SIZE, offset)).stream()
                         .map(this::exportSchedule)
                         .toList(),
+                exportExpenseSchedules(budgetId),
                 savingsGoalService.listGoals(budgetId),
-                savingsGoalService.listReservations(budgetId));
+                savingsGoalService.listReservations(budgetId),
+                exportSettlement(budget));
+    }
+
+    /** Null for personal budgets and while the database does not support balances. */
+    private ExportSettlement exportSettlement(BudgetResponse budget) {
+        if (budget.budgetType() != BudgetType.SHARED) {
+            return null;
+        }
+        return settlementService.find(budget.id())
+                .map(settlement -> ExportSettlement.of(
+                        settlement, settlementService.listExpensePayments(budget.id(), null)))
+                .orElse(null);
     }
 
     private ExportIncomeSchedule exportSchedule(IncomeScheduleResponse row) {
         return new ExportIncomeSchedule(row.id(), row.amount(), row.frequency(), row.monthlyShortMonthBehavior(),
                 row.startDate(), row.endDate(), row.nextOccurrenceOn(), row.status(), row.createdAt(), row.updatedAt());
+    }
+
+    private List<ExportExpenseSchedule> exportExpenseSchedules(UUID budgetId) {
+        try {
+            return allPages(offset -> expenseScheduleService.list(budgetId, PAGE_SIZE, offset)).stream()
+                    .map(this::exportExpenseSchedule)
+                    .toList();
+        } catch (ExpenseSchedulesUnavailableException exception) {
+            // A database without the table has no recurring expenses to export.
+            return List.of();
+        }
+    }
+
+    private ExportExpenseSchedule exportExpenseSchedule(ExpenseScheduleResponse row) {
+        return new ExportExpenseSchedule(row.id(), row.categoryId(), row.labelId(), row.amount(), row.description(),
+                row.frequency(), row.monthlyShortMonthBehavior(), row.startDate(), row.endDate(),
+                row.nextOccurrenceOn(), row.status(), row.createdAt(), row.updatedAt());
     }
 
     private <T> List<T> allPages(IntFunction<List<T>> pageLoader) {
