@@ -25,6 +25,10 @@ Usar `preview-universal` apenas para diagnóstico ou quando for necessário supo
 
 O argumento Gradle `-PreactNativeArchitectures=arm64-v8a` controla os ABIs incluídos. O perfil de produção gera um AAB; a Google Play pode entregar os recursos otimizados por dispositivo, mas o conteúdo nativo do SpendWise continua sem ABI de 32 bits.
 
+## Câmara e fotos
+
+A leitura do código QR das faturas acrescenta módulos nativos (`expo-camera`, `expo-image-picker` e `expo-file-system`). Só funciona em builds Android/iOS criados depois desta alteração; as APK anteriores têm de ser substituídas. No Android é pedida a permissão de câmara e a de microfone está bloqueada.
+
 ## iOS
 
 A configuração Android não altera os builds iOS. O EAS continua a produzir os artefactos iOS a partir do mesmo código Expo, usando as arquiteturas iOS suportadas pelo respetivo destino.

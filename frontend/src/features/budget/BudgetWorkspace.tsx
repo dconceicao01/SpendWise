@@ -28,6 +28,15 @@ import {
   suggestBudgetPeriod,
   suggestPeriodDate,
 } from "@/features/budget/period-dates";
+import {
+  ReceiptScanner,
+  type ReceiptOutcome,
+} from "@/features/budget/ReceiptScanner";
+import {
+  isLikelyDuplicate,
+  suggestClassification,
+  type ReceiptExpense,
+} from "@/features/budget/receipt-qr";
 import { SavingsGoalCard } from "@/features/budget/SavingsGoalCard";
 import { SavingsGoalHistory } from "@/features/budget/SavingsGoalHistory";
 import { PeriodComparison } from "@/features/budget/PeriodComparison";
@@ -1542,6 +1551,63 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     } finally {
       setIsSaving(false);
     }
+  }
+
+  /** Fills in the expense form from a receipt. Saving stays with the person. */
+  async function fillFromReceipt(
+    receipt: ReceiptExpense,
+  ): Promise<ReceiptOutcome> {
+    const period = [selectedPeriod, ...orderedPeriods].find(
+      (item) =>
+        item && item.starts_on <= receipt.date && receipt.date <= item.ends_on,
+    );
+    if (!period) return "noPeriod";
+
+    // Earlier invoices only help to suggest a category and spot duplicates, so
+    // the form is still filled in when they cannot be loaded.
+    const requestId = workspaceRequestId.current;
+    const [year, month] = receipt.date.split("-").map(Number);
+    const lookups = await Promise.allSettled(
+      [month, null].map((lookupMonth) =>
+        spendwiseApi.listRequestedInvoices(
+          accessToken,
+          selectedBudgetId,
+          year,
+          lookupMonth,
+        ),
+      ),
+    );
+    if (requestId !== workspaceRequestId.current) return "filled";
+    const pastExpenses = [
+      ...expenses,
+      ...lookups.flatMap((lookup) =>
+        lookup.status === "fulfilled" ? lookup.value : [],
+      ),
+    ];
+    const suggestion = suggestClassification(
+      pastExpenses,
+      receipt.supplierNipc,
+      activeCategories.map((category) => category.id),
+    );
+
+    if (period.id !== selectedPeriodId) selectPeriod(period.id);
+    setMovementDateInput({
+      key: `${selectedBudgetId}:${period.id}:expense`,
+      value: receipt.date,
+    });
+    setAmount(
+      i18n.language.startsWith("pt")
+        ? receipt.amount.replace(".", ",")
+        : receipt.amount,
+    );
+    setInvoiceStatus("REQUESTED");
+    setSupplierNipc(receipt.supplierNipc);
+    if (suggestion) {
+      setMovementCategoryId(suggestion.categoryId);
+      setMovementLabelId(suggestion.labelId);
+    }
+    setFieldErrors({});
+    return isLikelyDuplicate(pastExpenses, receipt) ? "duplicate" : "filled";
   }
 
   async function submitMovement() {
@@ -3700,6 +3766,14 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                               : "movement.saveAdjustment",
                         )}
                       </Text>
+                      {tab === "expense" &&
+                      selectedBudget?.currency_code === "EUR" ? (
+                        <ReceiptScanner
+                          key={selectedBudgetId}
+                          disabled={isSaving}
+                          onReceipt={fillFromReceipt}
+                        />
+                      ) : null}
                       {tab === "income" ? (
                         <>
                           <View style={styles.rowWrap}>
