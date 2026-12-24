@@ -166,6 +166,7 @@ class BudgetMovementServiceTest {
                 new ExpenseEntryResponse.ExpenseLabelDetails("Almoço", false),
                 UUID.fromString("5988f040-a1f5-492f-a2ab-4e7b6d93c8c3"),
                 new BigDecimal("12.50"),
+                new BigDecimal("12.50"),
                 LocalDate.of(2026, 11, 2),
                 "Lunch",
                 pt.spendwise.api.budget.ExpenseInvoiceStatus.NOT_REQUESTED,

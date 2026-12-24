@@ -89,10 +89,20 @@ export type ExpenseEntry = {
   label_id: string;
   label: { name: string; is_system: boolean };
   amount: number;
+  /** What the expense is worth after its corrections. */
+  corrected_amount?: number;
   spent_on: string;
   description: string | null;
   invoice_status: "NOT_REQUESTED" | "REQUESTED";
   supplier_nipc: string | null;
+};
+
+export type BudgetMember = {
+  member_id: string;
+  role: "OWNER" | BudgetInvitationRole;
+  joined_at: string;
+  removed_at: string | null;
+  display_name: string | null;
 };
 
 export type BudgetAdjustment = {
@@ -450,6 +460,25 @@ export const spendwiseApi = {
     token: string,
     input: { name: string; budgetType: BudgetType; currencyCode: string },
   ) => request<Budget>(token, "/budgets", jsonBody(input)),
+  listBudgetMembers: (token: string, budgetId: string) =>
+    request<BudgetMember[]>(token, `/budgets/${budgetId}/members`),
+  changeBudgetMemberRole: (
+    token: string,
+    budgetId: string,
+    memberId: string,
+    role: BudgetInvitationRole,
+  ) =>
+    request<BudgetMember>(
+      token,
+      `/budgets/${budgetId}/members/${memberId}/role`,
+      { ...jsonBody({ role }), method: "PATCH" },
+    ),
+  removeBudgetMember: (token: string, budgetId: string, memberId: string) =>
+    request<BudgetMember>(
+      token,
+      `/budgets/${budgetId}/members/${memberId}/remove`,
+      { method: "POST" },
+    ),
   listPeriods: (token: string, budgetId: string) =>
     request<BudgetPeriod[]>(token, `/budgets/${budgetId}/periods`),
   createPeriod: (

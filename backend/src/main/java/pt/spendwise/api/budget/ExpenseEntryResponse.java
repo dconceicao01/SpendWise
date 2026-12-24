@@ -15,6 +15,7 @@ public record ExpenseEntryResponse(
         @JsonProperty("label") ExpenseLabelDetails label,
         @JsonProperty("recorded_by_member_id") UUID recordedByMemberId,
         BigDecimal amount,
+        @JsonProperty("corrected_amount") BigDecimal correctedAmount,
         @JsonProperty("spent_on") LocalDate spentOn,
         String description,
         @JsonProperty("invoice_status") ExpenseInvoiceStatus invoiceStatus,

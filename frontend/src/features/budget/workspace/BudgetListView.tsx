@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { BudgetInvitations } from "@/features/budget/BudgetInvitations";
+import { BudgetMembers } from "@/features/budget/BudgetMembers";
 import {
   ActionButton,
   ArchiveActionButton,
@@ -160,10 +161,19 @@ export function BudgetListView({
         <ArchivedBudgets workspace={workspace} />
       ) : null}
       {selectedBudget?.budget_type === "SHARED" ? (
-        <BudgetInvitations
-          accessToken={accessToken}
-          budgetId={selectedBudget.id}
-        />
+        <>
+          <BudgetMembers
+            key={selectedBudget.id}
+            accessToken={accessToken}
+            budgetId={selectedBudget.id}
+            budgetName={selectedBudget.name}
+            isOwner={selectedBudget.current_user_role === "OWNER"}
+          />
+          <BudgetInvitations
+            accessToken={accessToken}
+            budgetId={selectedBudget.id}
+          />
+        </>
       ) : null}
     </View>
   );

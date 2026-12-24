@@ -45,7 +45,12 @@ export function PeriodSection({
             onPress={() => void loadWorkspace().catch(() => undefined)}
           />
         </View>
-      ) : workspaceView === "invoices" ? null : periods.length ? (
+      ) : workspaceView === "invoices" ? null : periods.length &&
+        workspaceView === "newExpense" ? (
+        <Text style={styles.muted}>
+          {selectedPeriod?.starts_on} – {selectedPeriod?.ends_on}
+        </Text>
+      ) : periods.length ? (
         <>
           <Text style={styles.sectionTitle}>{t("budget.period")}</Text>
           {workspaceView === "dashboard" ? (

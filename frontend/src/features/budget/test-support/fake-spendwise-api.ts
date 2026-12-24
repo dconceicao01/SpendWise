@@ -4,6 +4,7 @@ import {
   type Budget,
   type BudgetAdjustment,
   type BudgetCategory,
+  type BudgetMember,
   type BudgetPeriod,
   type ExpenseEntry,
   type ExpenseLabel,
@@ -40,6 +41,7 @@ export function budget(id: string, overrides: Partial<Budget> = {}): Budget {
 export function createFakeApi() {
   const state = {
     budgets: [] as Budget[],
+    members: [] as BudgetMember[],
     periods: [] as BudgetPeriod[],
     categories: [] as BudgetCategory[],
     labels: [] as ExpenseLabel[],
@@ -138,6 +140,15 @@ export function createFakeApi() {
     restoreBudget: async (_token, budgetId) =>
       change(state.budgets, budgetId, { archived_at: null }),
     listBudgetInvitations: async () => [],
+    listBudgetMembers: async () => [...state.members],
+    changeBudgetMemberRole: async (_token, _budgetId, memberId, role) => {
+      const member = state.members.find((item) => item.member_id === memberId)!;
+      return Object.assign(member, { role });
+    },
+    removeBudgetMember: async (_token, _budgetId, memberId) => {
+      const member = state.members.find((item) => item.member_id === memberId)!;
+      return Object.assign(member, { removed_at: "2026-12-15" });
+    },
     listPeriods: async (_token, budgetId) =>
       state.periods.filter(inBudget(budgetId)),
     createPeriod: async (_token, budgetId, input) => {
@@ -304,6 +315,14 @@ export function createFakeApi() {
     createAdjustment: async (_token, _budgetId, input) => {
       const created = { id: newId("adjustment"), ...input };
       state.adjustments.unshift(created);
+      const expense = state.expenses.find(
+        (item) => item.id === input.corrected_expense_entry_id,
+      );
+      if (expense)
+        change(state.expenses, expense.id, {
+          corrected_amount:
+            (expense.corrected_amount ?? expense.amount) - input.amount_delta,
+        });
       return created;
     },
     getPeriodStatistics: async (_token, budgetId, periodId) => {

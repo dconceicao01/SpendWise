@@ -3,6 +3,7 @@ package pt.spendwise.api.supabase;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,9 @@ public class SupabaseBudgetStatisticsRepository implements BudgetStatisticsRepos
             new ParameterizedTypeReference<>() {};
     private static final ParameterizedTypeReference<List<PeriodMovementRow>> PERIOD_MOVEMENT_ROWS =
             new ParameterizedTypeReference<>() {};
+    private static final ParameterizedTypeReference<List<CorrectionRow>> CORRECTION_ROWS =
+            new ParameterizedTypeReference<>() {};
+    private static final int CORRECTION_PAGE_SIZE = 500;
 
     private final SupabaseDataApiClient dataApiClient;
 
@@ -90,6 +94,36 @@ public class SupabaseBudgetStatisticsRepository implements BudgetStatisticsRepos
         return rows(dataApiClient.request(HttpMethod.GET, "budget_period_label_statistics", query, null, LABEL_ROWS));
     }
 
+    @Override
+    public List<ExpenseCorrectionRow> findAnnualExpenseCorrections(UUID budgetId, int year) {
+        LocalDate start = LocalDate.of(year, 1, 1);
+        return findExpenseCorrections(
+                budgetId, "and", "(occurred_on.gte." + start + ",occurred_on.lt." + start.plusYears(1) + ")");
+    }
+
+    @Override
+    public List<ExpenseCorrectionRow> findPeriodExpenseCorrections(UUID budgetId, UUID periodId) {
+        return findExpenseCorrections(budgetId, "period_id", "eq." + periodId);
+    }
+
+    private List<ExpenseCorrectionRow> findExpenseCorrections(UUID budgetId, String filter, String value) {
+        List<ExpenseCorrectionRow> corrections = new ArrayList<>();
+        List<CorrectionRow> page;
+        do {
+            Map<String, String> query = budgetQuery(
+                    budgetId, "occurred_on,category_id,amount_delta,expense:expense_entries(label_id)");
+            query.put("corrected_expense_entry_id", "not.is.null");
+            query.put(filter, value);
+            query.put("order", "id.asc");
+            query.put("limit", String.valueOf(CORRECTION_PAGE_SIZE));
+            query.put("offset", String.valueOf(corrections.size()));
+            page = rows(dataApiClient.request(HttpMethod.GET, "budget_adjustments", query, null, CORRECTION_ROWS));
+            page.forEach(row -> corrections.add(new ExpenseCorrectionRow(
+                    row.occurredOn(), row.categoryId(), row.expense().labelId(), row.amountDelta())));
+        } while (page.size() == CORRECTION_PAGE_SIZE);
+        return corrections;
+    }
+
     private Map<String, String> budgetQuery(UUID budgetId, String select) {
         Map<String, String> query = new LinkedHashMap<>();
         query.put("select", select);
@@ -99,6 +133,16 @@ public class SupabaseBudgetStatisticsRepository implements BudgetStatisticsRepos
 
     private static <T> List<T> rows(List<T> value) {
         return value == null ? List.of() : List.copyOf(value);
+    }
+
+    private record CorrectionRow(
+            @JsonProperty("occurred_on") LocalDate occurredOn,
+            @JsonProperty("category_id") UUID categoryId,
+            @JsonProperty("amount_delta") BigDecimal amountDelta,
+            CorrectedExpenseRow expense) {
+    }
+
+    private record CorrectedExpenseRow(@JsonProperty("label_id") UUID labelId) {
     }
 
     private record PeriodMovementRow(
