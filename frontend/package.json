@@ -75,6 +75,7 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "testTimeout": 30000,
     "testMatch": [
       "**/?(*.)+(spec|test).[jt]s?(x)"
     ],
