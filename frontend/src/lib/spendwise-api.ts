@@ -152,6 +152,7 @@ export type IncomeSchedule = {
 };
 
 export type SavingsGoal = {
+  configuration_effective_on?: string | null;
   id: string;
   budget_id: string;
   name: string;
@@ -374,6 +375,33 @@ export const spendwiseApi = {
       token,
       `/budgets/${budgetId}/savings-goals`,
       jsonBody(input),
+    ),
+  updateSavingsGoal: (
+    token: string,
+    budgetId: string,
+    goalId: string,
+    input: {
+      name: string;
+      target_amount: number | null;
+      target_date: string | null;
+      automatic_percentage: number;
+    },
+  ) =>
+    request<SavingsGoal>(
+      token,
+      `/budgets/${budgetId}/savings-goals/${goalId}`,
+      { method: "PUT", body: JSON.stringify(input) },
+    ),
+  setSavingsGoalArchived: (
+    token: string,
+    budgetId: string,
+    goalId: string,
+    archived: boolean,
+  ) =>
+    request<SavingsGoal>(
+      token,
+      `/budgets/${budgetId}/savings-goals/${goalId}/${archived ? "archive" : "restore"}`,
+      { method: "POST" },
     ),
   reserveForSavingsGoal: (
     token: string,

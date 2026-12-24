@@ -19,7 +19,7 @@ import pt.spendwise.api.budget.SavingsReservationResponse;
 
 @Repository
 public class SupabaseSavingsGoalRepository implements SavingsGoalRepository {
-    private static final String GOAL_COLUMNS = "id,budget_id,name,target_amount,target_date,automatic_percentage,archived_at,created_at,updated_at";
+    private static final String GOAL_COLUMNS = "id,budget_id,name,target_amount,target_date,automatic_percentage,configuration_effective_on,archived_at,created_at,updated_at";
     private static final String RESERVATION_COLUMNS = "id,budget_id,goal_id,period_id,reservation_type,amount,percentage_snapshot,created_at";
     private static final ParameterizedTypeReference<List<SavingsGoalResponse>> GOAL_ROWS = new ParameterizedTypeReference<>() {};
     private static final ParameterizedTypeReference<List<SavingsReservationResponse>> RESERVATION_ROWS = new ParameterizedTypeReference<>() {};
@@ -36,7 +36,6 @@ public class SupabaseSavingsGoalRepository implements SavingsGoalRepository {
         Map<String, String> query = new LinkedHashMap<>();
         query.put("select", GOAL_COLUMNS);
         query.put("budget_id", "eq." + budgetId);
-        query.put("archived_at", "is.null");
         query.put("order", "created_at.asc");
         List<SavingsGoalResponse> rows = dataApiClient.request(HttpMethod.GET, "savings_goals", query, null, GOAL_ROWS);
         return rows == null ? List.of() : List.copyOf(rows);
@@ -98,6 +97,32 @@ public class SupabaseSavingsGoalRepository implements SavingsGoalRepository {
                 HttpMethod.GET, "budget_period_savings_reservation_totals", query, null, RESERVATION_TOTAL_ROWS);
         return rows == null ? BigDecimal.ZERO : rows.stream().findFirst()
                 .map(ReservationTotalRow::reservedAmount).orElse(BigDecimal.ZERO);
+    }
+
+    @Override
+    public Optional<SavingsGoalResponse> updateGoal(UUID budgetId, UUID goalId, CreateSavingsGoalRequest request) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("name", request.name().strip());
+        body.put("target_amount", request.targetAmount());
+        body.put("target_date", request.targetDate());
+        body.put("automatic_percentage", request.automaticPercentage());
+        return patchGoal(budgetId, goalId, body);
+    }
+
+    @Override
+    public Optional<SavingsGoalResponse> setGoalArchived(UUID budgetId, UUID goalId, boolean archived) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("archived_at", archived ? java.time.Instant.now().toString() : null);
+        return patchGoal(budgetId, goalId, body);
+    }
+
+    private Optional<SavingsGoalResponse> patchGoal(UUID budgetId, UUID goalId, Map<String, Object> body) {
+        Map<String, String> query = new LinkedHashMap<>();
+        query.put("select", GOAL_COLUMNS);
+        query.put("budget_id", "eq." + budgetId);
+        query.put("id", "eq." + goalId);
+        return first(dataApiClient.requestReturningRepresentation(
+                HttpMethod.PATCH, "savings_goals", query, body, GOAL_ROWS));
     }
 
     @Override

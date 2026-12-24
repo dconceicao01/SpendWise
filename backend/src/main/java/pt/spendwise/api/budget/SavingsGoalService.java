@@ -69,6 +69,26 @@ public class SavingsGoalService {
         }
     }
 
+    public SavingsGoalResponse updateGoal(UUID budgetId, UUID goalId, CreateSavingsGoalRequest request) {
+        authorizationService.requireAllowed(budgetId, BudgetAction.MANAGE_SAVINGS);
+        try {
+            return repository.updateGoal(budgetId, goalId, request)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Savings goal not found"));
+        } catch (RestClientResponseException exception) {
+            throw BudgetDomainErrors.translate(exception, "Savings goal configuration is invalid");
+        }
+    }
+
+    public SavingsGoalResponse setGoalArchived(UUID budgetId, UUID goalId, boolean archived) {
+        authorizationService.requireAllowed(budgetId, BudgetAction.MANAGE_SAVINGS);
+        try {
+            return repository.setGoalArchived(budgetId, goalId, archived)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Savings goal not found"));
+        } catch (RestClientResponseException exception) {
+            throw BudgetDomainErrors.translate(exception, "Savings goal configuration is invalid");
+        }
+    }
+
     public SavingsReservationResponse reserve(UUID budgetId, CreateSavingsReservationRequest request) {
         authorizationService.requireAllowed(budgetId, BudgetAction.MANAGE_SAVINGS);
         try {

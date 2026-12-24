@@ -1,0 +1,97 @@
+import { getRuntimeConfig } from "@/lib/runtime-config";
+
+export type TripAction =
+  | "list"
+  | "get"
+  | "create"
+  | "invite"
+  | "accept"
+  | "saveExpense"
+  | "link"
+  | "sync"
+  | "unlink"
+  | "settle"
+  | "transfer"
+  | "removeMember";
+
+export type TripSummary = {
+  id: string;
+  name: string;
+  currency: string;
+  role: "OWNER" | "MEMBER";
+  total: number;
+  memberCount: number;
+};
+export type TripMember = {
+  id: string;
+  name: string;
+  role: "OWNER" | "MEMBER";
+  active: boolean;
+};
+export type TripExpense = {
+  id: string;
+  authorId: string;
+  paidBy: string;
+  date: string;
+  category: string;
+  description: string;
+  amount: number;
+  shares: { memberId: string; amount: number }[];
+};
+export type TripDetail = Omit<TripSummary, "total" | "memberCount"> & {
+  myMemberId: string;
+  syncMode: "PERSONAL" | "SHARED" | null;
+  members: TripMember[];
+  expenses: TripExpense[];
+  hasMore: boolean;
+  statistics: {
+    total: number;
+    categories: { name: string; amount: number }[];
+    days: { date: string; amount: number }[];
+    participants: {
+      memberId: string;
+      paid: number;
+      share: number;
+      balance: number;
+    }[];
+  };
+  settlements: { id: string; from: string; to: string; amount: number }[];
+  links: {
+    id: string;
+    budgetId: string;
+    categoryId: string;
+    labelId: string;
+    active: boolean;
+    pending: number;
+  }[];
+};
+
+export async function tripOperation<T>(
+  token: string,
+  action: TripAction,
+  payload: Record<string, unknown> = {},
+): Promise<T> {
+  const base = getRuntimeConfig().apiUrl;
+  if (!base) throw new Error("API unavailable");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20_000);
+  try {
+    const response = await fetch(
+      `${base.replace(/\/$/, "")}/api/v1/trips/operations`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ action, payload }),
+        signal: controller.signal,
+      },
+    );
+    if (!response.ok)
+      throw new Error(`Trip request failed (${response.status})`);
+    return (await response.json()) as T;
+  } finally {
+    clearTimeout(timer);
+  }
+}

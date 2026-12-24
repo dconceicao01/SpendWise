@@ -30,9 +30,12 @@ import {
 } from "@/features/budget/period-dates";
 import { SavingsGoalCard } from "@/features/budget/SavingsGoalCard";
 import { SavingsGoalHistory } from "@/features/budget/SavingsGoalHistory";
+import { PeriodComparison } from "@/features/budget/PeriodComparison";
+import { PeriodTrends } from "@/features/budget/PeriodTrends";
 import { estimateSavingsContribution } from "@/features/budget/savings-progress";
 import { AccountSettings } from "@/features/profile/AccountSettings";
 import { BudgetInvitations } from "@/features/budget/BudgetInvitations";
+import { TripShortcut } from "@/features/trips/TripShortcut";
 import {
   spendwiseApi,
   SpendWiseApiError,
@@ -224,6 +227,13 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   const [adjustments, setAdjustments] = useState<BudgetAdjustment[]>([]);
   const [savingsGoals, setSavingsGoals] = useState<SavingsGoal[]>([]);
   const [selectedSavingsGoalId, setSelectedSavingsGoalId] = useState("");
+  const [archivedSavingsGoals, setArchivedSavingsGoals] = useState<
+    SavingsGoal[]
+  >([]);
+  const [editingSavingsGoalId, setEditingSavingsGoalId] = useState("");
+  const [confirmSavingsArchive, setConfirmSavingsArchive] = useState(false);
+  const [showArchivedSavingsGoals, setShowArchivedSavingsGoals] =
+    useState(false);
   const [dashboardGoalData, setDashboardGoalData] = useState<{
     key: string;
     remaining: number;
@@ -682,7 +692,10 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
         setIncomeSchedules(nextSchedules);
         setHasMoreSchedules(nextSchedules.length === 20);
         setAllocationSets(nextAllocationSets);
-        setSavingsGoals(nextSavingsGoals);
+        setSavingsGoals(nextSavingsGoals.filter((goal) => !goal.archived_at));
+        setArchivedSavingsGoals(
+          nextSavingsGoals.filter((goal) => !!goal.archived_at),
+        );
         setSavingsGoalTotals(nextSavingsGoalTotals);
         setBudgetAllocationSummaries((current) => ({
           ...current,
@@ -1371,12 +1384,28 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     setIsError(false);
     setNotice("");
     try {
-      await spendwiseApi.createSavingsGoal(accessToken, selectedBudgetId, {
+      const input = {
         name: savingsGoalName.trim(),
         target_amount: parsedTarget,
         target_date: savingsGoalTargetDate || null,
         automatic_percentage: parsedPercent,
-      });
+      };
+      if (editingSavingsGoalId) {
+        await spendwiseApi.updateSavingsGoal(
+          accessToken,
+          selectedBudgetId,
+          editingSavingsGoalId,
+          input,
+        );
+      } else {
+        await spendwiseApi.createSavingsGoal(
+          accessToken,
+          selectedBudgetId,
+          input,
+        );
+      }
+      const updatedGoalId = editingSavingsGoalId;
+      setEditingSavingsGoalId("");
       setSavingsGoalName("");
       setSavingsGoalTarget("");
       setSavingsGoalAutoPercent("");
@@ -1391,10 +1420,61 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
       });
       await loadWorkspace(selectedBudgetId);
       setShowSavingsGoalForm(false);
-      setNotice(t("savings.goalCreated"));
+      if (updatedGoalId) setSelectedSavingsGoalId(updatedGoalId);
+      setNotice(
+        t(updatedGoalId ? "savings.goalUpdated" : "savings.goalCreated"),
+      );
     } catch {
       setIsError(true);
       setNotice(t("savings.goalCreateError"));
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  function editSavingsGoal(goal: SavingsGoal) {
+    setEditingSavingsGoalId(goal.id);
+    setSavingsGoalName(goal.name);
+    setSavingsGoalTarget(goal.target_amount?.toString() ?? "");
+    setSavingsGoalAutoPercent(goal.automatic_percentage?.toString() ?? "");
+    setSavingsGoalTargetDate(goal.target_date ?? "");
+    setFieldErrors({});
+    setNotice("");
+    setIsError(false);
+    setConfirmSavingsArchive(false);
+    setSelectedSavingsGoalId("");
+    setShowSavingsGoalForm(true);
+  }
+
+  function cancelSavingsGoalEdit() {
+    setEditingSavingsGoalId("");
+    setSavingsGoalName("");
+    setSavingsGoalTarget("");
+    setSavingsGoalAutoPercent("");
+    setSavingsGoalTargetDate("");
+    setFieldErrors({});
+    setShowSavingsGoalForm(false);
+  }
+
+  async function changeSavingsGoalArchive(goalId: string, archived: boolean) {
+    if (!selectedBudgetId || isSaving) return;
+    setIsSaving(true);
+    setIsError(false);
+    setNotice("");
+    try {
+      await spendwiseApi.setSavingsGoalArchived(
+        accessToken,
+        selectedBudgetId,
+        goalId,
+        archived,
+      );
+      setSelectedSavingsGoalId("");
+      setConfirmSavingsArchive(false);
+      await loadWorkspace(selectedBudgetId);
+      setNotice(t(archived ? "savings.goalArchived" : "savings.goalRestored"));
+    } catch {
+      setIsError(true);
+      setNotice(t("savings.goalManageError"));
     } finally {
       setIsSaving(false);
     }
@@ -2141,6 +2221,11 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
     annualRequestId.current += 1;
     setSelectedBudgetId(budgetId);
     setSelectedSavingsGoalId("");
+    setEditingSavingsGoalId("");
+    setConfirmSavingsArchive(false);
+    setShowSavingsGoalForm(false);
+    setShowArchivedSavingsGoals(false);
+    setArchivedSavingsGoals([]);
     setDashboardGoalData(null);
     setIsLoadingWorkspace(true);
     setIsLoadingAnnual(false);
@@ -2348,6 +2433,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
             t={t}
           />
         ) : null}
+        {workspaceView === "dashboard" &&
+          (!budgets.length || budgetLoadFailed) &&
+          !isCreatingBudget && <TripShortcut />}
         {notice && !budgetLoadFailed ? (
           <Text
             accessibilityLiveRegion="polite"
@@ -2971,6 +3059,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       )}
                     </View>
                     <View style={styles.dashboardShortcuts}>
+                      <TripShortcut />
                       <DashboardShortcut
                         title={t("dashboard.invoiceCardTitle")}
                         description={t("dashboard.invoiceCardDescription")}
@@ -3013,7 +3102,11 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                         {savingsGoals.slice(0, 3).map((goal) => {
                           const confirmed = savingsProgressByGoal[goal.id] ?? 0;
                           const estimate =
-                            currentGoalData && !currentGoalData.failed
+                            currentGoalData &&
+                            !currentGoalData.failed &&
+                            (!goal.configuration_effective_on ||
+                              goal.configuration_effective_on <=
+                                new Date().toISOString().slice(0, 10))
                               ? estimateSavingsContribution(
                                   currentGoalData.remaining,
                                   currentGoalData.reserved,
@@ -3071,6 +3164,42 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       label={t("savings.allGoals")}
                       onPress={() => setSelectedSavingsGoalId("")}
                     />
+                    <Text style={styles.muted}>
+                      {t("savings.changesNextPeriod")}
+                    </Text>
+                    <SecondaryActionButton
+                      label={t("savings.editGoal")}
+                      onPress={() => editSavingsGoal(selectedSavingsGoal)}
+                    />
+                    {confirmSavingsArchive ? (
+                      <View>
+                        <Text>{t("savings.archiveConfirm")}</Text>
+                        <ActionButton
+                          disabled={isSaving}
+                          label={t("savings.archiveGoal")}
+                          onPress={() =>
+                            void changeSavingsGoalArchive(
+                              selectedSavingsGoal.id,
+                              true,
+                            )
+                          }
+                        />
+                        <SecondaryActionButton
+                          label={t("common.cancel")}
+                          onPress={() => setConfirmSavingsArchive(false)}
+                        />
+                      </View>
+                    ) : (
+                      <SecondaryActionButton
+                        label={t("savings.archiveGoal")}
+                        onPress={() => setConfirmSavingsArchive(true)}
+                      />
+                    )}
+                    {notice ? (
+                      <Text style={isError ? styles.error : styles.muted}>
+                        {notice}
+                      </Text>
+                    ) : null}
                     <SavingsGoalHistory
                       key={selectedBudgetId + ":" + selectedSavingsGoal.id}
                       accessToken={accessToken}
@@ -3088,12 +3217,18 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                       accessibilityRole="button"
                       accessibilityState={{ expanded: showSavingsGoalForm }}
                       onPress={() =>
-                        setShowSavingsGoalForm((current) => !current)
+                        showSavingsGoalForm
+                          ? cancelSavingsGoalEdit()
+                          : setShowSavingsGoalForm(true)
                       }
                       style={styles.disclaimerToggle}
                     >
                       <Text style={styles.sectionTitle}>
-                        {t("savings.createGoal")}
+                        {t(
+                          editingSavingsGoalId
+                            ? "savings.editGoal"
+                            : "savings.createGoal",
+                        )}
                       </Text>
                       <Text style={styles.link}>
                         {showSavingsGoalForm
@@ -3187,10 +3322,20 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                           label={
                             isSaving
                               ? t("common.saving")
-                              : t("savings.createGoal")
+                              : t(
+                                  editingSavingsGoalId
+                                    ? "common.save"
+                                    : "savings.createGoal",
+                                )
                           }
                           onPress={() => void submitSavingsGoal()}
                         />
+                        {editingSavingsGoalId ? (
+                          <SecondaryActionButton
+                            label={t("common.cancel")}
+                            onPress={cancelSavingsGoalEdit}
+                          />
+                        ) : null}
                       </>
                     ) : null}
                     {notice ? (
@@ -3217,7 +3362,16 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                         return (
                           <View key={goal.id} style={styles.entry}>
                             <View style={styles.entryText}>
-                              <Text style={styles.entryTitle}>{goal.name}</Text>
+                              <Pressable
+                                accessibilityRole="button"
+                                onPress={() =>
+                                  setSelectedSavingsGoalId(goal.id)
+                                }
+                              >
+                                <Text style={styles.entryTitle}>
+                                  {goal.name} ›
+                                </Text>
+                              </Pressable>
                               <Text style={styles.muted}>
                                 {goal.target_amount === null
                                   ? t("savings.goalProgressOpen", {
@@ -3317,6 +3471,38 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                     ) : null}
                     {!savingsGoals.length ? (
                       <Text style={styles.muted}>{t("savings.noGoals")}</Text>
+                    ) : null}
+                    {archivedSavingsGoals.length ? (
+                      <View>
+                        <SecondaryActionButton
+                          label={t(
+                            showArchivedSavingsGoals
+                              ? "savings.hideArchived"
+                              : "savings.showArchived",
+                          )}
+                          onPress={() =>
+                            setShowArchivedSavingsGoals((value) => !value)
+                          }
+                        />
+                        {showArchivedSavingsGoals
+                          ? archivedSavingsGoals.map((goal) => (
+                              <View key={goal.id} style={styles.entry}>
+                                <Text style={styles.entryTitle}>
+                                  {goal.name}
+                                </Text>
+                                <SecondaryActionButton
+                                  label={t("savings.restoreGoal")}
+                                  onPress={() =>
+                                    void changeSavingsGoalArchive(
+                                      goal.id,
+                                      false,
+                                    )
+                                  }
+                                />
+                              </View>
+                            ))
+                          : null}
+                      </View>
                     ) : null}
                     <Text style={styles.sectionTitle}>
                       {t("savings.reservationsTitle")}
@@ -4283,6 +4469,30 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
                 ) : null}
                 {workspaceView === "statistics" ? (
                   <>
+                    {selectedBudgetId && selectedPeriodId ? (
+                      <PeriodComparison
+                        key={selectedBudgetId + ":" + selectedPeriodId}
+                        token={accessToken}
+                        budgetId={selectedBudgetId}
+                        currentPeriodId={selectedPeriodId}
+                        periods={periods}
+                        categories={categories}
+                        format={formatAmount}
+                      />
+                    ) : null}
+                    {selectedBudgetId && selectedPeriodId ? (
+                      <PeriodTrends
+                        key={
+                          "trends:" + selectedBudgetId + ":" + selectedPeriodId
+                        }
+                        token={accessToken}
+                        budgetId={selectedBudgetId}
+                        currentPeriodId={selectedPeriodId}
+                        periods={periods}
+                        categories={categories}
+                        format={formatAmount}
+                      />
+                    ) : null}
                     <View style={styles.card}>
                       <Text style={styles.sectionTitle}>
                         {t("dashboard.periodStatistics")}

@@ -1,5 +1,5 @@
 begin;
-select plan(16);
+select plan(19);
 
 insert into auth.users (id, aud, role, email) values
     ('d0000000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'savings-owner@example.invalid'),
@@ -29,8 +29,8 @@ select lives_ok($$select public.record_income('d1000000-0000-0000-0000-000000000
 select lives_ok($$insert into public.savings_goals (budget_id, name, target_amount, automatic_percentage) values ('d1000000-0000-0000-0000-000000000001', 'Férias', 500, 30)$$, 'Owner can create an automatic savings goal');
 select throws_ok($$insert into public.savings_goals (budget_id, name, target_amount, automatic_percentage) values ('d1000000-0000-0000-0000-000000000001', 'Reserva', 500, 71)$$, '23514', null, 'Automatic goal percentages cannot exceed 100 percent');
 select lives_ok($$insert into public.savings_goal_reservations (budget_id, goal_id, period_id, reservation_type, amount) select g.budget_id, g.id, 'd3000000-0000-0000-0000-000000000001', 'MANUAL', 20 from public.savings_goals g where g.name = 'Férias'$$, 'Owner can reserve a one-off amount from unspent funds');
-select is((select amount from public.savings_goal_reservations where reservation_type = 'AUTOMATIC'), 24::numeric, 'Automatic percentage uses the positive remainder after manual reservations');
-select throws_ok($$insert into public.savings_goal_reservations (budget_id, goal_id, period_id, reservation_type, amount) select g.budget_id, g.id, 'd3000000-0000-0000-0000-000000000001', 'MANUAL', 60 from public.savings_goals g where g.name = 'Férias'$$, '23514', null, 'A reservation cannot exceed the remaining amount available in the period');
+select is((select count(*)::integer from public.savings_goal_reservations where reservation_type = 'AUTOMATIC'), 0, 'New goals do not create reservations in older periods');
+select throws_ok($$insert into public.savings_goal_reservations (budget_id, goal_id, period_id, reservation_type, amount) select g.budget_id, g.id, 'd3000000-0000-0000-0000-000000000001', 'MANUAL', 81 from public.savings_goals g where g.name = 'Férias'$$, '23514', null, 'A reservation cannot exceed the remaining amount available in the period');
 
 reset role;
 set local role authenticated;
@@ -44,7 +44,16 @@ select set_config('request.jwt.claim.sub', 'd0000000-0000-0000-0000-000000000001
 select lives_ok($$insert into public.savings_goals (budget_id, name, target_amount, automatic_percentage) values ('d1000000-0000-0000-0000-000000000001', 'Sem limite', null, 5)$$, 'A goal can have no target amount');
 select throws_ok($$insert into public.savings_goals (budget_id, name, target_amount, automatic_percentage) values ('d1000000-0000-0000-0000-000000000001', 'Sem percentagem', 100, null)$$, '23514', null, 'New goals require a percentage');
 reset role;
+-- Simulate goals already in force when this historical period began.
+update private.savings_goal_versions set effective_on = current_date - 10
+ where budget_id = 'd1000000-0000-0000-0000-000000000001';
 select lives_ok($$select private.reconcile_savings_reservations('d1000000-0000-0000-0000-000000000001')$$, 'Open-ended goals can be reconciled');
+select is((select r.amount from public.savings_goal_reservations r join public.savings_goals g on g.id = r.goal_id where g.name = 'Férias' and r.reservation_type = 'AUTOMATIC'), 24::numeric, 'Automatic percentage uses the remainder after manual reservations');
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'd0000000-0000-0000-0000-000000000001', true);
+select lives_ok($$update public.savings_goals set automatic_percentage = 20 where name = 'Férias'$$, 'Owner can change a future percentage');
+reset role;
+select is((select r.percentage_snapshot from public.savings_goal_reservations r join public.savings_goals g on g.id = r.goal_id where g.name = 'Férias' and r.reservation_type = 'AUTOMATIC'), 30::numeric, 'Closed period retains its original percentage');
 select is((select r.amount from public.savings_goal_reservations r join public.savings_goals g on g.id = r.goal_id where g.name = 'Sem limite' and r.reservation_type = 'AUTOMATIC'), 4::numeric, 'Open-ended goal receives its percentage without a target cap');
 select * from finish();
 rollback;
