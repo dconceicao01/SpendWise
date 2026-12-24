@@ -26,6 +26,13 @@ alterada.
 
 ## Segurança e operação
 
+Quem ainda não guardou as definições da conta não tem linha em `profiles`. A
+primeira operação de viagens cria-a a partir do nome já fornecido ao Auth, com
+a moeda predefinida e sem telefone, só depois de validar a identidade, a
+garantia MFA e a ausência de um pedido de eliminação. Um perfil existente nunca
+é alterado. Sem nome no Auth, a operação continua a ser recusada; o ecrã
+inicial da aplicação pede o nome em falta.
+
 As tabelas de viagens são privadas. A RPC valida a identidade, a garantia MFA
 e a pertença ao grupo. Apenas o dono gere convites e membros. Os convites
 guardam o hash do token, têm limite de dez por viagem e hora e são consumidos
