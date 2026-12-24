@@ -16,6 +16,7 @@ import pt.spendwise.api.budget.IncomeScheduleResponse;
 import pt.spendwise.api.budget.IncomeScheduleService;
 import pt.spendwise.api.budget.ExpenseLabelService;
 import pt.spendwise.api.budget.SavingsGoalService;
+import pt.spendwise.api.debt.DebtService;
 
 @Service
 public class PersonalDataExportService {
@@ -31,6 +32,7 @@ public class PersonalDataExportService {
     private final IncomeScheduleService scheduleService;
     private final ExpenseLabelService expenseLabelService;
     private final SavingsGoalService savingsGoalService;
+    private final DebtService debtService;
 
     public PersonalDataExportService(
             PrivacyExportRepository exportRepository,
@@ -41,7 +43,8 @@ public class PersonalDataExportService {
             BudgetMovementService movementService,
             IncomeScheduleService scheduleService,
             ExpenseLabelService expenseLabelService,
-            SavingsGoalService savingsGoalService) {
+            SavingsGoalService savingsGoalService,
+            DebtService debtService) {
         this.exportRepository = exportRepository;
         this.budgetService = budgetService;
         this.periodService = periodService;
@@ -51,6 +54,7 @@ public class PersonalDataExportService {
         this.scheduleService = scheduleService;
         this.expenseLabelService = expenseLabelService;
         this.savingsGoalService = savingsGoalService;
+        this.debtService = debtService;
     }
 
     public PersonalDataExport exportForCurrentUser() {
@@ -58,7 +62,7 @@ public class PersonalDataExportService {
         List<BudgetDataExport> budgets = budgetService.listForCurrentUser().stream()
                 .map(this::exportBudget)
                 .toList();
-        return new PersonalDataExport(Instant.now(), profile, budgets);
+        return new PersonalDataExport(Instant.now(), profile, budgets, debtService.find().orElse(List.of()));
     }
 
     private BudgetDataExport exportBudget(BudgetResponse budget) {

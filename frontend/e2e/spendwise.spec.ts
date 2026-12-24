@@ -1159,3 +1159,71 @@ test("shows goal progress, a period estimate and the goal's reservation history"
   await page.getByRole("button", { name: "View all goals" }).click();
   await expect(page.getByText("Reserve in this period")).toBeVisible();
 });
+
+test("keeps private debts with partial payments, opened from Home", async ({
+  page,
+}) => {
+  type Debt = {
+    id: string;
+    amount: number;
+    remaining: number;
+    payments: { id: string; amount: number; paid_on: string }[];
+  };
+  let debts: Debt[] = [];
+  await enableEnglish(page);
+  await mockSignIn(page);
+  await mockBudgetApi(page);
+  await page.route("http://127.0.0.1:4010/api/v1/debts**", async (route) => {
+    const request = route.request();
+    const method = request.method();
+    const isPayment = request.url().endsWith("/payments");
+    if (method === "POST" && !isPayment) {
+      const input = request.postDataJSON() as { amount: number };
+      debts = [{ id: "debt", remaining: input.amount, payments: [], ...input }];
+    }
+    if (method === "POST" && isPayment) {
+      const input = request.postDataJSON() as {
+        amount: number;
+        paid_on: string;
+      };
+      debts = debts.map((debt) => ({
+        ...debt,
+        remaining: debt.remaining - input.amount,
+        payments: [{ id: "payment", ...input }],
+      }));
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Headers": "Authorization, Content-Type",
+        "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+      },
+      body: JSON.stringify({ available: true, debts }),
+    });
+  });
+  await page.goto("/");
+  await page.getByLabel("Email").fill("pilot@example.test");
+  await page.getByLabel("Password").fill("Spendwise-test-Password-1!");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: /^Debts\./ }).click();
+
+  await page.getByRole("button", { name: "Add a debt" }).click();
+  await page.getByLabel("Person's name").fill("Ana");
+  await page.getByLabel("Amount").fill("20");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Record payment" }).click();
+  await page.getByLabel("Amount paid back").fill("10");
+  const form = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(form.violations).toEqual([]);
+  await page.getByRole("button", { name: "Save payment" }).click();
+
+  await expect(page.getByText("Left to pay, out of €20.00")).toBeVisible();
+  await page.getByRole("button", { name: "Back to home" }).click();
+  await expect(
+    page.getByRole("button", { name: /Owed to me: €10\.00/ }),
+  ).toBeVisible();
+});

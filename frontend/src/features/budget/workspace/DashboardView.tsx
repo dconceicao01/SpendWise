@@ -2,6 +2,7 @@ import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { SavingsGoalCard } from "@/features/budget/SavingsGoalCard";
 import { estimateSavingsContribution } from "@/features/budget/savings-progress";
+import { DebtShortcut } from "@/features/debts/DebtShortcut";
 import { TripShortcut } from "@/features/trips/TripShortcut";
 import { DashboardCard, DashboardShortcut } from "./DashboardCards";
 import { AnnualBarChart, StatisticsMetric } from "./StatisticsCharts";
@@ -68,6 +69,7 @@ export function DashboardView({
       <StatisticsPreview workspace={workspace} />
       <View style={styles.dashboardShortcuts}>
         <TripShortcut />
+        <DebtShortcut />
         <DashboardShortcut
           title={t("dashboard.invoiceCardTitle")}
           description={t("dashboard.invoiceCardDescription")}
