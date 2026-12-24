@@ -15,7 +15,7 @@ export function WorkspaceHeader({
   userEmail?: string;
 }) {
   const { t } = useTranslation();
-  const { isCompact, isNative } = useWorkspaceLayout();
+  const { isCompact, hasBottomMenu } = useWorkspaceLayout();
   const { setShowVirtualNotice, showVirtualNotice, workspaceView } =
     workspace.navigation;
   const { budgets } = workspace.data;
@@ -25,22 +25,26 @@ export function WorkspaceHeader({
     <>
       <View style={[styles.header, isCompact && styles.headerCompact]}>
         <View>
-          {!isNative ? <Text style={styles.eyebrow}>SPENDWISE</Text> : null}
+          {!hasBottomMenu ? (
+            <Text style={styles.eyebrow}>SPENDWISE</Text>
+          ) : null}
           <Text
             accessibilityRole="header"
             style={[styles.brand, isCompact && styles.brandCompact]}
           >
             {workspaceView === "dashboard"
               ? t("mobileNav.home")
-              : workspaceView === "movement"
-                ? t("mobileNav.movements")
-                : workspaceView === "statistics"
-                  ? t("dashboard.statisticsTitle")
-                  : workspaceView === "invoices"
-                    ? t("movement.invoiceListTitle")
-                    : workspaceView === "savings"
-                      ? t("savings.title")
-                      : t("budget.title")}
+              : workspaceView === "newExpense"
+                ? t("movement.saveExpense")
+                : workspaceView === "movement"
+                  ? t("mobileNav.movements")
+                  : workspaceView === "statistics"
+                    ? t("dashboard.statisticsTitle")
+                    : workspaceView === "invoices"
+                      ? t("movement.invoiceListTitle")
+                      : workspaceView === "savings"
+                        ? t("savings.title")
+                        : t("budget.title")}
           </Text>
         </View>
         <View
@@ -50,7 +54,7 @@ export function WorkspaceHeader({
           ]}
         >
           <LanguageSwitcher />
-          {!isNative && budgets.length > 0 && !editingBudgetId ? (
+          {!hasBottomMenu && budgets.length > 0 && !editingBudgetId ? (
             <Pressable
               accessibilityRole="button"
               onPress={startCreatingBudget}
@@ -59,7 +63,7 @@ export function WorkspaceHeader({
               <Text style={styles.link}>{t("budget.new")}</Text>
             </Pressable>
           ) : null}
-          {!isNative ? (
+          {!hasBottomMenu ? (
             <>
               <Pressable
                 onPress={onSignOut}
@@ -72,25 +76,35 @@ export function WorkspaceHeader({
           ) : null}
         </View>
       </View>
-      {userEmail && !isNative ? (
+      {userEmail && !hasBottomMenu ? (
         <Text style={styles.muted}>{userEmail}</Text>
       ) : null}
-      <View style={[styles.disclaimer, isNative && styles.disclaimerCompact]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: showVirtualNotice }}
-          onPress={() => setShowVirtualNotice((current) => !current)}
-          style={styles.disclaimerToggle}
+      {workspaceView !== "newExpense" ? (
+        <View
+          style={[styles.disclaimer, hasBottomMenu && styles.disclaimerCompact]}
         >
-          <Text style={styles.disclaimerTitle}>{t("budget.virtualTitle")}</Text>
-          <Text style={styles.link}>
-            {showVirtualNotice ? t("schedule.collapse") : t("schedule.expand")}
-          </Text>
-        </Pressable>
-        {showVirtualNotice ? (
-          <Text style={styles.disclaimerText}>{t("budget.virtualNotice")}</Text>
-        ) : null}
-      </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showVirtualNotice }}
+            onPress={() => setShowVirtualNotice((current) => !current)}
+            style={styles.disclaimerToggle}
+          >
+            <Text style={styles.disclaimerTitle}>
+              {t("budget.virtualTitle")}
+            </Text>
+            <Text style={styles.link}>
+              {showVirtualNotice
+                ? t("schedule.collapse")
+                : t("schedule.expand")}
+            </Text>
+          </Pressable>
+          {showVirtualNotice ? (
+            <Text style={styles.disclaimerText}>
+              {t("budget.virtualNotice")}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
     </>
   );
 }

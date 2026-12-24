@@ -36,6 +36,8 @@
     "next": "Next period"
   },
   "mobileNav": {
+    "add": "Add",
+    "addExpense": "Add expense",
     "budgets": "Budgets",
     "profile": "Profile",
     "home": "Home",

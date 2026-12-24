@@ -36,6 +36,8 @@
     "next": "Período seguinte"
   },
   "mobileNav": {
+    "add": "Adicionar",
+    "addExpense": "Adicionar despesa",
     "budgets": "Orçamentos",
     "profile": "Perfil",
     "home": "Início",

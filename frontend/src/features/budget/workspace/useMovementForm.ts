@@ -37,8 +37,14 @@ export function useMovementForm({
   annual: AnnualStatistics;
 }) {
   const { t, i18n } = useTranslation();
-  const { setFieldErrors, setIsError, setIsSaving, setNotice } = feedback;
-  const { tab } = navigation;
+  const {
+    setFieldErrors,
+    setIsError,
+    setIsSaving,
+    setMovementNotice,
+    setNotice,
+  } = feedback;
+  const { tab, workspaceView } = navigation;
   const {
     activeCategories,
     currentWorkspaceRequest,
@@ -86,14 +92,17 @@ export function useMovementForm({
         ? suggestPeriodDate(selectedPeriod, today())
         : today();
 
+  function findPeriod(date: string) {
+    return [selectedPeriod, ...orderedPeriods].find(
+      (item) => item && item.starts_on <= date && date <= item.ends_on,
+    );
+  }
+
   /** Fills in the expense form from a receipt. Saving stays with the person. */
   async function fillFromReceipt(
     receipt: ReceiptExpense,
   ): Promise<ReceiptOutcome> {
-    const period = [selectedPeriod, ...orderedPeriods].find(
-      (item) =>
-        item && item.starts_on <= receipt.date && receipt.date <= item.ends_on,
-    );
+    const period = findPeriod(receipt.date);
     if (!period) return "noPeriod";
 
     // Earlier invoices only help to suggest a category and spot duplicates, so
@@ -143,10 +152,31 @@ export function useMovementForm({
     return isLikelyDuplicate(pastExpenses, receipt) ? "duplicate" : "filled";
   }
 
+  /** Starts from today, even if an earlier period was being looked at. */
+  function startNewExpense() {
+    setMovementDateInput(null);
+    const period = findPeriod(today());
+    if (period && period.id !== selectedPeriodId) selectPeriod(period.id);
+  }
+
+  /** The quick form has no period picker, so the date chooses the period. */
+  function changeMovementDate(value: string) {
+    const period =
+      workspaceView === "newExpense" && isValidDate(value)
+        ? findPeriod(value)
+        : undefined;
+    if (period && period.id !== selectedPeriodId) selectPeriod(period.id);
+    setMovementDateInput({
+      key: `${selectedBudgetId}:${period?.id ?? selectedPeriodId}:${tab}`,
+      value,
+    });
+  }
+
   async function submitMovement() {
     if (!selectedBudgetId || !selectedPeriodId) return;
     setNotice("");
     setIsError(false);
+    setMovementNotice(null);
     const parsedAmount = numberValue(amount);
     const nextFieldErrors: Record<string, string> = {};
     if (!parsedAmount)
@@ -207,7 +237,7 @@ export function useMovementForm({
             },
           );
           movementSaved = true;
-          setNotice(t("schedule.created"));
+          setMovementNotice({ message: t("schedule.created"), isError: false });
           setScheduleEndDate("");
           await loadWorkspace();
           setIncomeDescription("");
@@ -219,7 +249,10 @@ export function useMovementForm({
             description: incomeDescription.trim() || null,
           });
           movementSaved = true;
-          setNotice(t("movement.incomeSaved"));
+          setMovementNotice({
+            message: t("movement.incomeSaved"),
+            isError: false,
+          });
         }
       } else if (tab === "expense") {
         await spendwiseApi.createExpense(accessToken, selectedBudgetId, {
@@ -233,7 +266,10 @@ export function useMovementForm({
           supplier_nipc: invoiceStatus === "REQUESTED" ? supplierNipc : null,
         });
         movementSaved = true;
-        setNotice(t("movement.expenseSaved"));
+        setMovementNotice({
+          message: t("movement.expenseSaved"),
+          isError: false,
+        });
       } else {
         await spendwiseApi.createAdjustment(accessToken, selectedBudgetId, {
           period_id: selectedPeriodId,
@@ -244,7 +280,10 @@ export function useMovementForm({
           corrected_expense_entry_id: null,
         });
         movementSaved = true;
-        setNotice(t("movement.adjustmentSaved"));
+        setMovementNotice({
+          message: t("movement.adjustmentSaved"),
+          isError: false,
+        });
       }
       setAmount("");
       setDescription("");
@@ -255,12 +294,12 @@ export function useMovementForm({
       await loadMovements();
       setAnnualRefreshKey((current) => current + 1);
     } catch {
-      setIsError(true);
-      setNotice(
-        movementSaved
+      setMovementNotice({
+        message: movementSaved
           ? t("movement.savedRefreshError")
           : t("movement.saveError"),
-      );
+        isError: true,
+      });
     } finally {
       setIsSaving(false);
     }
@@ -357,7 +396,8 @@ export function useMovementForm({
   return {
     amount,
     setAmount,
-    setMovementDateInput,
+    startNewExpense,
+    changeMovementDate,
     scheduleFrequency,
     setScheduleFrequency,
     shortMonthBehavior,
@@ -388,7 +428,6 @@ export function useMovementForm({
     setAdjustmentSign,
     reason,
     setReason,
-    movementDateKey,
     movementDate,
     fillFromReceipt,
     submitMovement,

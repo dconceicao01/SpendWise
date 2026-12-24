@@ -4,7 +4,7 @@ import {
   render,
   type RenderResult,
 } from "@testing-library/react-native";
-import { Platform } from "react-native";
+import { BackHandler, Platform } from "react-native";
 import { BudgetWorkspace } from "./BudgetWorkspace";
 import type { ReceiptOutcome } from "./ReceiptScanner";
 import type { ReceiptExpense } from "./receipt-qr";
@@ -23,6 +23,9 @@ jest.mock("react-i18next", () => {
   const i18n = { language: "en" };
   return { useTranslation: () => ({ t, i18n }) };
 });
+jest.mock("expo-router", () => ({
+  useFocusEffect: jest.requireActual("react").useEffect,
+}));
 jest.mock("@/lib/spendwise-api", () => ({
   ...jest.requireActual("@/lib/spendwise-api"),
   spendwiseApi: new Proxy(
@@ -280,6 +283,79 @@ it("ignores a slow answer from the budget that was left", async () => {
   await act(async () => releaseHousehold());
   await settle();
   expect(screen.getByText("budget.noPeriods")).toBeTruthy();
+});
+
+it("adds an expense from the bottom menu, for today", async () => {
+  seedHousehold(mockFake);
+  await open();
+  await press("mobileNav.movements");
+  await fireEvent.press(screen.getByLabelText("common.previous"));
+  await settle();
+  await press("mobileNav.add");
+  expect(screen.getByLabelText("movement.date").props.value).toBe("2026-12-15");
+  await type("movement.amount", "12,50");
+  await press("Food");
+  await press("Groceries");
+  await press("common.save");
+  expect(screen.getByText("movement.expenseSaved")).toBeTruthy();
+  expect(mockFake.callsTo("createExpense")).toMatchObject([
+    ["home", { period_id: "dec", amount: 12.5, spent_on: "2026-12-15" }],
+  ]);
+  await press("mobileNav.movements");
+  expect(screen.queryByText("movement.expenseSaved")).toBeNull();
+});
+
+it("saves a quick expense in the period of its date", async () => {
+  seedHousehold(mockFake);
+  await open();
+  await press("mobileNav.add");
+  await type("movement.date", "2026-11-20");
+  await settle();
+  await type("movement.amount", "5");
+  await press("Food");
+  await press("Groceries");
+  await press("common.save");
+  expect(mockFake.callsTo("createExpense")).toMatchObject([
+    ["home", { period_id: "nov", spent_on: "2026-11-20" }],
+  ]);
+});
+
+it("does not offer to add expenses to people who can only view", async () => {
+  seedHousehold(mockFake);
+  mockFake.state.budgets[0].current_user_role = "VIEWER";
+  await open();
+  expect(screen.queryByText("mobileNav.add")).toBeNull();
+});
+
+it("goes back through the visited screens and then leaves the app", async () => {
+  type BackListener = Parameters<typeof BackHandler.addEventListener>[1];
+  const handlers = new Set<BackListener>();
+  jest
+    .spyOn(BackHandler, "addEventListener")
+    .mockImplementation((_event, handler) => {
+      handlers.add(handler);
+      return { remove: () => handlers.delete(handler) };
+    });
+  const goBack = async () => {
+    let handled: ReturnType<BackListener>;
+    await act(async () => {
+      handled = [...handlers].at(-1)?.({} as Parameters<BackListener>[0]);
+    });
+    await settle();
+    return handled;
+  };
+  seedHousehold(mockFake);
+  await open();
+  await press("mobileNav.statistics");
+  await press("mobileNav.add");
+  await press("mobileNav.profile");
+  expect(await goBack()).toBe(true);
+  expect(screen.getByLabelText("movement.amount")).toBeTruthy();
+  expect(await goBack()).toBe(true);
+  expect(screen.getByText("comparison.title")).toBeTruthy();
+  expect(await goBack()).toBe(true);
+  expect(screen.getByText("dashboard.expenseCardTitle")).toBeTruthy();
+  expect(await goBack()).toBe(false);
 });
 
 it("links the web dashboard to the list of budgets", async () => {

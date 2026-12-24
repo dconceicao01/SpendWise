@@ -1,5 +1,6 @@
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { useAndroidBack } from "@/lib/use-android-back";
 import { AccountSettings } from "@/features/profile/AccountSettings";
 import { TripShortcut } from "@/features/trips/TripShortcut";
 import { BudgetFormView } from "./workspace/BudgetFormView";
@@ -7,13 +8,13 @@ import { BudgetListView, EmptyBudgets } from "./workspace/BudgetListView";
 import { BudgetSelector } from "./workspace/BudgetSelector";
 import { DashboardView } from "./workspace/DashboardView";
 import { InvoicesView } from "./workspace/InvoicesView";
+import { MovementEntryForm } from "./workspace/MovementEntryForm";
 import { MovementView } from "./workspace/MovementView";
 import { PeriodSection } from "./workspace/PeriodSection";
 import { SavingsGoalDetail } from "./workspace/SavingsGoalDetail";
 import { SavingsGoalsView } from "./workspace/SavingsGoalsView";
 import { StatisticsView } from "./workspace/StatisticsView";
 import { styles } from "./workspace/styles";
-import type { MobileDestination } from "./workspace/types";
 import {
   useBudgetWorkspace,
   type BudgetWorkspaceState,
@@ -31,26 +32,26 @@ type Props = { accessToken: string; onSignOut: () => void; userEmail?: string };
 
 export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   const { t } = useTranslation();
-  const { isCompact, isNative } = useWorkspaceLayout();
+  const { hasBottomMenu, isCompact, isNative } = useWorkspaceLayout();
   const workspace = useBudgetWorkspace(accessToken);
   const { notice, isError } = workspace.feedback;
+  const { workspaceView, tab, showAccountSettings, setShowAccountSettings } =
+    workspace.navigation;
   const {
-    workspaceView,
-    setWorkspaceView,
-    tab,
-    showAccountSettings,
-    setShowAccountSettings,
-  } = workspace.navigation;
-  const { budgets, isLoading, budgetLoadFailed, retryBudgetLoad } =
-    workspace.data;
+    budgets,
+    selectedBudget,
+    isLoading,
+    budgetLoadFailed,
+    retryBudgetLoad,
+  } = workspace.data;
   const { isCreatingBudget, editingBudgetId } = workspace.budgetForm;
-  const { openSection } = workspace.actions;
+  const { goBack, openDestination, openSection } = workspace.actions;
   const isBudgetFormOpen = isCreatingBudget || Boolean(editingBudgetId);
-
-  const openDestination = (destination: MobileDestination) => {
-    setShowAccountSettings(destination === "profile");
-    if (destination !== "profile") setWorkspaceView(destination);
-  };
+  const canAddExpense =
+    !budgetLoadFailed &&
+    Boolean(selectedBudget) &&
+    selectedBudget?.current_user_role !== "VIEWER";
+  useAndroidBack(goBack);
 
   if (isLoading) {
     return (
@@ -62,7 +63,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   }
 
   if (showAccountSettings) {
-    if (isNative) {
+    if (hasBottomMenu) {
       return (
         <View style={styles.mobileWorkspaceShell}>
           <AccountSettings
@@ -73,6 +74,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
           />
           {!isCreatingBudget ? (
             <MobileNavigation
+              canAddExpense={canAddExpense}
               current="profile"
               onSelect={openDestination}
               t={t}
@@ -109,10 +111,11 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   return (
     <View style={styles.mobileWorkspaceShell}>
       <ScrollView
+        key={workspaceView}
         contentContainerStyle={[
           styles.page,
           isCompact && styles.pageCompact,
-          isNative && styles.pageNative,
+          hasBottomMenu && styles.pageNative,
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={!isNative}
@@ -122,7 +125,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
           onSignOut={onSignOut}
           userEmail={userEmail}
         />
-        {!isNative && !isBudgetFormOpen ? (
+        {!hasBottomMenu && !isBudgetFormOpen ? (
           <DesktopNavigation
             current={currentDestination}
             onSelect={openDestination}
@@ -173,8 +176,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
           <EmptyBudgets workspace={workspace} />
         )}
       </ScrollView>
-      {isNative && !isBudgetFormOpen ? (
+      {hasBottomMenu && !isBudgetFormOpen ? (
         <MobileNavigation
+          canAddExpense={canAddExpense}
           current={currentDestination}
           onSelect={openDestination}
           t={t}
@@ -191,7 +195,8 @@ function SelectedBudgetView({
 }) {
   const { t } = useTranslation();
   const { workspaceView, tab } = workspace.navigation;
-  const { activeCategories, selectedPeriodId } = workspace.data;
+  const { activeCategories, budgets, selectedBudget, selectedPeriodId } =
+    workspace.data;
   const { selectedSavingsGoal } = workspace.savings;
   const { openSection } = workspace.actions;
   const canRecordMovements = Boolean(
@@ -200,7 +205,11 @@ function SelectedBudgetView({
 
   return (
     <>
-      <BudgetSelector workspace={workspace} />
+      {workspaceView === "newExpense" && budgets.length === 1 ? (
+        <Text style={styles.entryTitle}>{selectedBudget?.name}</Text>
+      ) : (
+        <BudgetSelector workspace={workspace} />
+      )}
       {workspaceView === "movement" || workspaceView === "invoices" ? (
         <SectionNavigation
           view={workspaceView}
@@ -209,7 +218,7 @@ function SelectedBudgetView({
           t={t}
         />
       ) : null}
-      {workspaceView !== "dashboard" ? (
+      {workspaceView !== "dashboard" && workspaceView !== "newExpense" ? (
         <View style={styles.detailHeader}>
           <Text style={styles.sectionTitle}>
             {workspaceView === "statistics"
@@ -253,6 +262,9 @@ function SelectedBudgetView({
           ) : null}
           {workspaceView === "movement" ? (
             <MovementView workspace={workspace} />
+          ) : null}
+          {workspaceView === "newExpense" ? (
+            <MovementEntryForm workspace={workspace} />
           ) : null}
           {workspaceView === "invoices" ? (
             <InvoicesView workspace={workspace} />

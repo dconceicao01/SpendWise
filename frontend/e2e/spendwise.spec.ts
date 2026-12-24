@@ -1159,3 +1159,57 @@ test("shows goal progress, a period estimate and the goal's reservation history"
   await page.getByRole("button", { name: "View all goals" }).click();
   await expect(page.getByText("Reserve in this period")).toBeVisible();
 });
+
+test("adds an expense from the bottom menu on a phone-sized screen", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-chromium");
+  await page.setViewportSize({ width: 360, height: 740 });
+  const year = new Date().getFullYear();
+  await enableEnglish(page);
+  await mockSignIn(page);
+  const state = await mockBudgetApi(page);
+  state.budgets.push({
+    id: budgetId,
+    name: "Household pilot",
+    budget_type: "PERSONAL",
+    currency_code: "EUR",
+    archived_at: null,
+    period_frequency: "ANNUAL",
+    period_anchor_start: `${year}-01-01`,
+    period_end_on: null,
+  });
+  state.periods.push({
+    id: periodId,
+    budget_id: budgetId,
+    starts_on: `${year}-01-01`,
+    ends_on: `${year}-12-31`,
+  });
+  state.categories.push({
+    id: categoryId,
+    budget_id: budgetId,
+    name: "General",
+    archived_at: null,
+  });
+  await page.goto("/");
+  await page.getByLabel("Email").fill("pilot@example.test");
+  await page.getByLabel("Password").fill("Spendwise-test-Password-1!");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+
+  for (const name of ["Budgets", "Activity", "Home", "Statistics", "Profile"])
+    await expect(page.getByRole("tab", { name })).toBeInViewport({ ratio: 1 });
+  await page.getByRole("tab", { name: "Profile" }).click();
+  await expect(page.getByText("My profile")).toBeInViewport();
+
+  await page.getByRole("tab", { name: "Add expense" }).click();
+  await page.getByRole("button", { name: "General" }).click();
+  await page.getByRole("button", { name: "Groceries" }).click();
+  await page.getByLabel("Amount").fill("7.50");
+  const audit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(audit.violations).toEqual([]);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Expense recorded.")).toBeInViewport();
+  expect(state.movements.expenses).toHaveLength(1);
+});

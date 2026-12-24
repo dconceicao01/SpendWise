@@ -13,34 +13,36 @@ export function MovementEntryForm({
   workspace: BudgetWorkspaceState;
 }) {
   const { t } = useTranslation();
-  const { clearFieldError, fieldErrors, isSaving } = workspace.feedback;
-  const { tab } = workspace.navigation;
+  const { clearFieldError, fieldErrors, isSaving, movementNotice } =
+    workspace.feedback;
+  const { tab, workspaceView } = workspace.navigation;
   const { selectedBudget, selectedBudgetId } = workspace.data;
   const {
     amount,
+    changeMovementDate,
     fillFromReceipt,
     incomeDescription,
     incomeRecurring,
     movementDate,
-    movementDateKey,
     setAmount,
     setIncomeDescription,
     setIncomeRecurring,
-    setMovementDateInput,
     submitMovement,
   } = workspace.movementForm;
 
   return (
     <View style={styles.card}>
-      <Text style={styles.sectionTitle}>
-        {t(
-          tab === "income"
-            ? "movement.saveIncome"
-            : tab === "expense"
-              ? "movement.saveExpense"
-              : "movement.saveAdjustment",
-        )}
-      </Text>
+      {workspaceView !== "newExpense" ? (
+        <Text style={styles.sectionTitle}>
+          {t(
+            tab === "income"
+              ? "movement.saveIncome"
+              : tab === "expense"
+                ? "movement.saveExpense"
+                : "movement.saveAdjustment",
+          )}
+        </Text>
+      ) : null}
       {tab === "expense" && selectedBudget?.currency_code === "EUR" ? (
         <ReceiptScanner
           key={selectedBudgetId}
@@ -105,7 +107,7 @@ export function MovementEntryForm({
             : t("movement.date")
         }
         onChangeText={(value) => {
-          setMovementDateInput({ key: movementDateKey, value });
+          changeMovementDate(value);
           clearFieldError("movementDate");
           clearFieldError("scheduleEndDate");
         }}
@@ -131,6 +133,18 @@ export function MovementEntryForm({
       ) : null}
       {tab === "expense" ? <ExpenseFields workspace={workspace} /> : null}
       {tab === "adjustment" ? <AdjustmentFields workspace={workspace} /> : null}
+      {movementNotice ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          accessibilityRole={movementNotice.isError ? "alert" : undefined}
+          style={[
+            styles.movementNotice,
+            movementNotice.isError && styles.movementNoticeError,
+          ]}
+        >
+          {movementNotice.message}
+        </Text>
+      ) : null}
       <ActionButton
         disabled={isSaving}
         label={
