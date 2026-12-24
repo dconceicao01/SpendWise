@@ -10,6 +10,7 @@ import {
   type ExpenseEntry,
   type ExpenseLabel,
   type ExpensePayment,
+  type ExpenseSchedule,
   type IncomeCorrection,
   type IncomeEntry,
   type IncomeSchedule,
@@ -52,6 +53,7 @@ export function createFakeApi() {
     expenses: [] as ExpenseEntry[],
     adjustments: [] as BudgetAdjustment[],
     schedules: [] as IncomeSchedule[],
+    expenseSchedules: [] as ExpenseSchedule[],
     goals: [] as SavingsGoal[],
     reservations: [] as SavingsReservation[],
     payments: [] as ExpensePayment[],
@@ -255,6 +257,28 @@ export function createFakeApi() {
     },
     updateIncomeSchedule: async (_token, _budgetId, scheduleId, status) =>
       change(state.schedules, scheduleId, { status }),
+    listExpenseSchedules: async (_token, budgetId, offset) =>
+      page(state.expenseSchedules.filter(inBudget(budgetId)), offset),
+    createExpenseSchedule: async (_token, budgetId, input) => {
+      const created: ExpenseSchedule = {
+        id: newId("schedule"),
+        budget_id: budgetId,
+        category_id: input.categoryId,
+        label_id: input.labelId,
+        amount: input.amount,
+        description: input.description,
+        frequency: input.frequency,
+        monthly_short_month_behavior: input.monthlyShortMonthBehavior,
+        start_date: input.startDate,
+        end_date: input.endDate,
+        next_occurrence_on: input.startDate,
+        status: "ACTIVE",
+      };
+      state.expenseSchedules.unshift(created);
+      return created;
+    },
+    updateExpenseSchedule: async (_token, _budgetId, scheduleId, status) =>
+      change(state.expenseSchedules, scheduleId, { status }),
     listExpenses: async (_token, _budgetId, periodId, offset) =>
       page(state.expenses.filter(inPeriod(periodId)), offset),
     createExpense: async (_token, _budgetId, input) => {

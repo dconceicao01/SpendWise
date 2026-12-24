@@ -87,6 +87,7 @@ Read `README.md`, `docs/architecture.md`, `docs/workflow.md`, `docs/privacy-secu
 ### Movements and dashboard
 
 - One-off and recurring virtual income; schedules are user-configured. Short months can use the last day or skip the month. Loss of write permission pauses schedules. Occurrences without a matching period remain pending.
+- Recurring expenses (rent, bills) follow the same rules, with a category and label. Dates that pass while paused are not recorded. They need migration `20261224220500_recurring_expenses.sql`; until it is applied, the app hides the option.
 - Expenses require a category and a reusable label. Labels are scoped to a budget/category; older expenses use an unclassified label until corrected. An optional invoice workflow records requested/not requested and supplier NIPC when requested. This is tracking, not fiscal filing.
 - In shared budgets an expense is paid from the shared pot or by a member and split between members. Balances, suggested payments and recorded settlements are described in `docs/shared-balances.md`. They need migration `20261224223000_budget_settlements.sql`; until it is applied the API reports the feature as unavailable and the app hides it.
 - Corrections are auditable adjustments in the original period, preserving the original record and effective date.

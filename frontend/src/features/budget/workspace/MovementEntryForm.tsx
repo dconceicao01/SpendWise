@@ -25,12 +25,15 @@ export function MovementEntryForm({
   const { selectedBudget, selectedBudgetId } = workspace.data;
   const {
     amount,
+    canRepeatExpenses,
     changeMovementDate,
     fillFromReceipt,
     incomeDescription,
     incomeRecurring,
+    isRecurring,
     movementDate,
     setAmount,
+    setExpenseRecurring,
     setIncomeDescription,
     setIncomeRecurring,
     submitMovement,
@@ -109,15 +112,11 @@ export function MovementEntryForm({
       )}
       {tab !== "expense" ? amountField : null}
       <Text style={styles.label}>
-        {tab === "income" && incomeRecurring
-          ? t("schedule.startDate")
-          : t("movement.date")}
+        {isRecurring ? t("schedule.startDate") : t("movement.date")}
       </Text>
       <DateInput
         accessibilityLabel={
-          tab === "income" && incomeRecurring
-            ? t("schedule.startDate")
-            : t("movement.date")
+          isRecurring ? t("schedule.startDate") : t("movement.date")
         }
         onChangeText={(value) => {
           changeMovementDate(value);
@@ -128,6 +127,27 @@ export function MovementEntryForm({
         value={movementDate}
       />
       <FieldError message={fieldErrors.movementDate} />
+      {tab === "expense" && canRepeatExpenses ? (
+        <>
+          <View style={styles.rowWrap}>
+            <Choice
+              label={t("schedule.single")}
+              selected={!isRecurring}
+              onPress={() => setExpenseRecurring(false)}
+            />
+            <Choice
+              label={t("schedule.recurring")}
+              selected={isRecurring}
+              onPress={() => setExpenseRecurring(true)}
+            />
+          </View>
+          {isRecurring ? (
+            <Text style={styles.muted}>
+              {t("schedule.expense.recurringDescription")}
+            </Text>
+          ) : null}
+        </>
+      ) : null}
       {tab === "income" ? (
         <>
           <Text style={styles.label}>{t("movement.incomeDescription")}</Text>
@@ -141,10 +161,10 @@ export function MovementEntryForm({
           />
         </>
       ) : null}
-      {tab === "income" && incomeRecurring ? (
-        <RecurringIncomeFields workspace={workspace} />
+      {isRecurring ? <RecurringFields workspace={workspace} /> : null}
+      {tab === "expense" ? (
+        <NewExpenseSplit workspace={workspace} isRecurring={isRecurring} />
       ) : null}
-      {tab === "expense" ? <NewExpenseSplit workspace={workspace} /> : null}
       {tab === "expense" ? <ExpenseFields workspace={workspace} /> : null}
       {tab === "adjustment" ? <AdjustmentFields workspace={workspace} /> : null}
       {movementNotice ? (
@@ -164,8 +184,12 @@ export function MovementEntryForm({
         label={
           isSaving
             ? t("common.saving")
-            : tab === "income" && incomeRecurring
-              ? t("schedule.create")
+            : isRecurring
+              ? t(
+                  tab === "income"
+                    ? "schedule.create"
+                    : "schedule.expense.create",
+                )
               : t("common.save")
         }
         onPress={submitMovement}
@@ -271,13 +295,24 @@ function MovementCategoryFields({
 }
 
 /** Only in shared budgets: who paid the expense and who shares it. */
-function NewExpenseSplit({ workspace }: { workspace: BudgetWorkspaceState }) {
+function NewExpenseSplit({
+  workspace,
+  isRecurring,
+}: {
+  workspace: BudgetWorkspaceState;
+  isRecurring: boolean;
+}) {
   const { t } = useTranslation();
   const { clearFieldError, fieldErrors } = workspace.feedback;
   const { amount } = workspace.movementForm;
   const { hasFailed, isAvailable, newSplit, reload, setNewSplit } =
     workspace.settlement;
 
+  if (isRecurring) {
+    return isAvailable ? (
+      <Text style={styles.muted}>{t("settlement.recurringFromPot")}</Text>
+    ) : null;
+  }
   if (hasFailed) {
     return (
       <InlineLoadFailure
@@ -302,11 +337,7 @@ function NewExpenseSplit({ workspace }: { workspace: BudgetWorkspaceState }) {
   );
 }
 
-function RecurringIncomeFields({
-  workspace,
-}: {
-  workspace: BudgetWorkspaceState;
-}) {
+function RecurringFields({ workspace }: { workspace: BudgetWorkspaceState }) {
   const { t } = useTranslation();
   const { clearFieldError, fieldErrors } = workspace.feedback;
   const {
@@ -382,7 +413,10 @@ function RecurringIncomeFields({
 
 function ExpenseFields({ workspace }: { workspace: BudgetWorkspaceState }) {
   const { t } = useTranslation();
-  const { setShowExpenseDetails, showExpenseDetails } = workspace.movementForm;
+  const { isRecurring, setShowExpenseDetails, showExpenseDetails } =
+    workspace.movementForm;
+  // Generated expenses never ask for an invoice, so only the description is left.
+  if (isRecurring) return <DescriptionField workspace={workspace} />;
 
   return (
     <>
@@ -406,16 +440,17 @@ function ExpenseFields({ workspace }: { workspace: BudgetWorkspaceState }) {
 }
 
 function ExpenseDetails({ workspace }: { workspace: BudgetWorkspaceState }) {
+  return (
+    <>
+      <DescriptionField workspace={workspace} />
+      <InvoiceFields workspace={workspace} />
+    </>
+  );
+}
+
+function DescriptionField({ workspace }: { workspace: BudgetWorkspaceState }) {
   const { t } = useTranslation();
-  const { clearFieldError, fieldErrors } = workspace.feedback;
-  const {
-    description,
-    invoiceStatus,
-    setDescription,
-    setInvoiceStatus,
-    setSupplierNipc,
-    supplierNipc,
-  } = workspace.movementForm;
+  const { description, setDescription } = workspace.movementForm;
 
   return (
     <>
@@ -428,6 +463,18 @@ function ExpenseDetails({ workspace }: { workspace: BudgetWorkspaceState }) {
         style={styles.input}
         value={description}
       />
+    </>
+  );
+}
+
+function InvoiceFields({ workspace }: { workspace: BudgetWorkspaceState }) {
+  const { t } = useTranslation();
+  const { clearFieldError, fieldErrors } = workspace.feedback;
+  const { invoiceStatus, setInvoiceStatus, setSupplierNipc, supplierNipc } =
+    workspace.movementForm;
+
+  return (
+    <>
       <Text style={styles.label}>{t("movement.invoiceStatus")}</Text>
       <View style={styles.rowWrap}>
         <Choice

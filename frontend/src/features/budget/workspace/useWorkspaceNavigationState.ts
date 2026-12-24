@@ -8,6 +8,7 @@ export function useWorkspaceNavigationState() {
   const [showAccountSettings, setShowAccountSettings] = useState(false);
   const [showVirtualNotice, setShowVirtualNotice] = useState(false);
   const [showIncomeSchedules, setShowIncomeSchedules] = useState(false);
+  const [showExpenseSchedules, setShowExpenseSchedules] = useState(false);
   const [showPeriodBreakdown, setShowPeriodBreakdown] = useState(false);
   const [showAnnualBreakdown, setShowAnnualBreakdown] = useState(false);
   const [showAllDashboardCategories, setShowAllDashboardCategories] =
@@ -23,6 +24,8 @@ export function useWorkspaceNavigationState() {
     setShowVirtualNotice,
     showIncomeSchedules,
     setShowIncomeSchedules,
+    showExpenseSchedules,
+    setShowExpenseSchedules,
     showPeriodBreakdown,
     setShowPeriodBreakdown,
     showAnnualBreakdown,

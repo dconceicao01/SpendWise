@@ -22,6 +22,9 @@ Os saldos somam todos os períodos. Uma correção ligada à despesa altera as p
 em proporção. As despesas sincronizadas de uma viagem ficam de fora, porque são
 acertadas na viagem. Quem sai do orçamento mantém o saldo até ser acertado.
 
+As despesas recorrentes são registadas pelo fundo comum. Depois de registada,
+cada uma pode passar a ter quem pagou.
+
 ## Permissões e dados pessoais
 
 Todos os membros ativos consultam os saldos. O dono pode registar qualquer

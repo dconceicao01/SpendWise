@@ -306,6 +306,11 @@ export function AccountSettings({
               question: t("account.faq.questions.recurringIncome"),
               answer: t("account.faq.answers.recurringIncome"),
             },
+            {
+              id: "recurringExpenses",
+              question: t("account.faq.questions.recurringExpenses"),
+              answer: t("account.faq.answers.recurringExpenses"),
+            },
           ]}
         />
         <FaqGroup

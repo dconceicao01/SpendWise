@@ -236,6 +236,18 @@ it("splits an expense recorded with the add button", async () => {
   expect(mockFake.callsTo("createSharedExpense")).toHaveLength(1);
 });
 
+it("starts repeated expenses in the shared pot", async () => {
+  shareHousehold(mockFake);
+  await open();
+  await fillInExpense("650");
+  await press("schedule.recurring");
+  expect(screen.queryByLabelText("settlement.paidBy")).toBeNull();
+  expect(screen.getByText("settlement.recurringFromPot")).toBeTruthy();
+  await press("schedule.expense.create");
+  expect(mockFake.callsTo("createExpenseSchedule")).toHaveLength(1);
+  expect(mockFake.callsTo("createSharedExpense")).toEqual([]);
+});
+
 it("offers to retry when the members cannot be loaded", async () => {
   shareHousehold(mockFake);
   mockFake.failures.set("getSettlement", 502);

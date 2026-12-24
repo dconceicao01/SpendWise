@@ -201,6 +201,11 @@ export type IncomeSchedule = {
   status: IncomeScheduleStatus;
 };
 
+export type ExpenseSchedule = IncomeSchedule & {
+  category_id: string;
+  label_id: string;
+};
+
 export type SavingsGoal = {
   configuration_effective_on?: string | null;
   id: string;
@@ -679,6 +684,41 @@ export const spendwiseApi = {
     request<IncomeSchedule>(
       token,
       `/budgets/${budgetId}/income-schedules/${scheduleId}`,
+      { method: "PATCH", body: JSON.stringify({ status }) },
+    ),
+  listExpenseSchedules: (token: string, budgetId: string, offset = 0) =>
+    request<ExpenseSchedule[]>(
+      token,
+      `/budgets/${budgetId}/expense-schedules?limit=20&offset=${offset}`,
+    ),
+  createExpenseSchedule: (
+    token: string,
+    budgetId: string,
+    input: {
+      categoryId: string;
+      labelId: string;
+      amount: number;
+      frequency: IncomeScheduleFrequency;
+      monthlyShortMonthBehavior: MonthlyShortMonthBehavior;
+      startDate: string;
+      endDate: string | null;
+      description: string | null;
+    },
+  ) =>
+    request<ExpenseSchedule>(
+      token,
+      `/budgets/${budgetId}/expense-schedules`,
+      jsonBody(input),
+    ),
+  updateExpenseSchedule: (
+    token: string,
+    budgetId: string,
+    scheduleId: string,
+    status: Exclude<IncomeScheduleStatus, "COMPLETED">,
+  ) =>
+    request<ExpenseSchedule>(
+      token,
+      `/budgets/${budgetId}/expense-schedules/${scheduleId}`,
       { method: "PATCH", body: JSON.stringify({ status }) },
     ),
   listExpenses: (

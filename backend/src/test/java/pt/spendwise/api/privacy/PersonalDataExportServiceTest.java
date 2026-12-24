@@ -15,7 +15,13 @@ import pt.spendwise.api.budget.BudgetPeriodService;
 import pt.spendwise.api.budget.BudgetResponse;
 import pt.spendwise.api.budget.BudgetService;
 import pt.spendwise.api.budget.BudgetType;
+import pt.spendwise.api.budget.ExpenseScheduleResponse;
+import pt.spendwise.api.budget.ExpenseScheduleService;
+import pt.spendwise.api.budget.ExpenseSchedulesUnavailableException;
+import pt.spendwise.api.budget.IncomeScheduleFrequency;
 import pt.spendwise.api.budget.IncomeScheduleService;
+import pt.spendwise.api.budget.IncomeScheduleStatus;
+import pt.spendwise.api.budget.MonthlyShortMonthBehavior;
 import pt.spendwise.api.budget.IncomeCorrectionAllocationResponse;
 import pt.spendwise.api.budget.IncomeCorrectionResponse;
 import pt.spendwise.api.budget.ExpenseLabelService;
@@ -42,6 +48,7 @@ class PersonalDataExportServiceTest {
     private AllocationSetService allocationService;
     private BudgetMovementService movementService;
     private IncomeScheduleService scheduleService;
+    private ExpenseScheduleService expenseScheduleService;
     private ExpenseLabelService expenseLabelService;
     private SavingsGoalService savingsGoalService;
     private BudgetSettlementService settlementService;
@@ -56,12 +63,13 @@ class PersonalDataExportServiceTest {
         allocationService = mock(AllocationSetService.class);
         movementService = mock(BudgetMovementService.class);
         scheduleService = mock(IncomeScheduleService.class);
+        expenseScheduleService = mock(ExpenseScheduleService.class);
         expenseLabelService = mock(ExpenseLabelService.class);
         savingsGoalService = mock(SavingsGoalService.class);
         settlementService = mock(BudgetSettlementService.class);
         service = new PersonalDataExportService(exportRepository, budgetService, periodService, categoryService,
-                allocationService, movementService, scheduleService, expenseLabelService, savingsGoalService,
-                settlementService);
+                allocationService, movementService, scheduleService, expenseScheduleService, expenseLabelService,
+                savingsGoalService, settlementService);
     }
 
     @Test
@@ -143,5 +151,34 @@ class PersonalDataExportServiceTest {
         when(settlementService.find(BUDGET_ID)).thenReturn(Optional.empty());
 
         assertThat(service.exportForCurrentUser().budgets().getFirst().settlement()).isNull();
+    }
+
+    @Test
+    void exportsRecurringExpenses() {
+        ExpenseScheduleResponse schedule = new ExpenseScheduleResponse(
+                UUID.randomUUID(), BUDGET_ID, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                new BigDecimal("650.00"), "Renda", IncomeScheduleFrequency.MONTHLY,
+                MonthlyShortMonthBehavior.LAST_DAY, LocalDate.of(2027, 1, 1), null, LocalDate.of(2027, 1, 1),
+                IncomeScheduleStatus.ACTIVE, Instant.parse("2026-12-24T22:00:00Z"),
+                Instant.parse("2026-12-24T22:00:00Z"));
+        when(budgetService.listForCurrentUser()).thenReturn(List.of(
+                new BudgetResponse(BUDGET_ID, "Home", BudgetType.PERSONAL, "EUR", null, null, null)));
+        when(expenseScheduleService.list(BUDGET_ID, 100, 0)).thenReturn(List.of(schedule));
+
+        assertThat(service.exportForCurrentUser().budgets().getFirst().expenseSchedules())
+                .containsExactly(new ExportExpenseSchedule(
+                        schedule.id(), schedule.categoryId(), schedule.labelId(), schedule.amount(),
+                        schedule.description(), schedule.frequency(), schedule.monthlyShortMonthBehavior(),
+                        schedule.startDate(), schedule.endDate(), schedule.nextOccurrenceOn(), schedule.status(),
+                        schedule.createdAt(), schedule.updatedAt()));
+    }
+
+    @Test
+    void stillExportsWhenTheDatabaseHasNoRecurringExpensesYet() {
+        when(budgetService.listForCurrentUser()).thenReturn(List.of(
+                new BudgetResponse(BUDGET_ID, "Home", BudgetType.PERSONAL, "EUR", null, null, null)));
+        when(expenseScheduleService.list(BUDGET_ID, 100, 0)).thenThrow(new ExpenseSchedulesUnavailableException());
+
+        assertThat(service.exportForCurrentUser().budgets().getFirst().expenseSchedules()).isEmpty();
     }
 }
