@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import Svg, { Circle, Path } from "react-native-svg";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { styles } from "./styles";
 import type { BudgetWorkspaceState } from "./useBudgetWorkspace";
@@ -19,7 +20,8 @@ export function WorkspaceHeader({
   const { setShowVirtualNotice, showVirtualNotice, workspaceView } =
     workspace.navigation;
   const { budgets } = workspace.data;
-  const { editingBudgetId, startCreatingBudget } = workspace.budgetForm;
+  const { editingBudgetId, isCreatingBudget, startCreatingBudget } =
+    workspace.budgetForm;
 
   return (
     <>
@@ -61,6 +63,19 @@ export function WorkspaceHeader({
               style={styles.headerCreateButton}
             >
               <Text style={styles.link}>{t("budget.new")}</Text>
+            </Pressable>
+          ) : null}
+          {hasBottomMenu && !isCreatingBudget && !editingBudgetId ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("mobileNav.profile")}
+              onPress={() => workspace.actions.openDestination("profile")}
+              style={styles.headerProfileButton}
+            >
+              <Svg width={22} height={22} viewBox="0 0 24 24">
+                <Circle cx={12} cy={8} r={4} fill="#285c3c" />
+                <Path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z" fill="#285c3c" />
+              </Svg>
             </Pressable>
           ) : null}
           {!hasBottomMenu ? (

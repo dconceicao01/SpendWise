@@ -74,9 +74,8 @@ export function MobileNavigation({
     accessibilityLabel?: string;
     icon: string;
   }[] = [
-    { key: "budgets", label: t("mobileNav.budgets"), icon: "▤" },
-    { key: "movement", label: t("mobileNav.movements"), icon: "↔" },
     { key: "dashboard", label: t("mobileNav.home"), icon: "⌂" },
+    { key: "movement", label: t("mobileNav.movements"), icon: "↔" },
     ...(canAddExpense
       ? [
           {
@@ -88,7 +87,7 @@ export function MobileNavigation({
         ]
       : []),
     { key: "statistics", label: t("mobileNav.statistics"), icon: "▥" },
-    { key: "profile", label: t("mobileNav.profile"), icon: "◉" },
+    { key: "budgets", label: t("mobileNav.budgets"), icon: "▤" },
   ];
 
   return (

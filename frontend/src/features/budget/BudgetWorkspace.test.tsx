@@ -348,7 +348,8 @@ it("goes back through the visited screens and then leaves the app", async () => 
   await open();
   await press("mobileNav.statistics");
   await press("mobileNav.add");
-  await press("mobileNav.profile");
+  await fireEvent.press(screen.getByLabelText("mobileNav.profile"));
+  await settle();
   expect(await goBack()).toBe(true);
   expect(screen.getByLabelText("movement.amount")).toBeTruthy();
   expect(await goBack()).toBe(true);

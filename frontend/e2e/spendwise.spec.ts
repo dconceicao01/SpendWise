@@ -909,7 +909,10 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   expect(state.movements.expenses[0]?.invoice_status).toBe("REQUESTED");
   expect(state.movements.expenses[0]?.supplier_nipc).toBe("509123456");
 
-  await page.getByRole("tab", { name: "Profile" }).click();
+  await page
+    .getByRole("tab", { name: "Profile" })
+    .or(page.getByRole("button", { name: "Profile" }))
+    .click();
   await expect(page.getByText("My profile")).toBeVisible();
   await page.getByLabel("Name").fill("Updated Pilot");
   await page.getByRole("button", { name: "Save" }).click();
@@ -1196,9 +1199,16 @@ test("adds an expense from the bottom menu on a phone-sized screen", async ({
   await page.getByLabel("Password").fill("Spendwise-test-Password-1!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
-  for (const name of ["Budgets", "Activity", "Home", "Statistics", "Profile"])
-    await expect(page.getByRole("tab", { name })).toBeInViewport({ ratio: 1 });
-  await page.getByRole("tab", { name: "Profile" }).click();
+  await expect(page.getByRole("tab")).toHaveText([
+    /Home/,
+    /Activity/,
+    /Add/,
+    /Statistics/,
+    /Budgets/,
+  ]);
+  for (const tab of await page.getByRole("tab").all())
+    await expect(tab).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "Profile" }).click();
   await expect(page.getByText("My profile")).toBeInViewport();
 
   await page.getByRole("tab", { name: "Add expense" }).click();

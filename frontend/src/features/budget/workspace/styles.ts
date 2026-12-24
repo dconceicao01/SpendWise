@@ -211,6 +211,15 @@ export const styles = StyleSheet.create({
     flexWrap: "nowrap",
     gap: 4,
   },
+  headerProfileButton: {
+    width: 44,
+    height: 44,
+    marginLeft: 4,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 22,
+    backgroundColor: "#e6f0e7",
+  },
   headerCreateButton: {
     minHeight: 40,
     justifyContent: "center",
