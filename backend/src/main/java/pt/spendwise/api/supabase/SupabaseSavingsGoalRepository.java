@@ -19,7 +19,9 @@ import pt.spendwise.api.budget.SavingsReservationResponse;
 
 @Repository
 public class SupabaseSavingsGoalRepository implements SavingsGoalRepository {
-    private static final String GOAL_COLUMNS = "id,budget_id,name,target_amount,target_date,automatic_percentage,configuration_effective_on,archived_at,created_at,updated_at";
+    // configuration_effective_on only exists after migration 20261221103211. Naming it makes every
+    // goal request fail on a database without it; "*" returns it only when it is there.
+    private static final String GOAL_COLUMNS = "*";
     private static final String RESERVATION_COLUMNS = "id,budget_id,goal_id,period_id,reservation_type,amount,percentage_snapshot,created_at";
     private static final ParameterizedTypeReference<List<SavingsGoalResponse>> GOAL_ROWS = new ParameterizedTypeReference<>() {};
     private static final ParameterizedTypeReference<List<SavingsReservationResponse>> RESERVATION_ROWS = new ParameterizedTypeReference<>() {};
