@@ -7,6 +7,7 @@ const en = {
   back: "Back",
   list: "Your trips",
   allTrips: "All trips",
+  tripsTab: "Trips",
   empty: "No trips yet.",
   emptyHint:
     "Create a trip, invite who is going with you, and see who owes what.",
@@ -25,6 +26,12 @@ const en = {
   loading: "Loading…",
   retry: "Try again",
   error: "Could not complete the request. Check the details and try again.",
+  accountError:
+    "Your profile isn't complete yet, and trips need it. Open your profile, save your name and come back.",
+  openProfile: "Open profile",
+  forbiddenError: "You don't have access to this trip, or can't do this in it.",
+  unavailableError:
+    "Trips can't be reached right now. Check your connection and try again in a moment.",
   invalid: "Check the fields. Shares must add up to the expense total.",
   overview: "Overview",
   expenses: "Expenses",
@@ -74,7 +81,6 @@ const en = {
   byDay: "Expenses by day",
   selectTrip: "Select trip",
   record: "Record",
-  virtual: "Records are virtual. No money is transferred.",
 } as const;
 const pt: Record<keyof typeof en, string> = {
   title: "Viagens",
@@ -83,6 +89,7 @@ const pt: Record<keyof typeof en, string> = {
   back: "Voltar",
   list: "As tuas viagens",
   allTrips: "Todas as viagens",
+  tripsTab: "Viagens",
   empty: "Ainda não tens viagens.",
   emptyHint: "Cria uma viagem, convida quem vai contigo e vê quem deve a quem.",
   owedToYou: "Tens a receber",
@@ -101,6 +108,12 @@ const pt: Record<keyof typeof en, string> = {
   retry: "Tentar novamente",
   error:
     "Não foi possível concluir o pedido. Verifica os dados e tenta novamente.",
+  accountError:
+    "O teu perfil ainda não está completo e as viagens precisam dele. Abre o perfil, guarda o teu nome e volta aqui.",
+  openProfile: "Abrir perfil",
+  forbiddenError: "Não tens acesso a esta viagem ou não podes fazer isto nela.",
+  unavailableError:
+    "Não foi possível contactar as viagens. Verifica a ligação e tenta novamente daqui a pouco.",
   invalid: "Verifica os campos. As quotas devem somar o total da despesa.",
   overview: "Resumo",
   expenses: "Despesas",
@@ -150,7 +163,6 @@ const pt: Record<keyof typeof en, string> = {
   byDay: "Despesas por dia",
   selectTrip: "Selecionar viagem",
   record: "Registar",
-  virtual: "Os registos são virtuais. Não há transferências de dinheiro.",
 };
 export function useTripCopy() {
   const { i18n } = useTranslation();

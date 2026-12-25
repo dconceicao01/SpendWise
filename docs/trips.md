@@ -32,7 +32,9 @@ alterada.
 
 ## Segurança e operação
 
-Quem ainda não guardou as definições da conta não tem linha em `profiles`. A
+Quem ainda não guardou as definições da conta não tem linha em `profiles`. Se a
+migração `20261224103900` ainda não estiver aplicada, a API cria essa linha com
+o JWT do próprio utilizador, o nome do token e as mesmas regras RLS. A
 primeira operação de viagens cria-a a partir do nome já fornecido ao Auth, com
 a moeda predefinida e sem telefone, só depois de validar a identidade, a
 garantia MFA e a ausência de um pedido de eliminação. Um perfil existente nunca

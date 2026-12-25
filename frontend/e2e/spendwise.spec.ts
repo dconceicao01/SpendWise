@@ -1443,7 +1443,10 @@ test("switches between budgets and trips and reopens in the last mode", async ({
   await page.reload();
   await expect(page.getByRole("radio", { name: "Trips" })).toBeChecked();
   await expect(page.getByRole("heading", { name: "Lisbon" })).toBeVisible();
-  await page.getByRole("button", { name: "Profile" }).click();
+  // Wide screens have the same tabs and sign-out link in both modes.
+  if (!isPhone)
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await page.getByRole(isPhone ? "button" : "tab", { name: "Profile" }).click();
   await expect(page.getByText("My profile")).toBeVisible();
   const back = page.getByRole("button", { name: "Back", exact: true });
   await expect(back).toBeInViewport({ ratio: 1 });
@@ -1452,6 +1455,31 @@ test("switches between budgets and trips and reopens in the last mode", async ({
   await expect(page.getByRole("radio", { name: "Budget" })).toBeChecked();
   await page.reload();
   await expect(page.getByRole("radio", { name: "Budget" })).toBeChecked();
+});
+
+test("says to complete the profile when trips need it, and opens them after", async ({
+  page,
+}) => {
+  await enableEnglish(page);
+  await mockSignIn(page);
+  await mockBudgetApi(page);
+  let hasProfile = false;
+  await page.route("**/api/v1/trips/operations", (route) =>
+    hasProfile
+      ? route.fulfill({ json: [] })
+      : route.fulfill({ status: 403, json: {} }),
+  );
+  await page.goto("/");
+  await page.getByLabel("Email").fill("pilot@example.test");
+  await page.getByLabel("Password").fill("Spendwise-test-Password-1!");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("radio", { name: "Trips" }).click();
+  await expect(page.getByText(/Your profile isn't complete/)).toBeVisible();
+  await page.getByRole("button", { name: "Open profile" }).click();
+  await expect(page.getByText("My profile")).toBeVisible();
+  hasProfile = true;
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByText("No trips yet.")).toBeVisible();
 });
 
 test("shows goal progress, a period estimate and the goal's reservation history", async ({

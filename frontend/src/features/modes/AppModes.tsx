@@ -23,6 +23,7 @@ export function AppModes({
         accessToken={accessToken}
         onOpenBudgets={() => setAppMode("budget")}
         onSignOut={onSignOut}
+        userEmail={userEmail}
       />
     );
   return (

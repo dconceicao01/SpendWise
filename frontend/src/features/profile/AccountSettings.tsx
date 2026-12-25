@@ -23,6 +23,7 @@ type Props = {
   onBack: () => void;
   onSignOut: () => void | Promise<void>;
   backLabel?: string;
+  languageColor?: string;
   showBack?: boolean;
 };
 
@@ -31,6 +32,7 @@ export function AccountSettings({
   onBack,
   onSignOut,
   backLabel,
+  languageColor,
   showBack = true,
 }: Props) {
   const { t } = useTranslation();
@@ -171,7 +173,7 @@ export function AccountSettings({
           </Text>
         </View>
         <View style={styles.headerActions}>
-          <LanguageSwitcher />
+          <LanguageSwitcher color={languageColor} />
           {showBack ? (
             <Pressable accessibilityRole="button" onPress={onBack} hitSlop={8}>
               <Text style={styles.link}>{backLabel ?? t("account.back")}</Text>

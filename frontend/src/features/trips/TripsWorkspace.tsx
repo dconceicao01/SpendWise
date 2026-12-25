@@ -1,21 +1,14 @@
 import { useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import Svg, { Circle, Path } from "react-native-svg";
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import {
   DesktopTabBar,
   MobileTabBar,
   type MobileTabItem,
 } from "@/features/budget/workspace/TabBars";
 import { useWorkspaceLayout } from "@/features/budget/workspace/useWorkspaceLayout";
-import { AppModeSwitch } from "@/features/modes/AppModeSwitch";
+import { styles as budgetStyles } from "@/features/budget/workspace/styles";
+import { ModeHeader } from "@/features/modes/ModeHeader";
 import { modeColors } from "@/features/modes/mode-colors";
 import { AccountSettings } from "@/features/profile/AccountSettings";
 import { useAndroidBack } from "@/lib/use-android-back";
@@ -40,16 +33,19 @@ export function TripsWorkspace({
   accessToken,
   onOpenBudgets,
   onSignOut,
+  userEmail,
 }: {
   accessToken: string;
   onOpenBudgets: () => void;
   onSignOut: () => void;
+  userEmail?: string;
 }) {
+  const { t } = useTranslation();
   const c = useTripCopy();
   const money = useTripMoney();
   const { hasBottomMenu, isCompact } = useWorkspaceLayout();
   const trips = useTrips(accessToken);
-  const { busy, failed, loaded, trip, tripId } = trips;
+  const { busy, failure, loaded, trip, tripId } = trips;
   const [tab, setTab] = useState<Tab>("overview");
   const [editing, setEditing] = useState<TripExpense | "new" | null>(null);
   const [creating, setCreating] = useState(false);
@@ -60,13 +56,18 @@ export function TripsWorkspace({
     setEditing(next === "add" ? "new" : null);
     setTab(next === "add" ? "expenses" : next);
   }
+  function closeProfile() {
+    setShowProfile(false);
+    // Saving the profile may be what was missing.
+    if (failure === "account") trips.retry();
+  }
   function backToList() {
     setTab("overview");
     setEditing(null);
     trips.closeTrip();
   }
   useAndroidBack(() => {
-    if (showProfile) setShowProfile(false);
+    if (showProfile) closeProfile();
     else if (editing) setEditing(null);
     else if (tripId && tab !== "overview") setTab("overview");
     else if (tripId) backToList();
@@ -88,17 +89,57 @@ export function TripsWorkspace({
     { key: "balances", label: c.balances, icon: "activity" },
     { key: "stats", label: c.stats, icon: "statistics" },
   ];
+  const failureText = {
+    account: c.accountError,
+    forbidden: c.forbiddenError,
+    invalid: c.error,
+    unavailable: c.unavailableError,
+  };
   const currentTab = editing === "new" ? "add" : tab;
+
+  const profile = (
+    <AccountSettings
+      accessToken={accessToken}
+      backLabel={c.back}
+      languageColor={colors.strong}
+      onBack={closeProfile}
+      onSignOut={onSignOut}
+    />
+  );
+  // Wide screens go back to the list of trips from here, as they do to budgets.
+  const desktopNavigation = hasBottomMenu ? null : (
+    <DesktopTabBar<Tab | "add" | "trips" | "profile">
+      colors={colors}
+      current={showProfile ? "profile" : tripId ? tab : "trips"}
+      onSelect={(next) => {
+        if (next === "profile") {
+          setShowProfile(true);
+        } else {
+          if (showProfile) closeProfile();
+          if (next !== "trips") selectTab(next);
+          else if (tripId) backToList();
+        }
+      }}
+      tabs={[
+        { key: "trips", label: c.tripsTab },
+        // The button to add is in the expenses.
+        ...(trip ? tabs.filter((item) => !item.isAdd) : []),
+        { key: "profile", label: t("mobileNav.profile") },
+      ]}
+    />
+  );
 
   if (showProfile)
     return (
-      <View style={s.profilePage}>
-        <AccountSettings
-          accessToken={accessToken}
-          backLabel={c.back}
-          onBack={() => setShowProfile(false)}
-          onSignOut={onSignOut}
-        />
+      <View style={budgetStyles.mobileWorkspaceShell}>
+        {desktopNavigation ? (
+          <View style={budgetStyles.page}>
+            {desktopNavigation}
+            {profile}
+          </View>
+        ) : (
+          profile
+        )}
       </View>
     );
 
@@ -109,45 +150,44 @@ export function TripsWorkspace({
         contentContainerStyle={[s.content, isCompact && s.contentCompact]}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Hidden in forms, where changing mode would lose what was typed. */}
-        {!editing && !creating ? (
-          <AppModeSwitch current="trips" onChange={onOpenBudgets} />
-        ) : null}
-        <View style={s.header}>
-          <View style={s.headerTitle}>
-            <Text accessibilityRole="header" style={s.title}>
-              {trip?.name ?? c.list}
-            </Text>
-            <Text style={s.muted}>{c.virtual}</Text>
-          </View>
-          <LanguageSwitcher />
-          {!editing && !creating ? (
-            <ProfileButton onPress={() => setShowProfile(true)} />
-          ) : null}
-        </View>
-        {tripId && !editing ? (
+        <ModeHeader
+          mode="trips"
+          title={trip?.name ?? c.list}
+          create={
+            trips.list.length > 0 && !tripId && !creating
+              ? { label: c.create, onPress: () => setCreating(true) }
+              : undefined
+          }
+          isForm={Boolean(editing) || creating}
+          showNotice={!editing}
+          showProfile={!editing && !creating}
+          onChangeMode={onOpenBudgets}
+          onOpenProfile={() => setShowProfile(true)}
+          onSignOut={onSignOut}
+          userEmail={userEmail}
+        />
+        {!creating ? desktopNavigation : null}
+        {tripId && !editing && hasBottomMenu ? (
           <View style={s.row}>
             <TripButton onPress={backToList}>{c.allTrips}</TripButton>
           </View>
         ) : null}
-        {trip && !hasBottomMenu ? (
-          <DesktopTabBar
-            colors={colors}
-            current={tab}
-            onSelect={selectTab}
-            // On wide screens the button to add is in the expenses.
-            tabs={tabs.filter((item) => !item.isAdd)}
-          />
-        ) : null}
-        {(!loaded && !failed) || busy ? (
+        {(!loaded && !failure) || busy ? (
           <ActivityIndicator color={colors.strong} />
         ) : null}
-        {failed ? (
+        {failure ? (
           <View style={s.card}>
             <Text accessibilityRole="alert" style={s.error}>
-              {c.error}
+              {failureText[failure]}
             </Text>
-            <TripButton onPress={trips.retry}>{c.retry}</TripButton>
+            <View style={s.row}>
+              {failure === "account" ? (
+                <TripButton selected onPress={() => setShowProfile(true)}>
+                  {c.openProfile}
+                </TripButton>
+              ) : null}
+              <TripButton onPress={trips.retry}>{c.retry}</TripButton>
+            </View>
           </View>
         ) : null}
         {loaded && !tripId ? (
@@ -200,22 +240,5 @@ export function TripsWorkspace({
         />
       ) : null}
     </View>
-  );
-}
-
-function ProfileButton({ onPress }: { onPress: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t("mobileNav.profile")}
-      onPress={onPress}
-      style={s.profileButton}
-    >
-      <Svg width={22} height={22} viewBox="0 0 24 24">
-        <Circle cx={12} cy={8} r={4} fill={colors.strong} />
-        <Path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z" fill={colors.strong} />
-      </Svg>
-    </Pressable>
   );
 }

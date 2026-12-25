@@ -107,4 +107,28 @@ class SupabaseProfileRepositoryTest {
         assertThat(repository.updateCurrent(new UpdateProfileRequest("Duarte", null, "EUR"))).isPresent();
         mockServer.verify();
     }
+
+    @Test
+    void createsAMissingProfileFromTheNameInTheToken() {
+        String url = "https://spendwise-test.supabase.co/rest/v1/profiles?select=user_id,full_name,phone_e164,default_currency,created_at,updated_at";
+        mockServer.expect(requestTo(url + "&user_id=eq." + USER_ID)).andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+        mockServer.expect(requestTo(url)).andExpect(method(HttpMethod.POST))
+                .andExpect(header("Authorization", "Bearer " + ACCESS_TOKEN))
+                .andExpect(jsonPath("$.user_id").value(USER_ID))
+                .andExpect(jsonPath("$.full_name").value("Duarte"))
+                .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+
+        assertThat(repository.createCurrentIfMissing()).isTrue();
+        mockServer.verify();
+    }
+
+    @Test
+    void neverOverwritesAnExistingProfile() {
+        mockServer.expect(method(HttpMethod.GET)).andRespond(withSuccess(
+                "[{\"user_id\":\"" + USER_ID + "\",\"full_name\":\"Saved\"}]", MediaType.APPLICATION_JSON));
+
+        assertThat(repository.createCurrentIfMissing()).isFalse();
+        mockServer.verify();
+    }
 }

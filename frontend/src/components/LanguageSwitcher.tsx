@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text } from "react-native";
 import { useTranslation } from "react-i18next";
 import { changeLanguage } from "@/i18n/i18n";
 
-export function LanguageSwitcher() {
+export function LanguageSwitcher({ color }: { color?: string }) {
   const { i18n, t } = useTranslation();
   const [isChanging, setIsChanging] = useState(false);
   const nextLanguage = i18n.language.startsWith("pt") ? "en" : "pt";
@@ -31,7 +31,9 @@ export function LanguageSwitcher() {
       onPress={selectLanguage}
       style={styles.button}
     >
-      <Text style={styles.label}>{nextLanguage.toUpperCase()}</Text>
+      <Text style={[styles.label, color ? { color } : null]}>
+        {nextLanguage.toUpperCase()}
+      </Text>
     </Pressable>
   );
 }

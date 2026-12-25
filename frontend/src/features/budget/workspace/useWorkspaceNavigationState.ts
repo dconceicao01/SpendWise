@@ -6,7 +6,6 @@ export function useWorkspaceNavigationState() {
     useState<WorkspaceView>("dashboard");
   const [tab, setTab] = useState<MovementTab>("income");
   const [showAccountSettings, setShowAccountSettings] = useState(false);
-  const [showVirtualNotice, setShowVirtualNotice] = useState(false);
   const [showIncomeSchedules, setShowIncomeSchedules] = useState(false);
   const [showExpenseSchedules, setShowExpenseSchedules] = useState(false);
   const [showPeriodBreakdown, setShowPeriodBreakdown] = useState(false);
@@ -20,8 +19,6 @@ export function useWorkspaceNavigationState() {
     setTab,
     showAccountSettings,
     setShowAccountSettings,
-    showVirtualNotice,
-    setShowVirtualNotice,
     showIncomeSchedules,
     setShowIncomeSchedules,
     showExpenseSchedules,
