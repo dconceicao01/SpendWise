@@ -31,6 +31,23 @@
             }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "spendwise-web-staging.vercel.app",
+              "path": "/invitations/accept"
+            },
+            {
+              "scheme": "https",
+              "host": "spendwise-web-staging.vercel.app",
+              "path": "/trips/accept"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
         }
       ]
     },

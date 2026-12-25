@@ -1,21 +1,40 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
-import * as Linking from "expo-linking";
 import { useAuth } from "@/auth/auth-context";
+import {
+  forgetInvitation,
+  rememberInvitation,
+} from "@/features/invitations/pending-invitation";
+import { useInvitationToken } from "@/features/invitations/useInvitationToken";
 import { tripOperation } from "@/features/trips/trip-api";
 import { useTripCopy } from "@/features/trips/trip-copy";
 import { TripButton, tripStyles as s } from "@/features/trips/TripUi";
 
-export default function AcceptTripInvitation() {
+export default function AcceptTripInvitationScreen() {
+  const token = useInvitationToken();
+  // A second link opened on this screen starts over instead of keeping the
+  // result of the first one.
+  return <AcceptTripInvitation key={token} token={token} />;
+}
+
+function AcceptTripInvitation({ token }: { token: string | null }) {
   const c = useTripCopy();
   const { session, isLoading } = useAuth();
-  const url = Linking.useURL();
-  const token = new URLSearchParams(url?.split("#")[1] ?? "").get("token");
   const [busy, setBusy] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (session && token) forgetInvitation();
+  }, [session, token]);
+
+  function signIn() {
+    if (token) rememberInvitation("/trips/accept", token);
+    router.replace("/");
+  }
+
   async function accept() {
     if (!session || !token) return;
     setBusy(true);
@@ -36,9 +55,7 @@ export default function AcceptTripInvitation() {
           <Text style={s.title}>{c.title}</Text>
           {isLoading && <Text style={s.muted}>{c.loading}</Text>}
           {!isLoading && !session && (
-            <TripButton onPress={() => router.replace("/")}>
-              {c.signIn}
-            </TripButton>
+            <TripButton onPress={signIn}>{c.signIn}</TripButton>
           )}
           {!isLoading && session && token && !accepted && (
             <TripButton selected disabled={busy} onPress={() => void accept()}>

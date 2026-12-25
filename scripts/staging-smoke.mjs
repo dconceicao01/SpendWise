@@ -119,6 +119,25 @@ export async function runStagingSmoke({
     log(`PASS web deep link ${path}`);
   }
 
+  // Unknown paths answer with the application page, so check the content: Android
+  // only opens invitation links in the app when this file is served as JSON.
+  const linksResponse = await request(
+    fetchImpl,
+    `${webOrigin}/.well-known/assetlinks.json`,
+    {},
+    "Android link association",
+  );
+  if (
+    !linksResponse.ok ||
+    !(linksResponse.headers.get("content-type") ?? "")
+      .toLowerCase()
+      .includes("application/json") ||
+    !(await linksResponse.text()).includes("com.dconceicao01.spendwise")
+  ) {
+    throw new Error("Web staging does not serve the Android link association file");
+  }
+  log("PASS Android link association");
+
   const healthResponse = await requestHealth(fetchImpl, apiOrigin, log);
   if (
     !healthResponse.ok ||

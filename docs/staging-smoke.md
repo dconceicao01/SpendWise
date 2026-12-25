@@ -27,6 +27,7 @@ O job não recebe tokens de utilizador nem chaves Supabase. Verifica:
 
 - a aplicação web responde com HTML;
 - os links diretos `/auth/callback`, `/auth/reset-password`, `/invitations/accept` e `/trips/accept` respondem com HTML, sem enviar códigos nem tokens;
+- `/.well-known/assetlinks.json` responde com JSON e identifica a aplicação Android;
 - `GET /api/v1/health` retorna JSON com estado `UP`;
 - o preflight CORS permite a origem web staging e os headers usados pela aplicação;
 - `GET /api/v1/budgets` sem token retorna `401` e inclui a origem CORS esperada.

@@ -288,9 +288,10 @@
   },
   "invitation": {
     "title": "Budget invitation",
-    "description": "Sign in with the account whose email received the invitation, then return to this page to accept. If you don't have an account, create one, confirm your email, then reopen this link.",
+    "description": "Sign in with the account whose email received the invitation, then accept it here. If you don't have an account, create one, confirm your email, then reopen this link.",
     "signIn": "Sign in",
     "accept": "Accept invitation",
+    "open": "Open SpendWise",
     "accepted": "Invitation accepted. Your membership in the shared budget is now active.",
     "invalid": "We couldn't accept this invitation. Check the account and try again.",
     "missing": "This link does not contain a valid invitation.",

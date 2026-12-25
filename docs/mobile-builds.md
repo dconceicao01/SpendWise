@@ -29,6 +29,27 @@ O argumento Gradle `-PreactNativeArchitectures=arm64-v8a` controla os ABIs inclu
 
 A leitura do código QR das faturas acrescenta módulos nativos (`expo-camera`, `expo-image-picker` e `expo-file-system`). Só funciona em builds Android/iOS criados depois desta alteração; as APK anteriores têm de ser substituídas. No Android é pedida a permissão de câmara e a de microfone está bloqueada.
 
+## Links de convite
+
+No Android, os links `https://spendwise-web-staging.vercel.app/invitations/accept` e `/trips/accept` abrem a aplicação quando está instalada; sem ela, abrem o site. Os restantes endereços abrem sempre o site. Quem não tiver sessão iniciada volta ao convite depois de entrar. O convite fica apenas em memória: se a aplicação for fechada entretanto, é preciso abrir o link outra vez.
+
+Isto depende de duas partes que têm de coincidir:
+
+- o `intentFilters` com `autoVerify` em `frontend/app.json`, que só entra num build nativo novo;
+- `frontend/public/.well-known/assetlinks.json`, com a impressão digital SHA-256 do certificado que assinou a APK. É um valor público; a chave e a palavra-passe nunca entram no repositório.
+
+O ficheiro contém o certificado de teste usado nas APK de staging criadas fora do EAS. Uma APK assinada com outra chave, como a do EAS, continua a abrir os convites no site até a sua impressão digital ser acrescentada à lista `sha256_cert_fingerprints` (`eas credentials`, ou Google Play Console → Integridade da app para a chave da Play). Em produção, usar o domínio próprio no `intentFilters` e publicar nesse domínio apenas os certificados de produção.
+
+O Android verifica o domínio ao instalar a APK, por isso o ficheiro tem de estar publicado antes. Para confirmar num dispositivo ligado por USB:
+
+```sh
+adb shell pm get-app-links com.dconceicao01.spendwise
+```
+
+O domínio deve aparecer como `verified`. Se não aparecer, `adb shell pm verify-app-links --re-verify com.dconceicao01.spendwise` repete a verificação.
+
+No iOS os convites abrem o site. Para abrirem a aplicação falta uma conta Apple Developer: o Team ID entra em `associatedDomains` e no ficheiro `apple-app-site-association`.
+
 ## iOS
 
 A configuração Android não altera os builds iOS. O EAS continua a produzir os artefactos iOS a partir do mesmo código Expo, usando as arquiteturas iOS suportadas pelo respetivo destino.

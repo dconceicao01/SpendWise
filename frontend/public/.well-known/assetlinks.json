@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.dconceicao01.spendwise",
+      "sha256_cert_fingerprints": [
+        "D8:22:15:80:F2:69:7E:2D:CD:23:4B:43:3B:88:16:B7:8D:D8:B0:C5:33:1D:62:23:DB:1E:62:50:37:51:8E:FB"
+      ]
+    }
+  }
+]
