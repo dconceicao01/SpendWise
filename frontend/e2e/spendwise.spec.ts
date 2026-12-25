@@ -821,6 +821,26 @@ async function signIn(page: Page) {
   await page.getByRole("button", { name: "Create my first budget" }).click();
 }
 
+async function stubClipboard(page: Page, works: boolean) {
+  await page.evaluate((canCopy) => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          if (!canCopy) throw new Error("Clipboard blocked");
+          (window as { copiedText?: string }).copiedText = text;
+        },
+      },
+    });
+  }, works);
+}
+
+function copiedText(page: Page) {
+  return page.evaluate(
+    () => (window as { copiedText?: string }).copiedText ?? "",
+  );
+}
+
 /** Reads the code from a picture of the screen, as a phone camera would. */
 async function scanQrCode(qrCode: Locator) {
   prepareZXingModule({
@@ -1222,28 +1242,33 @@ test("creates and revokes a one-time invitation for a shared budget", async ({
   await page.getByRole("button", { name: "Create invitation" }).click();
 
   await expect(
-    page.getByText(/Invitation created\. Copy or share the link now/),
+    page.getByText(/Invitation created\. Hand it over now/),
   ).toBeVisible();
-  await expect(page.getByText(/#token=synthetic-one-time-token/)).toBeVisible();
   await expect(page.getByText("friend@example.test")).toBeVisible();
+  const link =
+    "https://spendwise.example.test/invitations/accept#token=synthetic-one-time-token";
+  await expect(page.getByText(link)).toHaveCount(0);
+
+  await stubClipboard(page, true);
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.getByText("Link copied.")).toBeVisible();
+  expect(await copiedText(page)).toBe(link);
+  await expect(page.getByText(link)).toHaveCount(0);
 
   const qrCode = page.getByRole("img", { name: "Invitation QR code" });
   await expect(qrCode).toHaveCount(0);
   await page.getByRole("button", { name: "Show QR code" }).click();
-  expect(await scanQrCode(qrCode)).toBe(
-    "https://spendwise.example.test/invitations/accept#token=synthetic-one-time-token",
-  );
+  expect(await scanQrCode(qrCode)).toBe(link);
   await page.getByRole("button", { name: "Hide QR code" }).click();
   await expect(qrCode).toHaveCount(0);
-  await page.getByRole("button", { name: "Show QR code" }).click();
 
-  await page.getByRole("button", { name: "Hide link" }).click();
-  await expect(qrCode).toHaveCount(0);
-  await expect(page.getByText(/#token=synthetic-one-time-token/)).toHaveCount(
-    0,
-  );
+  await stubClipboard(page, false);
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.getByText(link)).toBeVisible();
+
   await page.getByRole("button", { name: "Revoke" }).click();
   await expect(page.getByText("Invitation revoked.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy link" })).toHaveCount(0);
   await expect(page.getByText(/· Revoked/)).toBeVisible();
 });
 
@@ -1282,10 +1307,14 @@ test("shows a trip invitation as a QR code only when asked", async ({
   await signIn(page);
   await page.goto("/trips");
   await page.getByRole("button", { name: /Lisbon/ }).click();
-  await page.getByRole("button", { name: "Create one-use link" }).click();
+  await page.getByRole("button", { name: "Create invitation" }).click();
 
   const qrCode = page.getByRole("img", { name: "Invitation QR code" });
-  await expect(page.getByText(/#token=trip-1/)).toBeVisible();
+  await stubClipboard(page, true);
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.getByText("Link copied.")).toBeVisible();
+  expect(await copiedText(page)).toContain("#token=trip-1");
+  await expect(page.getByText(/#token=/)).toHaveCount(0);
   await expect(qrCode).toHaveCount(0);
   await page.getByRole("button", { name: "Show QR code" }).click();
   expect(await scanQrCode(qrCode)).toBe(
@@ -1298,9 +1327,10 @@ test("shows a trip invitation as a QR code only when asked", async ({
     .analyze();
   expect(audit.violations).toEqual([]);
 
-  await page.getByRole("button", { name: "Create one-use link" }).click();
-  await expect(page.getByText(/#token=trip-2/)).toBeVisible();
+  await page.getByRole("button", { name: "Create invitation" }).click();
   await expect(qrCode).toHaveCount(0);
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect.poll(() => copiedText(page)).toContain("#token=trip-2");
 });
 
 test("shows goal progress, a period estimate and the goal's reservation history", async ({

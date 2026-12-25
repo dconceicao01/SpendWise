@@ -3,14 +3,12 @@ import {
   ActivityIndicator,
   SafeAreaView,
   ScrollView,
-  Share,
   Text,
   View,
 } from "react-native";
 import { router } from "expo-router";
-import { useTranslation } from "react-i18next";
 import { useAuth } from "@/auth/auth-context";
-import { InvitationQrCode } from "@/features/invitations/InvitationQrCode";
+import { InvitationShare } from "@/features/invitations/InvitationShare";
 import { useAndroidBack } from "@/lib/use-android-back";
 import {
   tripOperation,
@@ -28,7 +26,6 @@ import { TripBudgetLink } from "./TripBudgetLink";
 type Tab = "overview" | "expenses" | "balances" | "stats";
 export function TripsWorkspace() {
   const c = useTripCopy();
-  const { t } = useTranslation();
   const { session, isLoading } = useAuth();
   const token = session?.access_token ?? "";
   const [list, setList] = useState<TripSummary[]>([]);
@@ -43,7 +40,6 @@ export function TripsWorkspace() {
   const [currency, setCurrency] = useState("EUR");
   const [editing, setEditing] = useState<TripExpense | "new" | null>(null);
   const [inviteUrl, setInviteUrl] = useState("");
-  const [qrUrl, setQrUrl] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
@@ -360,32 +356,7 @@ export function TripsWorkspace() {
                   {!!inviteUrl && (
                     <>
                       <Text style={s.muted}>{c.linkHint}</Text>
-                      <Text selectable style={s.text}>
-                        {inviteUrl}
-                      </Text>
-                      <TripButton
-                        onPress={() =>
-                          void Share.share({ message: inviteUrl }).catch(() =>
-                            setFailed(true),
-                          )
-                        }
-                      >
-                        {c.share}
-                      </TripButton>
-                      <TripButton
-                        onPress={() =>
-                          setQrUrl(qrUrl === inviteUrl ? "" : inviteUrl)
-                        }
-                      >
-                        {t(
-                          qrUrl === inviteUrl
-                            ? "invitation.hideQr"
-                            : "invitation.showQr",
-                        )}
-                      </TripButton>
-                      {qrUrl === inviteUrl && (
-                        <InvitationQrCode link={inviteUrl} />
-                      )}
+                      <InvitationShare key={inviteUrl} link={inviteUrl} />
                     </>
                   )}
                 </View>
