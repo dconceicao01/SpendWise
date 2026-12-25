@@ -16,6 +16,7 @@ import {
   type BudgetInvitation,
   type BudgetInvitationRole,
 } from "@/lib/spendwise-api";
+import { InvitationQrCode } from "@/features/invitations/InvitationQrCode";
 
 type Props = { accessToken: string; budgetId: string };
 type InvitationListItem = BudgetInvitation & { expired: boolean };
@@ -30,6 +31,7 @@ export function BudgetInvitations({ accessToken, budgetId }: Props) {
   const [emailError, setEmailError] = useState(false);
   const [role, setRole] = useState<BudgetInvitationRole>("CONTRIBUTOR");
   const [createdLink, setCreatedLink] = useState("");
+  const [qrLink, setQrLink] = useState("");
   const [notice, setNotice] = useState("");
   const [isError, setIsError] = useState(false);
   const [reload, setReload] = useState(0);
@@ -198,11 +200,28 @@ export function BudgetInvitations({ accessToken, budgetId }: Props) {
               onPress={() => void shareLink()}
             />
             <ActionButton
+              label={t(
+                qrLink === createdLink
+                  ? "invitation.hideQr"
+                  : "invitation.showQr",
+              )}
+              onPress={() =>
+                setQrLink(qrLink === createdLink ? "" : createdLink)
+              }
+              secondary
+            />
+            <ActionButton
               label={t("invitation.hideLink")}
-              onPress={() => setCreatedLink("")}
+              onPress={() => {
+                setCreatedLink("");
+                setQrLink("");
+              }}
               secondary
             />
           </View>
+          {qrLink === createdLink ? (
+            <InvitationQrCode link={createdLink} />
+          ) : null}
         </View>
       ) : null}
 

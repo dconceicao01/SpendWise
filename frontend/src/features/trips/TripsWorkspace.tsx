@@ -8,7 +8,9 @@ import {
   View,
 } from "react-native";
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/auth/auth-context";
+import { InvitationQrCode } from "@/features/invitations/InvitationQrCode";
 import { useAndroidBack } from "@/lib/use-android-back";
 import {
   tripOperation,
@@ -26,6 +28,7 @@ import { TripBudgetLink } from "./TripBudgetLink";
 type Tab = "overview" | "expenses" | "balances" | "stats";
 export function TripsWorkspace() {
   const c = useTripCopy();
+  const { t } = useTranslation();
   const { session, isLoading } = useAuth();
   const token = session?.access_token ?? "";
   const [list, setList] = useState<TripSummary[]>([]);
@@ -40,6 +43,7 @@ export function TripsWorkspace() {
   const [currency, setCurrency] = useState("EUR");
   const [editing, setEditing] = useState<TripExpense | "new" | null>(null);
   const [inviteUrl, setInviteUrl] = useState("");
+  const [qrUrl, setQrUrl] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
@@ -199,7 +203,7 @@ export function TripsWorkspace() {
       >
         <View style={s.row}>
           <TripButton onPress={() => router.replace("/")}>{c.back}</TripButton>
-          {tripId && <TripButton onPress={backToList}>{c.list}</TripButton>}
+          {!!tripId && <TripButton onPress={backToList}>{c.list}</TripButton>}
         </View>
         <Text style={s.title}>{trip?.name ?? c.title}</Text>
         <Text style={s.muted}>{c.virtual}</Text>
@@ -219,7 +223,7 @@ export function TripsWorkspace() {
             <TripButton onPress={retry}>{c.retry}</TripButton>
           </View>
         )}
-        {token && !tripId && (
+        {!!token && !tripId && (
           <>
             <View style={s.card}>
               <Text style={s.heading}>{c.list}</Text>
@@ -270,7 +274,7 @@ export function TripsWorkspace() {
             )}
           </>
         )}
-        {token && tripId && trip && (
+        {!!token && !!tripId && trip && (
           <>
             <View style={s.row}>
               {(["overview", "expenses", "balances", "stats"] as const).map(
@@ -368,6 +372,20 @@ export function TripsWorkspace() {
                       >
                         {c.share}
                       </TripButton>
+                      <TripButton
+                        onPress={() =>
+                          setQrUrl(qrUrl === inviteUrl ? "" : inviteUrl)
+                        }
+                      >
+                        {t(
+                          qrUrl === inviteUrl
+                            ? "invitation.hideQr"
+                            : "invitation.showQr",
+                        )}
+                      </TripButton>
+                      {qrUrl === inviteUrl && (
+                        <InvitationQrCode link={inviteUrl} />
+                      )}
                     </>
                   )}
                 </View>
