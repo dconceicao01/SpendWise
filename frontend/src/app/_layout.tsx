@@ -1,12 +1,6 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import {
-  ActivityIndicator,
-  AppState,
-  StyleSheet,
-  View,
-  useColorScheme,
-} from "react-native";
+import { ActivityIndicator, AppState, StyleSheet, View } from "react-native";
 import { useEffect, useState } from "react";
 import { AuthProvider } from "@/auth/auth-provider";
 import { initializeLanguage } from "@/i18n/i18n";
@@ -17,7 +11,6 @@ import {
 } from "@/lib/runtime-config";
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
   const [isAppReady, setIsAppReady] = useState(false);
   const [runtimeConfigVersion, setRuntimeConfigVersion] = useState(0);
 
@@ -54,7 +47,8 @@ export default function RootLayout() {
 
   return (
     <>
-      <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
+      {/* Every screen is light, also when the phone is in dark mode. */}
+      <StatusBar style="dark" />
       <AuthProvider key={runtimeConfigVersion}>
         <Stack screenOptions={{ headerShown: false }} />
       </AuthProvider>
