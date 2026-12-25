@@ -11,6 +11,7 @@ import {
 import {
   spendwiseApi,
   type ExpenseEntry,
+  type ExpenseSchedule,
   type IncomeSchedule,
   type IncomeScheduleFrequency,
   type MonthlyShortMonthBehavior,
@@ -50,6 +51,7 @@ export function useMovementForm({
     activeCategories,
     currentWorkspaceRequest,
     expenseLabelsByCategory,
+    expenseSchedules,
     loadWorkspace,
     orderedPeriods,
     selectedBudgetId,
@@ -71,6 +73,7 @@ export function useMovementForm({
     useState<MonthlyShortMonthBehavior>("LAST_DAY");
   const [scheduleEndDate, setScheduleEndDate] = useState("");
   const [incomeRecurring, setIncomeRecurring] = useState(false);
+  const [expenseRecurring, setExpenseRecurring] = useState(false);
   const [incomeDescription, setIncomeDescription] = useState("");
   const [pickedCategoryId, setMovementCategoryId] = useState("");
   const [pickedLabelId, setMovementLabelId] = useState("");
@@ -85,6 +88,11 @@ export function useMovementForm({
   const [showExpenseDetails, setShowExpenseDetails] = useState(false);
   const [adjustmentSign, setAdjustmentSign] = useState<1 | -1>(1);
   const [reason, setReason] = useState("");
+  const canRepeatExpenses = expenseSchedules !== null;
+  const isRecurring =
+    tab === "income"
+      ? incomeRecurring
+      : tab === "expense" && expenseRecurring && canRepeatExpenses;
   const movementDateKey = `${selectedBudgetId}:${selectedPeriodId}:${tab}`;
   const movementDate =
     movementDateInput?.key === movementDateKey
@@ -181,6 +189,7 @@ export function useMovementForm({
         ? receipt.amount.replace(".", ",")
         : receipt.amount,
     );
+    setExpenseRecurring(false);
     setInvoiceStatus("REQUESTED");
     setShowExpenseDetails(true);
     setSupplierNipc(receipt.supplierNipc);
@@ -238,8 +247,7 @@ export function useMovementForm({
       nextFieldErrors.movementDate = t("movement.dateInvalid");
     }
     if (
-      tab === "income" &&
-      incomeRecurring &&
+      isRecurring &&
       scheduleEndDate &&
       (!isValidDate(scheduleEndDate) || scheduleEndDate < movementDate)
     ) {
@@ -253,6 +261,7 @@ export function useMovementForm({
     }
     if (
       tab === "expense" &&
+      !isRecurring &&
       invoiceStatus === "REQUESTED" &&
       !/^[0-9]{9}$/.test(supplierNipc)
     ) {
@@ -301,6 +310,29 @@ export function useMovementForm({
             isError: false,
           });
         }
+      } else if (tab === "expense" && isRecurring) {
+        await spendwiseApi.createExpenseSchedule(
+          accessToken,
+          selectedBudgetId,
+          {
+            categoryId: movementCategoryId,
+            labelId: movementLabelId,
+            amount: parsedAmount,
+            frequency: scheduleFrequency,
+            monthlyShortMonthBehavior: shortMonthBehavior,
+            startDate: movementDate,
+            endDate: scheduleEndDate || null,
+            description: description.trim() || null,
+          },
+        );
+        movementSaved = true;
+        setMovementNotice({
+          message: t("schedule.expense.created"),
+          isError: false,
+        });
+        setExpenseRecurring(false);
+        setScheduleEndDate("");
+        await loadWorkspace();
       } else if (tab === "expense") {
         await spendwiseApi.createExpense(accessToken, selectedBudgetId, {
           period_id: selectedPeriodId,
@@ -419,6 +451,30 @@ export function useMovementForm({
       setIsSaving(false);
     }
   }
+
+  async function setExpenseScheduleStatus(
+    schedule: ExpenseSchedule,
+    status: "ACTIVE" | "PAUSED" | "CANCELLED",
+  ) {
+    if (!selectedBudgetId) return;
+    setIsSaving(true);
+    setIsError(false);
+    setNotice("");
+    try {
+      await spendwiseApi.updateExpenseSchedule(
+        accessToken,
+        selectedBudgetId,
+        schedule.id,
+        status,
+      );
+      await loadWorkspace();
+    } catch {
+      setIsError(true);
+      setNotice(t("schedule.expense.saveError"));
+    } finally {
+      setIsSaving(false);
+    }
+  }
   return {
     amount,
     setAmount,
@@ -432,6 +488,9 @@ export function useMovementForm({
     setScheduleEndDate,
     incomeRecurring,
     setIncomeRecurring,
+    canRepeatExpenses,
+    setExpenseRecurring,
+    isRecurring,
     incomeDescription,
     setIncomeDescription,
     movementCategoryId,
@@ -459,6 +518,7 @@ export function useMovementForm({
     submitMovement,
     addExpenseLabel,
     setIncomeScheduleStatus,
+    setExpenseScheduleStatus,
   };
 }
 

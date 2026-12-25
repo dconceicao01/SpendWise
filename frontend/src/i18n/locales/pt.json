@@ -525,7 +525,16 @@
     "pendingNoPeriod": "Pendente: o registo virtual ainda não foi criado para esta data.",
     "pause": "Pausar",
     "resume": "Retomar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "expense": {
+      "title": "Despesas recorrentes",
+      "description": "Renda, contas e outras despesas que se repetem. Podes pausá-las ou cancelá-las.",
+      "recurringDescription": "A despesa é registada automaticamente durante a noite, a partir da primeira data. Nada é pago pelo teu banco.",
+      "create": "Criar despesa recorrente",
+      "created": "Despesa recorrente criada. Cada registo é feito durante a noite, na sua data.",
+      "saveError": "Não foi possível guardar a despesa recorrente.",
+      "pendingArchivedCategory": "Pendente: esta categoria foi arquivada. Cancela a despesa e cria-a de novo numa categoria atual."
+    }
   },
   "dashboard": {
     "periodBalances": "Categorias deste período",
@@ -628,6 +637,7 @@
         "adjustments": "Para que servem os ajustes e correções?",
         "expenseTypes": "O que são os tipos de despesa?",
         "recurringIncome": "Como funcionam os rendimentos recorrentes?",
+        "recurringExpenses": "Como funcionam as despesas recorrentes?",
         "statistics": "Como é calculado o resumo anual?",
         "goals": "Como funcionam os objetivos de poupança?",
         "invoices": "O que significa marcar uma fatura como pedida?"
@@ -640,6 +650,7 @@
         "adjustments": "Um ajuste aumenta ou reduz o saldo de uma categoria e guarda o motivo no histórico. Uma correção de rendimento altera o período selecionado e usa as percentagens ativas no momento da correção.",
         "expenseTypes": "Cada despesa tem uma categoria e um tipo, como Cultura ou Desporto. Os tipos pertencem à categoria e ajudam a detalhar as estatísticas. Despesas antigas podem ficar “Por classificar” até as reveres.",
         "recurringIncome": "Escolhe a frequência e a data. O SpendWise cria os registos virtuais automaticamente. Para dias que não existem num mês, podes usar o último dia ou saltar esse mês. Se não houver um período correspondente, o registo fica pendente.",
+        "recurringExpenses": "Ao registar uma despesa, escolhe Recorrente, a frequência e a primeira data. O SpendWise regista-a durante a noite em cada data, sem pagar nada. Se a pausares, as datas que passarem entretanto não são registadas.",
         "statistics": "O resumo anual agrupa rendimentos, despesas e ajustes pela data efetiva. Os saldos não transitam entre períodos.",
         "goals": "Podes reservar um valor pontual do saldo não gasto ou definir uma percentagem automática desse saldo. A reserva é associada ao período e não altera as despesas registadas.",
         "invoices": "O estado “Pedida” indica que já recebeste a fatura. O SpendWise guarda o estado e o NIPC da empresa, mas não o ficheiro da fatura. Podes consultar as despesas por ano ou mês."
