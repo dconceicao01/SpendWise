@@ -25,6 +25,12 @@ const en = {
   loading: "Loading…",
   retry: "Try again",
   error: "Could not complete the request. Check the details and try again.",
+  accountError:
+    "Your profile isn't complete yet, and trips need it. Open your profile, save your name and come back.",
+  openProfile: "Open profile",
+  forbiddenError: "You don't have access to this trip, or can't do this in it.",
+  unavailableError:
+    "Trips can't be reached right now. Check your connection and try again in a moment.",
   invalid: "Check the fields. Shares must add up to the expense total.",
   overview: "Overview",
   expenses: "Expenses",
@@ -101,6 +107,12 @@ const pt: Record<keyof typeof en, string> = {
   retry: "Tentar novamente",
   error:
     "Não foi possível concluir o pedido. Verifica os dados e tenta novamente.",
+  accountError:
+    "O teu perfil ainda não está completo e as viagens precisam dele. Abre o perfil, guarda o teu nome e volta aqui.",
+  openProfile: "Abrir perfil",
+  forbiddenError: "Não tens acesso a esta viagem ou não podes fazer isto nela.",
+  unavailableError:
+    "Não foi possível contactar as viagens. Verifica a ligação e tenta novamente daqui a pouco.",
   invalid: "Verifica os campos. As quotas devem somar o total da despesa.",
   overview: "Resumo",
   expenses: "Despesas",

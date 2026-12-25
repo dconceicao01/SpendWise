@@ -8,24 +8,26 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
+import pt.spendwise.api.profile.ProfileRepository;
 import pt.spendwise.api.supabase.SupabaseDataApiClient;
 
 @Service
 public class TripService {
     private static final ParameterizedTypeReference<Object> RESULT = new ParameterizedTypeReference<>() {};
     private final SupabaseDataApiClient client;
+    private final ProfileRepository profiles;
     private final URI invitationBase;
 
-    public TripService(SupabaseDataApiClient client,
+    public TripService(SupabaseDataApiClient client, ProfileRepository profiles,
             @Value("${spendwise.invitation.base-url:http://localhost:8081/invitations/accept}") String invitationBase) {
         this.client = client;
+        this.profiles = profiles;
         this.invitationBase = URI.create(invitationBase).resolve("/trips/accept");
     }
 
     public Object operate(TripOperationRequest request) {
         try {
-            Object result = client.callFunction("trip_operation", Map.of(
-                    "p_action", request.action().name(), "p", request.payload()), RESULT);
+            Object result = callWithProfile(request);
             if (request.action() == TripOperationRequest.Action.invite && result instanceof Map<?, ?> data
                     && data.get("token") instanceof String token && token.matches("[0-9a-f]{64}")) {
                 return Map.of("url", invitationBase + "#token=" + token);
@@ -43,5 +45,26 @@ public class TripService {
             }
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Trip operation could not be completed");
         }
+    }
+
+    /**
+     * Trips need a profile, but one only exists once account settings were saved. The database creates it since
+     * 20261224103900; this does the same where that migration is not applied yet.
+     */
+    private Object callWithProfile(TripOperationRequest request) {
+        try {
+            return call(request);
+        } catch (RestClientResponseException exception) {
+            if (!exception.getResponseBodyAsString().contains("Authentication required")
+                    || !profiles.createCurrentIfMissing()) {
+                throw exception;
+            }
+            return call(request);
+        }
+    }
+
+    private Object call(TripOperationRequest request) {
+        return client.callFunction("trip_operation", Map.of(
+                "p_action", request.action().name(), "p", request.payload()), RESULT);
     }
 }

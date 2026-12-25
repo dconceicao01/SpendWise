@@ -1454,6 +1454,31 @@ test("switches between budgets and trips and reopens in the last mode", async ({
   await expect(page.getByRole("radio", { name: "Budget" })).toBeChecked();
 });
 
+test("says to complete the profile when trips need it, and opens them after", async ({
+  page,
+}) => {
+  await enableEnglish(page);
+  await mockSignIn(page);
+  await mockBudgetApi(page);
+  let hasProfile = false;
+  await page.route("**/api/v1/trips/operations", (route) =>
+    hasProfile
+      ? route.fulfill({ json: [] })
+      : route.fulfill({ status: 403, json: {} }),
+  );
+  await page.goto("/");
+  await page.getByLabel("Email").fill("pilot@example.test");
+  await page.getByLabel("Password").fill("Spendwise-test-Password-1!");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("radio", { name: "Trips" }).click();
+  await expect(page.getByText(/Your profile isn't complete/)).toBeVisible();
+  await page.getByRole("button", { name: "Open profile" }).click();
+  await expect(page.getByText("My profile")).toBeVisible();
+  hasProfile = true;
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByText("No trips yet.")).toBeVisible();
+});
+
 test("shows goal progress, a period estimate and the goal's reservation history", async ({
   page,
 }) => {

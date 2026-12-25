@@ -49,7 +49,7 @@ export function TripsWorkspace({
   const money = useTripMoney();
   const { hasBottomMenu, isCompact } = useWorkspaceLayout();
   const trips = useTrips(accessToken);
-  const { busy, failed, loaded, trip, tripId } = trips;
+  const { busy, failure, loaded, trip, tripId } = trips;
   const [tab, setTab] = useState<Tab>("overview");
   const [editing, setEditing] = useState<TripExpense | "new" | null>(null);
   const [creating, setCreating] = useState(false);
@@ -60,13 +60,18 @@ export function TripsWorkspace({
     setEditing(next === "add" ? "new" : null);
     setTab(next === "add" ? "expenses" : next);
   }
+  function closeProfile() {
+    setShowProfile(false);
+    // Saving the profile may be what was missing.
+    if (failure === "account") trips.retry();
+  }
   function backToList() {
     setTab("overview");
     setEditing(null);
     trips.closeTrip();
   }
   useAndroidBack(() => {
-    if (showProfile) setShowProfile(false);
+    if (showProfile) closeProfile();
     else if (editing) setEditing(null);
     else if (tripId && tab !== "overview") setTab("overview");
     else if (tripId) backToList();
@@ -88,6 +93,12 @@ export function TripsWorkspace({
     { key: "balances", label: c.balances, icon: "activity" },
     { key: "stats", label: c.stats, icon: "statistics" },
   ];
+  const failureText = {
+    account: c.accountError,
+    forbidden: c.forbiddenError,
+    invalid: c.error,
+    unavailable: c.unavailableError,
+  };
   const currentTab = editing === "new" ? "add" : tab;
 
   if (showProfile)
@@ -96,7 +107,7 @@ export function TripsWorkspace({
         <AccountSettings
           accessToken={accessToken}
           backLabel={c.back}
-          onBack={() => setShowProfile(false)}
+          onBack={closeProfile}
           onSignOut={onSignOut}
         />
       </View>
@@ -139,15 +150,22 @@ export function TripsWorkspace({
             tabs={tabs.filter((item) => !item.isAdd)}
           />
         ) : null}
-        {(!loaded && !failed) || busy ? (
+        {(!loaded && !failure) || busy ? (
           <ActivityIndicator color={colors.strong} />
         ) : null}
-        {failed ? (
+        {failure ? (
           <View style={s.card}>
             <Text accessibilityRole="alert" style={s.error}>
-              {c.error}
+              {failureText[failure]}
             </Text>
-            <TripButton onPress={trips.retry}>{c.retry}</TripButton>
+            <View style={s.row}>
+              {failure === "account" ? (
+                <TripButton selected onPress={() => setShowProfile(true)}>
+                  {c.openProfile}
+                </TripButton>
+              ) : null}
+              <TripButton onPress={trips.retry}>{c.retry}</TripButton>
+            </View>
           </View>
         ) : null}
         {loaded && !tripId ? (

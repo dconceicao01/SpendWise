@@ -66,6 +66,28 @@ export type TripDetail = Omit<TripSummary, "total" | "memberCount"> & {
   }[];
 };
 
+export class TripRequestError extends Error {
+  constructor(
+    readonly action: TripAction,
+    readonly status: number,
+  ) {
+    super(`Trip request failed (${status})`);
+  }
+}
+
+/** Why a request failed, as far as the person can do something about it. */
+export type TripFailure = "account" | "forbidden" | "invalid" | "unavailable";
+
+export function tripFailure(error: unknown): TripFailure {
+  if (!(error instanceof TripRequestError)) return "unavailable";
+  // Anyone signed in may list their trips, unless their profile is missing.
+  if (error.status === 403)
+    return error.action === "list" ? "account" : "forbidden";
+  return error.status === 400 || error.status === 409
+    ? "invalid"
+    : "unavailable";
+}
+
 export async function tripOperation<T>(
   token: string,
   action: TripAction,
@@ -88,8 +110,7 @@ export async function tripOperation<T>(
         signal: controller.signal,
       },
     );
-    if (!response.ok)
-      throw new Error(`Trip request failed (${response.status})`);
+    if (!response.ok) throw new TripRequestError(action, response.status);
     return (await response.json()) as T;
   } finally {
     clearTimeout(timer);

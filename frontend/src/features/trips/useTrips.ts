@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readLastTrip, rememberLastTrip } from "@/features/modes/app-mode";
 import {
+  tripFailure,
   tripOperation,
   type TripAction,
   type TripDetail,
+  type TripFailure,
   type TripSummary,
 } from "./trip-api";
 
@@ -15,7 +17,7 @@ export function useTrips(token: string) {
   const [inviteUrl, setInviteUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<TripFailure | null>(null);
   const openId = useRef("");
   const hasStarted = useRef(false);
 
@@ -40,12 +42,12 @@ export function useTrips(token: string) {
       setTripId(id);
       setTrip(null);
       setInviteUrl("");
-      setFailed(false);
+      setFailure(null);
       setBusy(true);
       try {
         await refreshTrip(id);
-      } catch {
-        if (openId.current === id) setFailed(true);
+      } catch (error) {
+        if (openId.current === id) setFailure(tripFailure(error));
       } finally {
         setBusy(false);
       }
@@ -69,8 +71,8 @@ export function useTrips(token: string) {
           (trips.length === 1 ? trips[0] : undefined);
         if (!hasStarted.current && first) void openTrip(first.id);
         hasStarted.current = true;
-      } catch {
-        if (isCurrent()) setFailed(true);
+      } catch (error) {
+        if (isCurrent()) setFailure(tripFailure(error));
       }
     },
     [openTrip, token],
@@ -88,8 +90,8 @@ export function useTrips(token: string) {
     setTripId("");
     setTrip(null);
     setInviteUrl("");
-    setFailed(false);
-    void refreshList().catch(() => setFailed(true));
+    setFailure(null);
+    void refreshList().catch((error) => setFailure(tripFailure(error)));
   }
 
   async function run(
@@ -97,7 +99,7 @@ export function useTrips(token: string) {
     payload: Record<string, unknown> = {},
   ) {
     setBusy(true);
-    setFailed(false);
+    setFailure(null);
     try {
       const result = await tripOperation<{ id?: string; url?: string }>(
         token,
@@ -112,8 +114,8 @@ export function useTrips(token: string) {
         await Promise.all([refreshTrip(tripId), refreshList()]);
       }
       return true;
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailure(tripFailure(error));
       return false;
     } finally {
       setBusy(false);
@@ -123,7 +125,7 @@ export function useTrips(token: string) {
   async function loadMoreExpenses() {
     if (!trip) return;
     setBusy(true);
-    setFailed(false);
+    setFailure(null);
     try {
       const next = await tripOperation<TripDetail>(token, "get", {
         tripId,
@@ -135,15 +137,15 @@ export function useTrips(token: string) {
           ? { ...next, expenses: [...current.expenses, ...next.expenses] }
           : next,
       );
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailure(tripFailure(error));
     } finally {
       setBusy(false);
     }
   }
 
   function retry() {
-    setFailed(false);
+    setFailure(null);
     if (tripId) void openTrip(tripId);
     else void load();
   }
@@ -151,7 +153,7 @@ export function useTrips(token: string) {
   return {
     busy,
     closeTrip,
-    failed,
+    failure,
     inviteUrl,
     list,
     loaded,
