@@ -27,6 +27,9 @@ import pt.spendwise.api.budget.IncomeCorrectionResponse;
 import pt.spendwise.api.budget.ExpenseLabelService;
 import pt.spendwise.api.budget.SavingsGoalService;
 import pt.spendwise.api.authorization.BudgetRole;
+import pt.spendwise.api.debt.Debt;
+import pt.spendwise.api.debt.DebtDirection;
+import pt.spendwise.api.debt.DebtService;
 import pt.spendwise.api.settlement.BudgetSettlement;
 import pt.spendwise.api.settlement.BudgetSettlementService;
 import pt.spendwise.api.settlement.ExpensePayments;
@@ -52,6 +55,7 @@ class PersonalDataExportServiceTest {
     private ExpenseLabelService expenseLabelService;
     private SavingsGoalService savingsGoalService;
     private BudgetSettlementService settlementService;
+    private DebtService debtService;
     private PersonalDataExportService service;
 
     @BeforeEach
@@ -67,9 +71,10 @@ class PersonalDataExportServiceTest {
         expenseLabelService = mock(ExpenseLabelService.class);
         savingsGoalService = mock(SavingsGoalService.class);
         settlementService = mock(BudgetSettlementService.class);
+        debtService = mock(DebtService.class);
         service = new PersonalDataExportService(exportRepository, budgetService, periodService, categoryService,
                 allocationService, movementService, scheduleService, expenseScheduleService, expenseLabelService,
-                savingsGoalService, settlementService);
+                savingsGoalService, settlementService, debtService);
     }
 
     @Test
@@ -180,5 +185,21 @@ class PersonalDataExportServiceTest {
         when(expenseScheduleService.list(BUDGET_ID, 100, 0)).thenThrow(new ExpenseSchedulesUnavailableException());
 
         assertThat(service.exportForCurrentUser().budgets().getFirst().expenseSchedules()).isEmpty();
+    }
+
+    @Test
+    void exportsOwnDebts() {
+        Debt debt = new Debt(UUID.randomUUID(), DebtDirection.I_OWE, "Ana", "EUR", BigDecimal.TEN, BigDecimal.TEN,
+                LocalDate.of(2026, 12, 1), null, null, List.of());
+        when(debtService.find()).thenReturn(Optional.of(List.of(debt)));
+
+        assertThat(service.exportForCurrentUser().debts()).containsExactly(debt);
+    }
+
+    @Test
+    void exportsWhileDebtsAreUnavailable() {
+        when(debtService.find()).thenReturn(Optional.empty());
+
+        assertThat(service.exportForCurrentUser().debts()).isEmpty();
     }
 }

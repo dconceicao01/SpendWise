@@ -2,6 +2,7 @@ import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useAndroidBack } from "@/lib/use-android-back";
 import { AccountSettings } from "@/features/profile/AccountSettings";
+import { DebtShortcut } from "@/features/debts/DebtShortcut";
 import { TripShortcut } from "@/features/trips/TripShortcut";
 import { BudgetFormView } from "./workspace/BudgetFormView";
 import { BudgetListView, EmptyBudgets } from "./workspace/BudgetListView";
@@ -135,7 +136,14 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
         ) : null}
         {workspaceView === "dashboard" &&
           (!budgets.length || budgetLoadFailed) &&
-          !isCreatingBudget && <TripShortcut />}
+          !isCreatingBudget && (
+            <>
+              <TripShortcut />
+              <View style={styles.dashboardShortcuts}>
+                <DebtShortcut />
+              </View>
+            </>
+          )}
         {notice && !budgetLoadFailed ? (
           <Text
             accessibilityLiveRegion="polite"

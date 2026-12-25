@@ -7,6 +7,7 @@ import {
   categoryUsage,
   daysLeftInPeriod,
 } from "@/features/budget/spending-left";
+import { DebtShortcut } from "@/features/debts/DebtShortcut";
 import { TripShortcut } from "@/features/trips/TripShortcut";
 import { DashboardCard, DashboardShortcut } from "./DashboardCards";
 import { AnnualBarChart } from "./StatisticsCharts";
@@ -85,6 +86,7 @@ export function DashboardView({
             onPress={() => workspace.actions.openSection("settlement")}
           />
         ) : null}
+        <DebtShortcut />
         <DashboardShortcut
           title={t("dashboard.invoiceCardTitle")}
           description={t("dashboard.invoiceCardDescription")}

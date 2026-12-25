@@ -46,7 +46,7 @@ class PersonalDataExportControllerTest {
     @Test
     void returnsPrivateExportWithoutCaching() throws Exception {
         when(jwtDecoder.decode("valid-token")).thenReturn(validJwt());
-        when(exportService.exportForCurrentUser()).thenReturn(new PersonalDataExport(Instant.EPOCH, null, List.of()));
+        when(exportService.exportForCurrentUser()).thenReturn(new PersonalDataExport(Instant.EPOCH, null, List.of(), List.of()));
 
         mockMvc.perform(get("/api/v1/me/export").header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
                 .andExpect(status().isOk())

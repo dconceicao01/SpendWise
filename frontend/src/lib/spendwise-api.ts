@@ -155,6 +155,28 @@ export type BudgetAdjustment = {
   occurred_on: string;
 };
 
+export type DebtDirection = "OWED_TO_ME" | "I_OWE";
+export type DebtInput = {
+  direction: DebtDirection;
+  person_name: string;
+  currency_code: string;
+  amount: number;
+  incurred_on: string;
+  due_on: string | null;
+  note: string | null;
+};
+export type Debt = DebtInput & {
+  id: string;
+  /** What is left to pay back. */
+  remaining: number;
+  payments: { id: string; amount: number; paid_on: string }[];
+};
+export type DebtList = {
+  /** False while the database does not support debts. */
+  available: boolean;
+  debts: Debt[];
+};
+
 export type UserProfile = {
   user_id: string;
   email: string | null;
@@ -353,6 +375,22 @@ export const spendwiseApi = {
       defaultCurrency: string;
     },
   ) => request<UserProfile>(token, "/me/profile", jsonPutBody(input)),
+  listDebts: (token: string) => request<DebtList>(token, "/debts"),
+  createDebt: (token: string, input: DebtInput) =>
+    request<DebtList>(token, "/debts", jsonBody(input)),
+  updateDebt: (token: string, debtId: string, input: DebtInput) =>
+    request<DebtList>(token, `/debts/${debtId}`, jsonPutBody(input)),
+  deleteDebt: (token: string, debtId: string) =>
+    request<DebtList>(token, `/debts/${debtId}`, { method: "DELETE" }),
+  recordDebtPayment: (
+    token: string,
+    debtId: string,
+    input: { amount: number; paid_on: string },
+  ) => request<DebtList>(token, `/debts/${debtId}/payments`, jsonBody(input)),
+  deleteDebtPayment: (token: string, debtId: string, paymentId: string) =>
+    request<DebtList>(token, `/debts/${debtId}/payments/${paymentId}`, {
+      method: "DELETE",
+    }),
   getAccountDeletionOptions: (token: string) =>
     request<AccountDeletionOption[]>(token, "/me/deletion-options"),
   deleteAccount: (

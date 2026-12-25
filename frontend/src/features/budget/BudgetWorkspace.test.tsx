@@ -41,6 +41,9 @@ jest.mock("@/components/LanguageSwitcher", () => ({
 jest.mock("@/components/DateInput", () => ({
   DateInput: jest.requireActual("react-native").TextInput,
 }));
+jest.mock("@/features/debts/DebtShortcut", () => ({
+  DebtShortcut: () => null,
+}));
 jest.mock("@/features/trips/TripShortcut", () => ({
   TripShortcut: () => null,
 }));
