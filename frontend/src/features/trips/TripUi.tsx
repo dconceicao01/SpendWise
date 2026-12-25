@@ -62,31 +62,17 @@ export function TripField({
 }
 export const tripStyles = StyleSheet.create({
   page: { flex: 1, backgroundColor: "#f3f6fa" },
+  // The same measures as the budget screens, so changing mode moves nothing.
   content: {
     width: "100%",
-    maxWidth: 920,
+    maxWidth: 900,
     alignSelf: "center",
-    padding: 20,
-    paddingBottom: 48,
-    gap: 16,
+    paddingHorizontal: 22,
+    paddingTop: 24,
+    paddingBottom: 56,
+    gap: 14,
   },
-  profilePage: { flex: 1, backgroundColor: "#f5f7f2" },
-  contentCompact: { padding: 16 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  headerTitle: { flex: 1, gap: 2 },
-  profileButton: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 22,
-    backgroundColor: soft,
-  },
+  contentCompact: { paddingHorizontal: 16, paddingTop: 18 },
   highlight: { backgroundColor: soft, borderColor: border },
   total: { fontSize: 34, fontWeight: "700", color: "#182e23" },
   tripItem: {

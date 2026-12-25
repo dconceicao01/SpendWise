@@ -201,6 +201,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     gap: 14,
   },
+  headerTitle: { flexShrink: 1 },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 12 },
   headerCompact: { alignItems: "center", flexDirection: "row", gap: 8 },
   headerActionsCompact: {

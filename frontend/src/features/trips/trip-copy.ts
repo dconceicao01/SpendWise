@@ -7,6 +7,7 @@ const en = {
   back: "Back",
   list: "Your trips",
   allTrips: "All trips",
+  tripsTab: "Trips",
   empty: "No trips yet.",
   emptyHint:
     "Create a trip, invite who is going with you, and see who owes what.",
@@ -80,7 +81,6 @@ const en = {
   byDay: "Expenses by day",
   selectTrip: "Select trip",
   record: "Record",
-  virtual: "Records are virtual. No money is transferred.",
 } as const;
 const pt: Record<keyof typeof en, string> = {
   title: "Viagens",
@@ -89,6 +89,7 @@ const pt: Record<keyof typeof en, string> = {
   back: "Voltar",
   list: "As tuas viagens",
   allTrips: "Todas as viagens",
+  tripsTab: "Viagens",
   empty: "Ainda não tens viagens.",
   emptyHint: "Cria uma viagem, convida quem vai contigo e vê quem deve a quem.",
   owedToYou: "Tens a receber",
@@ -162,7 +163,6 @@ const pt: Record<keyof typeof en, string> = {
   byDay: "Despesas por dia",
   selectTrip: "Selecionar viagem",
   record: "Registar",
-  virtual: "Os registos são virtuais. Não há transferências de dinheiro.",
 };
 export function useTripCopy() {
   const { i18n } = useTranslation();

@@ -1443,7 +1443,10 @@ test("switches between budgets and trips and reopens in the last mode", async ({
   await page.reload();
   await expect(page.getByRole("radio", { name: "Trips" })).toBeChecked();
   await expect(page.getByRole("heading", { name: "Lisbon" })).toBeVisible();
-  await page.getByRole("button", { name: "Profile" }).click();
+  // Wide screens have the same tabs and sign-out link in both modes.
+  if (!isPhone)
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await page.getByRole(isPhone ? "button" : "tab", { name: "Profile" }).click();
   await expect(page.getByText("My profile")).toBeVisible();
   const back = page.getByRole("button", { name: "Back", exact: true });
   await expect(back).toBeInViewport({ ratio: 1 });
