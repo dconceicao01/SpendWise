@@ -74,4 +74,4 @@ Os identificadores iniciais são `com.dconceicao01.spendwise` para Android (`and
 
 O EAS Free inclui atualmente até 15 builds Android e 15 builds iOS por mês; a quota é sem overage no plano gratuito. Se a quota terminar, aguardar a reposição mensal ou fazer builds locais, sem ativar um plano pago. Confirmar quotas e condições atuais antes de usar.
 
-O ecrã de aceitação de convite envia o token no corpo de um pedido autenticado à API. Antes de publicar, configurar `SPENDWISE_INVITATION_BASE_URL` com a rota HTTPS hospedada do frontend. Para abrir links HTTPS diretamente nas aplicações móveis, configurar também Universal Links/App Links e as associações de domínio Apple/Android.
+O ecrã de aceitação de convite envia o token no corpo de um pedido autenticado à API. Antes de publicar, configurar `SPENDWISE_INVITATION_BASE_URL` com a rota HTTPS hospedada do frontend. No Android, os links `/invitations/accept` e `/trips/accept` de staging abrem a aplicação instalada; ver [links de convite](../docs/mobile-builds.md#links-de-convite). No iOS continuam a abrir o site.

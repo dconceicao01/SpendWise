@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -7,11 +7,15 @@ import {
   Text,
   View,
 } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
-import * as Linking from "expo-linking";
+import { router } from "expo-router";
 import { useAuth } from "@/auth/auth-context";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import {
+  forgetInvitation,
+  rememberInvitation,
+} from "@/features/invitations/pending-invitation";
+import { useInvitationToken } from "@/features/invitations/useInvitationToken";
 import { getRuntimeConfig } from "@/lib/runtime-config";
 
 type AcceptanceResult = {
@@ -20,24 +24,28 @@ type AcceptanceResult = {
   role: "CONTRIBUTOR" | "VIEWER";
 };
 
-function tokenFromUrl(url: string | null): string | null {
-  if (!url) return null;
-  const fragment = url.split("#", 2)[1];
-  if (!fragment) return null;
-  const params = new URLSearchParams(fragment);
-  return params.get("token");
+export default function AcceptInvitationScreen() {
+  const token = useInvitationToken();
+  // A second link opened on this screen starts over instead of keeping the
+  // result of the first one.
+  return <AcceptInvitation key={token} token={token} />;
 }
 
-export default function AcceptInvitationScreen() {
+function AcceptInvitation({ token }: { token: string | null }) {
   const { t } = useTranslation();
-  const { token: routeToken } = useLocalSearchParams<{ token?: string }>();
-  const linkUrl = Linking.useURL();
   const { isLoading, session } = useAuth();
-  const token = routeToken ?? tokenFromUrl(linkUrl);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [notice, setNotice] = useState("");
   const [isError, setIsError] = useState(false);
-  const missingToken = Boolean(linkUrl && !token);
+
+  useEffect(() => {
+    if (session && token) forgetInvitation();
+  }, [session, token]);
+
+  function signIn() {
+    if (token) rememberInvitation("/invitations/accept", token);
+    router.replace("/");
+  }
 
   async function acceptInvitation() {
     if (!token || !session) return;
@@ -87,7 +95,7 @@ export default function AcceptInvitationScreen() {
         {!isLoading && !session ? (
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push("/")}
+            onPress={signIn}
             style={styles.button}
           >
             <Text style={styles.buttonText}>{t("invitation.signIn")}</Text>
@@ -110,7 +118,7 @@ export default function AcceptInvitationScreen() {
             )}
           </Pressable>
         ) : null}
-        {missingToken ? (
+        {!isLoading && !token ? (
           <Text accessibilityRole="alert" style={styles.error}>
             {t("invitation.missing")}
           </Text>
@@ -122,6 +130,17 @@ export default function AcceptInvitationScreen() {
           >
             {notice}
           </Text>
+        ) : null}
+        {!isLoading && session && (notice || !token) ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.replace("/")}
+            style={[styles.button, styles.secondaryButton]}
+          >
+            <Text style={[styles.buttonText, styles.secondaryButtonText]}>
+              {t("invitation.open")}
+            </Text>
+          </Pressable>
         ) : null}
       </View>
     </SafeAreaView>
@@ -165,6 +184,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     marginTop: 24,
   },
+  secondaryButton: { backgroundColor: "#e6f0e7" },
+  secondaryButtonText: { color: "#234b34" },
   disabled: { opacity: 0.55 },
   buttonText: { color: "#fff", fontSize: 15, fontWeight: "700" },
   notice: { color: "#285c3c", fontSize: 14, lineHeight: 20, marginTop: 16 },

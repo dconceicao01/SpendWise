@@ -1123,6 +1123,32 @@ test("accepts a one-time shared-budget invitation", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("returns to the invitation in the link after signing in", async ({
+  page,
+}) => {
+  await enableEnglish(page);
+  await mockSignIn(page);
+  await mockBudgetApi(page);
+  await page.goto("/invitations/accept#token=synthetic-invitation-token");
+
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Email").fill("pilot@example.test");
+  await page.getByLabel("Password").fill("Spendwise-test-Password-1!");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+
+  await page.getByRole("button", { name: "Accept invitation" }).click();
+  await expect(
+    page.getByText(
+      "Invitation accepted. Your membership in the shared budget is now active.",
+    ),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Open SpendWise" }).click();
+  await expect(
+    page.getByText("Start by creating your first budget"),
+  ).toBeVisible();
+});
+
 test("creates and revokes a one-time invitation for a shared budget", async ({
   page,
 }) => {

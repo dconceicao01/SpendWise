@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -12,7 +12,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLocalSearchParams } from "expo-router";
+import { Redirect, useLocalSearchParams } from "expo-router";
 import { useAuth } from "@/auth/auth-context";
 import { useMfaStatus } from "@/features/mfa/useMfaStatus";
 import { MfaChallenge } from "@/features/mfa/MfaPanel";
@@ -21,6 +21,10 @@ import { useTranslation } from "react-i18next";
 import Svg, { Path } from "react-native-svg";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { BudgetWorkspace } from "@/features/budget/BudgetWorkspace";
+import {
+  getPendingInvitation,
+  subscribePendingInvitation,
+} from "@/features/invitations/pending-invitation";
 import {
   getAuthCallbackUrl,
   getSocialProfileName,
@@ -38,6 +42,11 @@ type AuthMode = "signIn" | "signUp" | "recover";
 export default function HomeScreen() {
   const { isLoading, session } = useAuth();
   const { status: mfaStatus, retry: retryMfa } = useMfaStatus(session);
+  const pendingInvitation = useSyncExternalStore(
+    subscribePendingInvitation,
+    getPendingInvitation,
+    () => null,
+  );
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const { confirmed, authError, passwordChanged } = useLocalSearchParams<{
@@ -300,6 +309,7 @@ export default function HomeScreen() {
         </SafeAreaView>
       );
     }
+    if (pendingInvitation) return <Redirect href={pendingInvitation} />;
     return (
       <SafeAreaView style={styles.safeArea}>
         <BudgetWorkspace

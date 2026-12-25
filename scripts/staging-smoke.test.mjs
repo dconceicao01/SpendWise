@@ -12,6 +12,14 @@ function healthyFetch(overrides = {}) {
       if (url.pathname === overrides.missingDeepLink) {
         return new Response("Not found", { status: 404 });
       }
+      if (
+        url.pathname === "/.well-known/assetlinks.json" &&
+        !overrides.missingAssetLinks
+      ) {
+        return Response.json([
+          { target: { package_name: "com.dconceicao01.spendwise" } },
+        ]);
+      }
       return new Response("<!doctype html><html><body>SpendWise</body></html>", {
         headers: { "content-type": "text/html; charset=utf-8" },
       });
@@ -48,7 +56,7 @@ test("passes when web, API health, CORS, and anonymous protection are healthy", 
     fetchImpl: healthyFetch(),
     log: (message) => messages.push(message),
   });
-  assert.equal(messages.length, 8);
+  assert.equal(messages.length, 9);
 });
 
 test("fails when a direct auth callback or invitation link is missing", async () => {
@@ -68,6 +76,18 @@ test("fails when a direct auth callback or invitation link is missing", async ()
       (error) => error.message.includes(`deep link ${path}`),
     );
   }
+});
+
+test("fails when the Android link association falls back to the web page", async () => {
+  await assert.rejects(
+    runStagingSmoke({
+      webUrl: webOrigin,
+      apiUrl: apiOrigin,
+      fetchImpl: healthyFetch({ missingAssetLinks: true }),
+      log: () => {},
+    }),
+    /Android link association file/,
+  );
 });
 
 test("rejects a non-HTTPS staging origin before making a request", async () => {

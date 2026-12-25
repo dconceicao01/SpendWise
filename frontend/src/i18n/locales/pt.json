@@ -288,9 +288,10 @@
   },
   "invitation": {
     "title": "Convite para um orçamento",
-    "description": "Inicia sessão na conta cujo email recebeu o convite e volta a esta página para aceitar. Se ainda não tens conta, cria-a, confirma o email e abre novamente esta ligação.",
+    "description": "Inicia sessão na conta cujo email recebeu o convite e aceita-o aqui. Se ainda não tens conta, cria-a, confirma o email e abre novamente esta ligação.",
     "signIn": "Iniciar sessão",
     "accept": "Aceitar convite",
+    "open": "Abrir o SpendWise",
     "accepted": "Convite aceite. A associação ao orçamento partilhado foi criada.",
     "invalid": "Não foi possível aceitar este convite. Confirma a conta e tenta novamente.",
     "missing": "A ligação não contém um convite válido.",
