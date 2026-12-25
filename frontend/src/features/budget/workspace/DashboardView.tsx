@@ -8,7 +8,6 @@ import {
   daysLeftInPeriod,
 } from "@/features/budget/spending-left";
 import { DebtShortcut } from "@/features/debts/DebtShortcut";
-import { TripShortcut } from "@/features/trips/TripShortcut";
 import { DashboardCard, DashboardShortcut } from "./DashboardCards";
 import { AnnualBarChart } from "./StatisticsCharts";
 import { InlineLoadFailure, SecondaryActionButton } from "./WorkspaceUi";
@@ -75,9 +74,6 @@ export function DashboardView({
       </View>
       <StatisticsPreview workspace={workspace} />
       <View style={styles.dashboardShortcuts}>
-        <View style={styles.dashboardShortcutSlot}>
-          <TripShortcut />
-        </View>
         {workspace.settlement.isAvailable ? (
           <DashboardShortcut
             title={t("settlement.title")}

@@ -17,6 +17,7 @@ import {
 let mockFake: ReturnType<typeof createFakeApi>;
 let mockOnReceipt: (receipt: ReceiptExpense) => Promise<ReceiptOutcome>;
 let screen: RenderResult;
+const mockOpenTrips = jest.fn();
 
 jest.mock("react-i18next", () => {
   const t = (key: string) => key;
@@ -44,9 +45,6 @@ jest.mock("@/components/DateInput", () => ({
 jest.mock("@/features/debts/DebtShortcut", () => ({
   DebtShortcut: () => null,
 }));
-jest.mock("@/features/trips/TripShortcut", () => ({
-  TripShortcut: () => null,
-}));
 jest.mock("@/features/profile/AccountSettings", () => ({
   AccountSettings: () => null,
 }));
@@ -66,7 +64,11 @@ const type = (label: string, value: string, index = 0) =>
   fireEvent.changeText(screen.getAllByLabelText(label)[index], value);
 async function open() {
   screen = await render(
-    <BudgetWorkspace accessToken="token" onSignOut={jest.fn()} />,
+    <BudgetWorkspace
+      accessToken="token"
+      onOpenTrips={mockOpenTrips}
+      onSignOut={jest.fn()}
+    />,
   );
   await settle();
 }
@@ -643,4 +645,14 @@ it("links the web dashboard to the list of budgets", async () => {
   await open();
   await press("budget.openList");
   expect(screen.getByText("budget.edit")).toBeTruthy();
+});
+
+it("offers the trips mode on the main screens but not while an expense is written", async () => {
+  seedHousehold(mockFake);
+  await open();
+  await press("modes.trips");
+  expect(mockOpenTrips).toHaveBeenCalledWith(mockFake.state.budgets[0].id);
+  await press("mobileNav.add");
+  expect(screen.getByText("modes.goesToBudget")).toBeTruthy();
+  expect(screen.queryByText("modes.trips")).toBeNull();
 });

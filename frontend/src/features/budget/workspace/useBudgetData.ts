@@ -25,10 +25,12 @@ import {
 
 export function useBudgetData({
   accessToken,
+  initialBudgetId,
   feedback,
   navigation,
 }: {
   accessToken: string;
+  initialBudgetId: string;
   feedback: Feedback;
   navigation: WorkspaceNavigationState;
 }) {
@@ -41,7 +43,7 @@ export function useBudgetData({
   const [budgetAllocationSummaries, setBudgetAllocationSummaries] = useState<
     Record<string, BudgetAllocationSummary>
   >({});
-  const [selectedBudgetId, setSelectedBudgetId] = useState("");
+  const [selectedBudgetId, setSelectedBudgetId] = useState(initialBudgetId);
   const [allocationSets, setAllocationSets] = useState<AllocationSet[]>([]);
   const [periods, setPeriods] = useState<BudgetPeriod[]>([]);
   const [categories, setCategories] = useState<BudgetCategory[]>([]);

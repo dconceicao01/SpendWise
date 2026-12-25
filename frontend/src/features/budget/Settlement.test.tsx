@@ -36,9 +36,6 @@ jest.mock("@/components/LanguageSwitcher", () => ({
 jest.mock("@/components/DateInput", () => ({
   DateInput: jest.requireActual("react-native").TextInput,
 }));
-jest.mock("@/features/trips/TripShortcut", () => ({
-  TripShortcut: () => null,
-}));
 jest.mock("@/features/profile/AccountSettings", () => ({
   AccountSettings: () => null,
 }));
@@ -53,7 +50,11 @@ const type = (label: string, value: string, index = 0) =>
   fireEvent.changeText(screen.getAllByLabelText(label)[index], value);
 async function open() {
   screen = await render(
-    <BudgetWorkspace accessToken="token" onSignOut={jest.fn()} />,
+    <BudgetWorkspace
+      accessToken="token"
+      onOpenTrips={jest.fn()}
+      onSignOut={jest.fn()}
+    />,
   );
   await settle();
 }

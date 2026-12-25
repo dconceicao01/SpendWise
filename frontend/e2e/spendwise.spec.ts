@@ -1306,7 +1306,8 @@ test("shows a trip invitation as a QR code only when asked", async ({
   await page.goto("/");
   await signIn(page);
   await page.goto("/trips");
-  await page.getByRole("button", { name: /Lisbon/ }).click();
+  // The only trip opens by itself.
+  await expect(page.getByRole("heading", { name: "Lisbon" })).toBeVisible();
   await page.getByRole("button", { name: "Create invitation" }).click();
 
   const qrCode = page.getByRole("img", { name: "Invitation QR code" });
@@ -1331,6 +1332,126 @@ test("shows a trip invitation as a QR code only when asked", async ({
   await expect(qrCode).toHaveCount(0);
   await page.getByRole("button", { name: "Copy link" }).click();
   await expect.poll(() => copiedText(page)).toContain("#token=trip-2");
+});
+
+test("switches between budgets and trips and reopens in the last mode", async ({
+  page,
+}, testInfo) => {
+  const isPhone = testInfo.project.name === "mobile-chromium";
+  await enableEnglish(page);
+  await mockSignIn(page);
+  await mockBudgetApi(page);
+  const members = [
+    { id: "m1", name: "Pilot", role: "OWNER", active: true },
+    { id: "m2", name: "Alex", role: "MEMBER", active: true },
+  ];
+  const trips: { id: string; name: string; currency: string; role: string }[] =
+    [];
+  const saved: { description: string; amount: string }[] = [];
+  await page.route("**/api/v1/trips/operations", async (route) => {
+    const { action, payload } = route.request().postDataJSON() as {
+      action: string;
+      payload: Record<string, string>;
+    };
+    if (action === "create")
+      trips.push({
+        id: `t${trips.length + 1}`,
+        name: payload.name,
+        currency: payload.currency,
+        role: "OWNER",
+      });
+    if (action === "saveExpense")
+      saved.push({ description: payload.description, amount: payload.amount });
+    const total = saved.reduce((sum, item) => sum + Number(item.amount), 0);
+    const results: Record<string, unknown> = {
+      list: trips.map((trip) => ({ ...trip, total, memberCount: 2 })),
+      create: { id: trips.at(-1)?.id },
+      get: {
+        ...trips.find((trip) => trip.id === payload.tripId),
+        myMemberId: "m1",
+        syncMode: null,
+        members,
+        expenses: saved.map((item, index) => ({
+          id: `e${index}`,
+          authorId: "m1",
+          paidBy: "m1",
+          date: "2026-07-01",
+          category: "Food",
+          description: item.description,
+          amount: Number(item.amount),
+          shares: [],
+        })),
+        hasMore: false,
+        statistics: {
+          total,
+          categories: [],
+          days: [],
+          participants: [
+            {
+              memberId: "m1",
+              paid: total,
+              share: total / 2,
+              balance: total / 2,
+            },
+            { memberId: "m2", paid: 0, share: total / 2, balance: -total / 2 },
+          ],
+        },
+        settlements: [],
+        links: [],
+      },
+    };
+    await route.fulfill({ json: results[action] ?? {} });
+  });
+  await page.goto("/");
+  await page.getByLabel("Email").fill("pilot@example.test");
+  await page.getByLabel("Password").fill("Spendwise-test-Password-1!");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+
+  await expect(page.getByRole("radio", { name: "Budget" })).toBeChecked();
+  await page.getByRole("radio", { name: "Trips" }).click();
+  await expect(page.getByText("No trips yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Create trip" }).click();
+  await expect(page.getByRole("radio")).toHaveCount(0);
+  await page.getByLabel("Trip name").fill("Lisbon");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Lisbon" })).toBeVisible();
+
+  if (isPhone) {
+    await page.getByRole("tab", { name: "Add trip expense" }).click();
+  } else {
+    await page.getByRole("tab", { name: "Expenses" }).click();
+    await page.getByRole("button", { name: "Add expense" }).click();
+  }
+  await expect(page.getByText("Goes to the trip “Lisbon”")).toBeVisible();
+  await page.getByLabel("Description").fill("Dinner");
+  await page.getByLabel("Category").fill("Food");
+  await page.getByLabel("Amount").fill("40");
+  await page.getByLabel("Pilot").fill("20");
+  await page.getByLabel("Alex").fill("20");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/Dinner/)).toBeVisible();
+  await page.getByRole("tab", { name: "Overview" }).click();
+  await expect(page.getByText("You are owed: €20.00")).toBeVisible();
+  if (isPhone)
+    for (const tab of await page.getByRole("tab").all())
+      await expect(tab).toBeInViewport({ ratio: 1 });
+  const audit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(audit.violations).toEqual([]);
+
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "Trips" })).toBeChecked();
+  await expect(page.getByRole("heading", { name: "Lisbon" })).toBeVisible();
+  await page.getByRole("button", { name: "Profile" }).click();
+  await expect(page.getByText("My profile")).toBeVisible();
+  const back = page.getByRole("button", { name: "Back", exact: true });
+  await expect(back).toBeInViewport({ ratio: 1 });
+  await back.click();
+  await page.getByRole("radio", { name: "Budget" }).click();
+  await expect(page.getByRole("radio", { name: "Budget" })).toBeChecked();
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "Budget" })).toBeChecked();
 });
 
 test("shows goal progress, a period estimate and the goal's reservation history", async ({

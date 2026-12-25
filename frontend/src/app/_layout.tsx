@@ -3,6 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { ActivityIndicator, AppState, StyleSheet, View } from "react-native";
 import { useEffect, useState } from "react";
 import { AuthProvider } from "@/auth/auth-provider";
+import { initializeAppMode } from "@/features/modes/app-mode";
 import { initializeLanguage } from "@/i18n/i18n";
 import {
   initializeRuntimeConfig,
@@ -27,9 +28,11 @@ export default function RootLayout() {
       },
     );
 
-    void Promise.all([initializeLanguage(), initializeRuntimeConfig()])
-      .catch(() => undefined)
-      .finally(() => setIsAppReady(true));
+    void Promise.allSettled([
+      initializeLanguage(),
+      initializeRuntimeConfig(),
+      initializeAppMode(),
+    ]).finally(() => setIsAppReady(true));
 
     return () => {
       unsubscribe();

@@ -35,6 +35,13 @@
     "previous": "Previous period",
     "next": "Next period"
   },
+  "modes": {
+    "label": "App mode",
+    "budget": "Budget",
+    "trips": "Trips",
+    "goesToBudget": "Goes to the budget “{{name}}”",
+    "goesToTrip": "Goes to the trip “{{name}}”"
+  },
   "mobileNav": {
     "add": "Add",
     "addExpense": "Add expense",

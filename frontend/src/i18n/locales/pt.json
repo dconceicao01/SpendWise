@@ -35,6 +35,13 @@
     "previous": "Período anterior",
     "next": "Período seguinte"
   },
+  "modes": {
+    "label": "Modo da aplicação",
+    "budget": "Orçamento",
+    "trips": "Viagens",
+    "goesToBudget": "Vai para o orçamento “{{name}}”",
+    "goesToTrip": "Vai para a viagem “{{name}}”"
+  },
   "mobileNav": {
     "add": "Adicionar",
     "addExpense": "Adicionar despesa",

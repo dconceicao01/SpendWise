@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { useTranslation } from "react-i18next";
+import { modeColors, type ModeColors } from "@/features/modes/mode-colors";
 import { InvitationQrCode } from "./InvitationQrCode";
 
 type Status = "idle" | "copied" | "copyFailed" | "shareFailed";
@@ -18,7 +19,13 @@ type Status = "idle" | "copied" | "copyFailed" | "shareFailed";
  *
  * Give it the link as `key`: a new invitation must start with its code hidden.
  */
-export function InvitationShare({ link }: { link: string }) {
+export function InvitationShare({
+  link,
+  colors = modeColors.budget,
+}: {
+  link: string;
+  colors?: ModeColors;
+}) {
   const { t } = useTranslation();
   const [status, setStatus] = useState<Status>("idle");
   const [isQrVisible, setIsQrVisible] = useState(false);
@@ -48,7 +55,7 @@ export function InvitationShare({ link }: { link: string }) {
         <Pressable
           accessibilityRole="button"
           onPress={() => void (Platform.OS === "web" ? copy() : share())}
-          style={styles.action}
+          style={[styles.action, { backgroundColor: colors.strong }]}
         >
           <Text style={styles.actionText}>
             {t(
@@ -61,9 +68,9 @@ export function InvitationShare({ link }: { link: string }) {
         <Pressable
           accessibilityRole="button"
           onPress={() => setIsQrVisible((visible) => !visible)}
-          style={[styles.action, styles.secondaryAction]}
+          style={[styles.action, { backgroundColor: colors.soft }]}
         >
-          <Text style={[styles.actionText, styles.secondaryText]}>
+          <Text style={[styles.actionText, { color: colors.strong }]}>
             {t(isQrVisible ? "invitation.hideQr" : "invitation.showQr")}
           </Text>
         </Pressable>
@@ -99,13 +106,10 @@ const styles = StyleSheet.create({
     minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#285c3c",
     borderRadius: 10,
     paddingHorizontal: 16,
   },
-  secondaryAction: { backgroundColor: "#e6f0e7" },
   actionText: { color: "#fff", fontSize: 14, fontWeight: "700" },
-  secondaryText: { color: "#234b34" },
   notice: { color: "#285c3c", fontSize: 14, lineHeight: 20 },
   error: { color: "#a33024", fontSize: 14, lineHeight: 20 },
   link: { color: "#234b34", fontSize: 14, lineHeight: 20 },

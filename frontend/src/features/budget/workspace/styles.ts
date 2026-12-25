@@ -25,13 +25,12 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 10,
   },
-  desktopNavigationItemSelected: { backgroundColor: "#e6f0e7" },
   desktopNavigationText: {
     color: "#627168",
     fontSize: 14,
     fontWeight: "600",
   },
-  desktopNavigationTextSelected: { color: "#285c3c", fontWeight: "800" },
+  tabTextSelected: { fontWeight: "800" },
   workspaceSectionNavigation: {
     gap: 7,
     paddingTop: 2,
@@ -63,7 +62,6 @@ export const styles = StyleSheet.create({
     gap: 2,
     borderRadius: 10,
   },
-  mobileTabSelected: { backgroundColor: "#e6f0e7" },
   mobileTabAdd: {
     width: 28,
     height: 28,
@@ -72,7 +70,6 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 14,
-    backgroundColor: "#285c3c",
   },
   mobileTabText: {
     width: "100%",
@@ -81,7 +78,6 @@ export const styles = StyleSheet.create({
     fontWeight: "600",
     textAlign: "center",
   },
-  mobileTabTextSelected: { color: "#285c3c", fontWeight: "800" },
   budgetHub: { gap: 12 },
   budgetHubEntry: { gap: 8 },
   budgetHubItem: {
@@ -455,7 +451,6 @@ export const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 12,
   },
-  dashboardShortcutSlot: { flex: 1, minWidth: 240 },
   leftToSpend: {
     padding: 18,
     gap: 4,

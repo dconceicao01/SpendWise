@@ -20,7 +20,7 @@ import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useTranslation } from "react-i18next";
 import Svg, { Path } from "react-native-svg";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { BudgetWorkspace } from "@/features/budget/BudgetWorkspace";
+import { AppModes } from "@/features/modes/AppModes";
 import {
   getPendingInvitation,
   subscribePendingInvitation,
@@ -312,7 +312,7 @@ export default function HomeScreen() {
     if (pendingInvitation) return <Redirect href={pendingInvitation} />;
     return (
       <SafeAreaView style={styles.safeArea}>
-        <BudgetWorkspace
+        <AppModes
           accessToken={session.access_token}
           onSignOut={signOut}
           userEmail={session.user.email ?? undefined}
