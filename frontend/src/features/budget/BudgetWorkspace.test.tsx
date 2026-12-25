@@ -118,6 +118,18 @@ it("creates a budget with its first period, categories and split", async () => {
   ]);
 });
 
+it("accepts a currency code typed letter by letter in the first budget", async () => {
+  await open();
+  await press("budget.createFirst");
+  for (const value of ["EU", "E", "", "U", "US"])
+    await type("budget.currency", value);
+  await press("budget.setup");
+  expect(screen.getByText("budget.currencyInvalid")).toBeTruthy();
+  await type("budget.currency", "USD");
+  expect(screen.getByLabelText("budget.currency").props.value).toBe("USD");
+  expect(screen.queryByText("budget.currencyInvalid")).toBeNull();
+});
+
 it("lets the person retry when the budgets cannot be loaded", async () => {
   seedHousehold(mockFake);
   mockFake.failures.set("listBudgets", 0);

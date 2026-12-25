@@ -1,3 +1,4 @@
+import { StatusBar } from "expo-status-bar";
 import { useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -123,6 +124,8 @@ export function ReceiptScanner({ disabled = false, onReceipt }: Props) {
         onRequestClose={() => setIsCameraOpen(false)}
         visible={isCameraOpen}
       >
+        {/* The only dark screen, so the phone's status icons turn white. */}
+        <StatusBar style="light" />
         <View style={styles.cameraScreen}>
           <Text style={styles.aim}>{t("receipt.aim")}</Text>
           <CameraView

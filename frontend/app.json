@@ -34,7 +34,7 @@
         }
       ]
     },
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "web": {
       "output": "static",
       "favicon": "./assets/images/favicon.png"

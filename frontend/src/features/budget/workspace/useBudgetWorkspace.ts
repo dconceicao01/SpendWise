@@ -80,7 +80,6 @@ export function useBudgetWorkspace(accessToken: string) {
     savings,
   });
   const { selectedBudget, selectedBudgetId } = data;
-  const { currency } = budgetForm;
 
   const percentageFormat = useMemo(
     () =>
@@ -93,10 +92,11 @@ export function useBudgetWorkspace(accessToken: string) {
     () =>
       new Intl.NumberFormat(i18n.language, {
         style: "currency",
-        currency: selectedBudget?.currency_code ?? currency,
+        // Not the code being typed in the budget form: an incomplete one throws.
+        currency: selectedBudget?.currency_code ?? "EUR",
         maximumFractionDigits: 4,
       }),
-    [currency, i18n.language, selectedBudget?.currency_code],
+    [i18n.language, selectedBudget?.currency_code],
   );
 
   function selectBudget(budgetId: string) {

@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, Text, View } from "react-native";
 import type { TFunction } from "i18next";
+import { TabIcon, type TabIconName } from "./TabIcon";
 import { Choice } from "./WorkspaceUi";
 import { styles } from "./styles";
 import type {
@@ -17,7 +18,7 @@ function MobileTab({
   selected,
   onPress,
 }: {
-  icon: string;
+  icon: TabIconName;
   label: string;
   accessibilityLabel?: string;
   isAdd?: boolean;
@@ -34,17 +35,14 @@ function MobileTab({
     >
       {isAdd ? (
         <View style={styles.mobileTabAdd}>
-          <Text style={styles.mobileTabAddIcon}>{icon}</Text>
+          <TabIcon name={icon} color="#fff" size={18} strokeWidth={2.5} />
         </View>
       ) : (
-        <Text
-          style={[
-            styles.mobileTabIcon,
-            selected && styles.mobileTabIconSelected,
-          ]}
-        >
-          {icon}
-        </Text>
+        <TabIcon
+          name={icon}
+          color={selected ? "#285c3c" : "#627168"}
+          strokeWidth={selected ? 2.25 : 1.75}
+        />
       )}
       <Text
         adjustsFontSizeToFit
@@ -72,22 +70,22 @@ export function MobileNavigation({
     key: MobileDestination;
     label: string;
     accessibilityLabel?: string;
-    icon: string;
+    icon: TabIconName;
   }[] = [
-    { key: "dashboard", label: t("mobileNav.home"), icon: "⌂" },
-    { key: "movement", label: t("mobileNav.movements"), icon: "↔" },
+    { key: "dashboard", label: t("mobileNav.home"), icon: "home" },
+    { key: "movement", label: t("mobileNav.movements"), icon: "activity" },
     ...(canAddExpense
       ? [
           {
             key: "newExpense" as const,
             label: t("mobileNav.add"),
             accessibilityLabel: t("mobileNav.addExpense"),
-            icon: "+",
+            icon: "add" as const,
           },
         ]
       : []),
-    { key: "statistics", label: t("mobileNav.statistics"), icon: "▥" },
-    { key: "budgets", label: t("mobileNav.budgets"), icon: "▤" },
+    { key: "statistics", label: t("mobileNav.statistics"), icon: "statistics" },
+    { key: "budgets", label: t("mobileNav.budgets"), icon: "budgets" },
   ];
 
   return (

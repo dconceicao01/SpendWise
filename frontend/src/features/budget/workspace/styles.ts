@@ -65,21 +65,15 @@ export const styles = StyleSheet.create({
   },
   mobileTabSelected: { backgroundColor: "#e6f0e7" },
   mobileTabAdd: {
-    width: 26,
-    height: 26,
+    width: 28,
+    height: 28,
+    // Rises above the other icons, so the labels line up.
+    marginTop: -6,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 13,
+    borderRadius: 14,
     backgroundColor: "#285c3c",
   },
-  mobileTabAddIcon: {
-    color: "#fff",
-    fontSize: 20,
-    fontWeight: "700",
-    lineHeight: 24,
-  },
-  mobileTabIcon: { color: "#627168", fontSize: 18, lineHeight: 20 },
-  mobileTabIconSelected: { color: "#285c3c" },
   mobileTabText: {
     width: "100%",
     color: "#627168",
