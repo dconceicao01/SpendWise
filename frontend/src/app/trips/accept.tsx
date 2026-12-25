@@ -8,6 +8,7 @@ import {
   rememberInvitation,
 } from "@/features/invitations/pending-invitation";
 import { useInvitationToken } from "@/features/invitations/useInvitationToken";
+import { rememberLastTrip } from "@/features/modes/app-mode";
 import { tripOperation } from "@/features/trips/trip-api";
 import { useTripCopy } from "@/features/trips/trip-copy";
 import { TripButton, tripStyles as s } from "@/features/trips/TripUi";
@@ -40,7 +41,13 @@ function AcceptTripInvitation({ token }: { token: string | null }) {
     setBusy(true);
     setFailed(false);
     try {
-      await tripOperation(session.access_token, "accept", { token });
+      const { id } = await tripOperation<{ id?: string }>(
+        session.access_token,
+        "accept",
+        { token },
+      );
+      // The trips open in the one that was just joined.
+      if (id) rememberLastTrip(id);
       setAccepted(true);
     } catch {
       setFailed(true);

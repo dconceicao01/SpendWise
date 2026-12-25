@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { router } from "expo-router";
+import { setAppMode } from "@/features/modes/app-mode";
 import { useAuth } from "@/auth/auth-context";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -134,7 +135,10 @@ function AcceptInvitation({ token }: { token: string | null }) {
         {!isLoading && session && (notice || !token) ? (
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.replace("/")}
+            onPress={() => {
+              setAppMode("budget");
+              router.replace("/");
+            }}
             style={[styles.button, styles.secondaryButton]}
           >
             <Text style={[styles.buttonText, styles.secondaryButtonText]}>

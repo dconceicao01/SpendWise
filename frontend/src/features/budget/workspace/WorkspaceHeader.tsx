@@ -2,16 +2,19 @@ import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Svg, { Circle, Path } from "react-native-svg";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { AppModeSwitch } from "@/features/modes/AppModeSwitch";
 import { styles } from "./styles";
 import type { BudgetWorkspaceState } from "./useBudgetWorkspace";
 import { useWorkspaceLayout } from "./useWorkspaceLayout";
 
 export function WorkspaceHeader({
   workspace,
+  onOpenTrips,
   onSignOut,
   userEmail,
 }: {
   workspace: BudgetWorkspaceState;
+  onOpenTrips: (selectedBudgetId: string) => void;
   onSignOut: () => void;
   userEmail?: string;
 }) {
@@ -25,6 +28,15 @@ export function WorkspaceHeader({
 
   return (
     <>
+      {/* Hidden in forms, where changing mode would lose what was typed. */}
+      {!isCreatingBudget &&
+      !editingBudgetId &&
+      workspaceView !== "newExpense" ? (
+        <AppModeSwitch
+          current="budget"
+          onChange={() => onOpenTrips(workspace.data.selectedBudgetId)}
+        />
+      ) : null}
       <View style={[styles.header, isCompact && styles.headerCompact]}>
         <View>
           {!hasBottomMenu ? (

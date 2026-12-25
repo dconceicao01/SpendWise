@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAndroidBack } from "@/lib/use-android-back";
 import { AccountSettings } from "@/features/profile/AccountSettings";
 import { DebtShortcut } from "@/features/debts/DebtShortcut";
-import { TripShortcut } from "@/features/trips/TripShortcut";
+import { ExpenseDestination } from "@/features/modes/ExpenseDestination";
 import { BudgetFormView } from "./workspace/BudgetFormView";
 import { BudgetListView, EmptyBudgets } from "./workspace/BudgetListView";
 import { BudgetSelector } from "./workspace/BudgetSelector";
@@ -30,12 +30,24 @@ import {
 } from "./workspace/WorkspaceNavigation";
 import { ActionButton } from "./workspace/WorkspaceUi";
 
-type Props = { accessToken: string; onSignOut: () => void; userEmail?: string };
+type Props = {
+  accessToken: string;
+  initialBudgetId?: string;
+  onOpenTrips: (selectedBudgetId: string) => void;
+  onSignOut: () => void;
+  userEmail?: string;
+};
 
-export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
+export function BudgetWorkspace({
+  accessToken,
+  initialBudgetId,
+  onOpenTrips,
+  onSignOut,
+  userEmail,
+}: Props) {
   const { t } = useTranslation();
   const { hasBottomMenu, isCompact, isNative } = useWorkspaceLayout();
-  const workspace = useBudgetWorkspace(accessToken);
+  const workspace = useBudgetWorkspace(accessToken, initialBudgetId);
   const { notice, isError } = workspace.feedback;
   const { workspaceView, tab, showAccountSettings, setShowAccountSettings } =
     workspace.navigation;
@@ -124,6 +136,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
       >
         <WorkspaceHeader
           workspace={workspace}
+          onOpenTrips={onOpenTrips}
           onSignOut={onSignOut}
           userEmail={userEmail}
         />
@@ -137,12 +150,9 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
         {workspaceView === "dashboard" &&
           (!budgets.length || budgetLoadFailed) &&
           !isCreatingBudget && (
-            <>
-              <TripShortcut />
-              <View style={styles.dashboardShortcuts}>
-                <DebtShortcut />
-              </View>
-            </>
+            <View style={styles.dashboardShortcuts}>
+              <DebtShortcut />
+            </View>
           )}
         {notice && !budgetLoadFailed ? (
           <Text
@@ -215,11 +225,12 @@ function SelectedBudgetView({
 
   return (
     <>
-      {workspaceView === "newExpense" && budgets.length === 1 ? (
-        <Text style={styles.entryTitle}>{selectedBudget?.name}</Text>
-      ) : (
+      {workspaceView === "newExpense" && selectedBudget ? (
+        <ExpenseDestination mode="budget" name={selectedBudget.name} />
+      ) : null}
+      {workspaceView !== "newExpense" || budgets.length > 1 ? (
         <BudgetSelector workspace={workspace} />
-      )}
+      ) : null}
       {workspaceView === "movement" ||
       workspaceView === "invoices" ||
       workspaceView === "settlement" ? (

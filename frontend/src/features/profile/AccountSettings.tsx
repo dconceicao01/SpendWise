@@ -22,6 +22,7 @@ type Props = {
   accessToken: string;
   onBack: () => void;
   onSignOut: () => void | Promise<void>;
+  backLabel?: string;
   showBack?: boolean;
 };
 
@@ -29,6 +30,7 @@ export function AccountSettings({
   accessToken,
   onBack,
   onSignOut,
+  backLabel,
   showBack = true,
 }: Props) {
   const { t } = useTranslation();
@@ -162,7 +164,7 @@ export function AccountSettings({
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.header}>
-        <View>
+        <View style={styles.headerTitle}>
           <Text style={styles.eyebrow}>SPENDWISE</Text>
           <Text accessibilityRole="header" style={styles.brand}>
             {t("account.title")}
@@ -172,7 +174,7 @@ export function AccountSettings({
           <LanguageSwitcher />
           {showBack ? (
             <Pressable accessibilityRole="button" onPress={onBack} hitSlop={8}>
-              <Text style={styles.link}>{t("account.back")}</Text>
+              <Text style={styles.link}>{backLabel ?? t("account.back")}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -548,6 +550,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 14,
   },
+  headerTitle: { flexShrink: 1 },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 14 },
   eyebrow: {
     color: "#35684b",

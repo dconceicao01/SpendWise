@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { DateInput } from "@/components/DateInput";
+import { ExpenseDestination } from "@/features/modes/ExpenseDestination";
 import { useTripCopy } from "./trip-copy";
 import { TripButton, TripField, tripStyles as s } from "./TripUi";
 import type { TripExpense, TripMember } from "./trip-api";
@@ -11,12 +12,14 @@ function today() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 export function TripExpenseForm({
+  tripName,
   members,
   initial,
   busy,
   onCancel,
   onSave,
 }: {
+  tripName: string;
   members: TripMember[];
   initial?: TripExpense;
   busy: boolean;
@@ -75,6 +78,7 @@ export function TripExpenseForm({
   return (
     <View style={s.card}>
       <Text style={s.heading}>{initial ? c.edit : c.add}</Text>
+      <ExpenseDestination mode="trips" name={tripName} />
       <TripField
         label={c.description}
         value={description}
@@ -89,7 +93,7 @@ export function TripExpenseForm({
         style={{
           minHeight: 46,
           borderWidth: 1,
-          borderColor: "#a9bcae",
+          borderColor: "#a9b8c6",
           borderRadius: 10,
           paddingHorizontal: 12,
           color: "#182e23",

@@ -1,6 +1,7 @@
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import type { TFunction } from "i18next";
-import { TabIcon, type TabIconName } from "./TabIcon";
+import { modeColors } from "@/features/modes/mode-colors";
+import { DesktopTabBar, MobileTabBar, type MobileTabItem } from "./TabBars";
 import { Choice } from "./WorkspaceUi";
 import { styles } from "./styles";
 import type {
@@ -9,51 +10,6 @@ import type {
   WorkspaceSection,
   WorkspaceView,
 } from "./types";
-
-function MobileTab({
-  icon,
-  label,
-  accessibilityLabel = label,
-  isAdd = false,
-  selected,
-  onPress,
-}: {
-  icon: TabIconName;
-  label: string;
-  accessibilityLabel?: string;
-  isAdd?: boolean;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="tab"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[styles.mobileTab, selected && styles.mobileTabSelected]}
-    >
-      {isAdd ? (
-        <View style={styles.mobileTabAdd}>
-          <TabIcon name={icon} color="#fff" size={18} strokeWidth={2.5} />
-        </View>
-      ) : (
-        <TabIcon
-          name={icon}
-          color={selected ? "#285c3c" : "#627168"}
-          strokeWidth={selected ? 2.25 : 1.75}
-        />
-      )}
-      <Text
-        adjustsFontSizeToFit
-        numberOfLines={1}
-        style={[styles.mobileTabText, selected && styles.mobileTabTextSelected]}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
 
 export function MobileNavigation({
   canAddExpense,
@@ -66,12 +22,7 @@ export function MobileNavigation({
   onSelect: (destination: MobileDestination) => void;
   t: TFunction;
 }) {
-  const destinations: {
-    key: MobileDestination;
-    label: string;
-    accessibilityLabel?: string;
-    icon: TabIconName;
-  }[] = [
+  const destinations: MobileTabItem<MobileDestination>[] = [
     { key: "dashboard", label: t("mobileNav.home"), icon: "home" },
     { key: "movement", label: t("mobileNav.movements"), icon: "activity" },
     ...(canAddExpense
@@ -81,6 +32,7 @@ export function MobileNavigation({
             label: t("mobileNav.add"),
             accessibilityLabel: t("mobileNav.addExpense"),
             icon: "add" as const,
+            isAdd: true,
           },
         ]
       : []),
@@ -89,19 +41,12 @@ export function MobileNavigation({
   ];
 
   return (
-    <View style={styles.mobileTabBar} accessibilityRole="tablist">
-      {destinations.map((destination) => (
-        <MobileTab
-          key={destination.key}
-          icon={destination.icon}
-          label={destination.label}
-          accessibilityLabel={destination.accessibilityLabel}
-          isAdd={destination.key === "newExpense"}
-          selected={current === destination.key}
-          onPress={() => onSelect(destination.key)}
-        />
-      ))}
-    </View>
+    <MobileTabBar
+      colors={modeColors.budget}
+      current={current}
+      onSelect={onSelect}
+      tabs={destinations}
+    />
   );
 }
 
@@ -126,37 +71,12 @@ export function DesktopNavigation({
   ];
 
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={styles.desktopNavigationScroll}
-    >
-      <View style={styles.desktopNavigation} accessibilityRole="tablist">
-        {destinations.map((destination) => (
-          <Pressable
-            key={destination.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: current === destination.key }}
-            onPress={() => onSelect(destination.key)}
-            style={[
-              styles.desktopNavigationItem,
-              current === destination.key &&
-                styles.desktopNavigationItemSelected,
-            ]}
-          >
-            <Text
-              style={[
-                styles.desktopNavigationText,
-                current === destination.key &&
-                  styles.desktopNavigationTextSelected,
-              ]}
-            >
-              {destination.label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-    </ScrollView>
+    <DesktopTabBar
+      colors={modeColors.budget}
+      current={current}
+      onSelect={onSelect}
+      tabs={destinations}
+    />
   );
 }
 

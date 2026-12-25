@@ -5,7 +5,13 @@ os acertos registam pagamentos feitos fora do SpendWise.
 
 ## Utilização
 
-1. Na página inicial, abre **Viagens** e cria um grupo com nome e moeda.
+A aplicação tem dois modos, **Orçamento** (verde) e **Viagens** (azul), num
+seletor no topo dos ecrãs principais. Abre no modo usado da última vez neste
+dispositivo e, em Viagens, na última viagem aberta. O seletor não aparece nos
+formulários, para não se perder o que foi escrito. O formulário de despesa diz
+sempre a que orçamento ou viagem ela vai ser adicionada.
+
+1. No topo, muda para **Viagens** e cria um grupo com nome e moeda.
 2. O dono cria um link de uso único, válido durante sete dias, e partilha-o
    com cada participante. O destinatário inicia sessão e abre o link.
 3. Regista a despesa, a pessoa que pagou e as quotas. A soma das quotas deve

@@ -16,11 +16,16 @@ import { useWorkspaceHistory } from "./useWorkspaceHistory";
 import { useWorkspaceNavigationState } from "./useWorkspaceNavigationState";
 
 /** Puts together the state and actions behind every view of the workspace. */
-export function useBudgetWorkspace(accessToken: string) {
+export function useBudgetWorkspace(accessToken: string, initialBudgetId = "") {
   const { i18n } = useTranslation();
   const feedback = useFeedback();
   const navigation = useWorkspaceNavigationState();
-  const data = useBudgetData({ accessToken, feedback, navigation });
+  const data = useBudgetData({
+    accessToken,
+    initialBudgetId,
+    feedback,
+    navigation,
+  });
   const movements = useMovementData({
     accessToken,
     feedback,
