@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Platform,
   Pressable,
-  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -16,6 +14,7 @@ import {
   type BudgetInvitation,
   type BudgetInvitationRole,
 } from "@/lib/spendwise-api";
+import { InvitationShare } from "@/features/invitations/InvitationShare";
 
 type Props = { accessToken: string; budgetId: string };
 type InvitationListItem = BudgetInvitation & { expired: boolean };
@@ -29,7 +28,9 @@ export function BudgetInvitations({ accessToken, budgetId }: Props) {
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState(false);
   const [role, setRole] = useState<BudgetInvitationRole>("CONTRIBUTOR");
-  const [createdLink, setCreatedLink] = useState("");
+  const [created, setCreated] = useState<{ id: string; link: string } | null>(
+    null,
+  );
   const [notice, setNotice] = useState("");
   const [isError, setIsError] = useState(false);
   const [reload, setReload] = useState(0);
@@ -94,14 +95,16 @@ export function BudgetInvitations({ accessToken, budgetId }: Props) {
     setEmailError(false);
     setIsError(false);
     setNotice("");
-    setCreatedLink("");
+    setCreated(null);
     try {
       const invitation = await spendwiseApi.createBudgetInvitation(
         accessToken,
         budgetId,
         { email: normalizedEmail, role },
       );
-      setCreatedLink(invitation.invitation_link ?? "");
+      if (invitation.invitation_link) {
+        setCreated({ id: invitation.id, link: invitation.invitation_link });
+      }
       setEmail("");
       setNotice(t("invitation.created"));
       setReload((current) => current + 1);
@@ -123,6 +126,7 @@ export function BudgetInvitations({ accessToken, budgetId }: Props) {
         budgetId,
         invitationId,
       );
+      if (created?.id === invitationId) setCreated(null);
       setNotice(t("invitation.revoked"));
       setReload((current) => current + 1);
     } catch {
@@ -130,27 +134,6 @@ export function BudgetInvitations({ accessToken, budgetId }: Props) {
       setNotice(t("invitation.revokeError"));
     } finally {
       setIsSaving(false);
-    }
-  }
-
-  async function shareLink() {
-    if (!createdLink) return;
-    try {
-      if (Platform.OS === "web") {
-        if (typeof navigator === "undefined" || !navigator.clipboard) {
-          setIsError(true);
-          setNotice(t("invitation.copyError"));
-          return;
-        }
-        await navigator.clipboard.writeText(createdLink);
-        setIsError(false);
-        setNotice(t("invitation.copied"));
-        return;
-      }
-      await Share.share({ message: createdLink });
-    } catch {
-      setIsError(true);
-      setNotice(t("invitation.shareError"));
     }
   }
 
@@ -181,28 +164,11 @@ export function BudgetInvitations({ accessToken, budgetId }: Props) {
         </Text>
       ) : null}
 
-      {createdLink ? (
+      {created ? (
         <View style={styles.linkCard}>
           <Text style={styles.linkTitle}>{t("invitation.linkReady")}</Text>
-          <Text selectable style={styles.linkText}>
-            {createdLink}
-          </Text>
           <Text style={styles.description}>{t("invitation.linkWarning")}</Text>
-          <View style={styles.actions}>
-            <ActionButton
-              label={
-                Platform.OS === "web"
-                  ? t("invitation.copyLink")
-                  : t("invitation.shareLink")
-              }
-              onPress={() => void shareLink()}
-            />
-            <ActionButton
-              label={t("invitation.hideLink")}
-              onPress={() => setCreatedLink("")}
-              secondary
-            />
-          </View>
+          <InvitationShare key={created.link} link={created.link} />
         </View>
       ) : null}
 
@@ -333,27 +299,19 @@ function ActionButton({
   label,
   onPress,
   disabled = false,
-  secondary = false,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
-  secondary?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
-      style={[
-        styles.action,
-        secondary && styles.secondaryAction,
-        disabled && styles.disabled,
-      ]}
+      style={[styles.action, disabled && styles.disabled]}
     >
-      <Text style={[styles.actionText, secondary && styles.secondaryText]}>
-        {label}
-      </Text>
+      <Text style={styles.actionText}>{label}</Text>
     </Pressable>
   );
 }
@@ -397,9 +355,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 16,
   },
-  secondaryAction: { backgroundColor: "#e6f0e7" },
   actionText: { color: "#fff", fontSize: 14, fontWeight: "700" },
-  secondaryText: { color: "#234b34" },
   disabled: { opacity: 0.55 },
   roleChoice: {
     borderColor: "#bdcbbf",
@@ -417,7 +373,6 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   linkTitle: { color: "#18291f", fontSize: 15, fontWeight: "700" },
-  linkText: { color: "#234b34", fontSize: 14, lineHeight: 20 },
   invitationRow: {
     flexDirection: "row",
     alignItems: "center",

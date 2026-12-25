@@ -1,5 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page, type Route } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type Route,
+} from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { prepareZXingModule, readBarcodes } from "zxing-wasm/reader";
 
 const budgetId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const periodId = "pppppppp-pppp-4ppp-8ppp-pppppppppppp";
@@ -812,6 +821,46 @@ async function signIn(page: Page) {
   await page.getByRole("button", { name: "Create my first budget" }).click();
 }
 
+async function stubClipboard(page: Page, works: boolean) {
+  await page.evaluate((canCopy) => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          if (!canCopy) throw new Error("Clipboard blocked");
+          (window as { copiedText?: string }).copiedText = text;
+        },
+      },
+    });
+  }, works);
+}
+
+function copiedText(page: Page) {
+  return page.evaluate(
+    () => (window as { copiedText?: string }).copiedText ?? "",
+  );
+}
+
+/** Reads the code from a picture of the screen, as a phone camera would. */
+async function scanQrCode(qrCode: Locator) {
+  prepareZXingModule({
+    overrides: {
+      wasmBinary: new Uint8Array(
+        readFileSync(
+          createRequire(import.meta.url).resolve(
+            "zxing-wasm/reader/zxing_reader.wasm",
+          ),
+        ),
+      ).buffer,
+    },
+  });
+  const [result] = await readBarcodes(
+    new Uint8Array(await qrCode.screenshot()),
+    { formats: ["QRCode"] },
+  );
+  return result?.text;
+}
+
 test("authentication controls are labeled and keyboard accessible", async ({
   page,
 }) => {
@@ -1193,17 +1242,95 @@ test("creates and revokes a one-time invitation for a shared budget", async ({
   await page.getByRole("button", { name: "Create invitation" }).click();
 
   await expect(
-    page.getByText(/Invitation created\. Copy or share the link now/),
+    page.getByText(/Invitation created\. Hand it over now/),
   ).toBeVisible();
-  await expect(page.getByText(/#token=synthetic-one-time-token/)).toBeVisible();
   await expect(page.getByText("friend@example.test")).toBeVisible();
-  await page.getByRole("button", { name: "Hide link" }).click();
-  await expect(page.getByText(/#token=synthetic-one-time-token/)).toHaveCount(
-    0,
-  );
+  const link =
+    "https://spendwise.example.test/invitations/accept#token=synthetic-one-time-token";
+  await expect(page.getByText(link)).toHaveCount(0);
+
+  await stubClipboard(page, true);
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.getByText("Link copied.")).toBeVisible();
+  expect(await copiedText(page)).toBe(link);
+  await expect(page.getByText(link)).toHaveCount(0);
+
+  const qrCode = page.getByRole("img", { name: "Invitation QR code" });
+  await expect(qrCode).toHaveCount(0);
+  await page.getByRole("button", { name: "Show QR code" }).click();
+  expect(await scanQrCode(qrCode)).toBe(link);
+  await page.getByRole("button", { name: "Hide QR code" }).click();
+  await expect(qrCode).toHaveCount(0);
+
+  await stubClipboard(page, false);
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.getByText(link)).toBeVisible();
+
   await page.getByRole("button", { name: "Revoke" }).click();
   await expect(page.getByText("Invitation revoked.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy link" })).toHaveCount(0);
   await expect(page.getByText(/· Revoked/)).toBeVisible();
+});
+
+test("shows a trip invitation as a QR code only when asked", async ({
+  page,
+}) => {
+  await enableEnglish(page);
+  await mockSignIn(page);
+  await mockBudgetApi(page);
+  const trip = { id: "t1", name: "Lisbon", currency: "EUR", role: "OWNER" };
+  let created = 0;
+  await page.route("**/api/v1/trips/operations", async (route) => {
+    const { action } = route.request().postDataJSON() as { action: string };
+    const results: Record<string, unknown> = {
+      list: [{ ...trip, total: 0, memberCount: 1 }],
+      get: {
+        ...trip,
+        myMemberId: "m1",
+        syncMode: null,
+        members: [{ id: "m1", name: "Pilot", role: "OWNER", active: true }],
+        expenses: [],
+        hasMore: false,
+        statistics: { total: 0, categories: [], days: [], participants: [] },
+        settlements: [],
+        links: [],
+      },
+    };
+    if (action === "invite") created += 1;
+    await route.fulfill({
+      json: results[action] ?? {
+        url: `https://spendwise.example.test/trips/accept#token=trip-${created}`,
+      },
+    });
+  });
+  await page.goto("/");
+  await signIn(page);
+  await page.goto("/trips");
+  await page.getByRole("button", { name: /Lisbon/ }).click();
+  await page.getByRole("button", { name: "Create invitation" }).click();
+
+  const qrCode = page.getByRole("img", { name: "Invitation QR code" });
+  await stubClipboard(page, true);
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.getByText("Link copied.")).toBeVisible();
+  expect(await copiedText(page)).toContain("#token=trip-1");
+  await expect(page.getByText(/#token=/)).toHaveCount(0);
+  await expect(qrCode).toHaveCount(0);
+  await page.getByRole("button", { name: "Show QR code" }).click();
+  expect(await scanQrCode(qrCode)).toBe(
+    "https://spendwise.example.test/trips/accept#token=trip-1",
+  );
+  const audit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    // Trip pages opened by address have no page title yet.
+    .disableRules(["document-title"])
+    .analyze();
+  expect(audit.violations).toEqual([]);
+
+  await page.getByRole("button", { name: "Create invitation" }).click();
+  await expect(qrCode).toHaveCount(0);
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect.poll(() => copiedText(page)).toContain("#token=trip-2");
 });
 
 test("shows goal progress, a period estimate and the goal's reservation history", async ({

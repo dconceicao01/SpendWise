@@ -3,12 +3,12 @@ import {
   ActivityIndicator,
   SafeAreaView,
   ScrollView,
-  Share,
   Text,
   View,
 } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "@/auth/auth-context";
+import { InvitationShare } from "@/features/invitations/InvitationShare";
 import { useAndroidBack } from "@/lib/use-android-back";
 import {
   tripOperation,
@@ -199,7 +199,7 @@ export function TripsWorkspace() {
       >
         <View style={s.row}>
           <TripButton onPress={() => router.replace("/")}>{c.back}</TripButton>
-          {tripId && <TripButton onPress={backToList}>{c.list}</TripButton>}
+          {!!tripId && <TripButton onPress={backToList}>{c.list}</TripButton>}
         </View>
         <Text style={s.title}>{trip?.name ?? c.title}</Text>
         <Text style={s.muted}>{c.virtual}</Text>
@@ -219,7 +219,7 @@ export function TripsWorkspace() {
             <TripButton onPress={retry}>{c.retry}</TripButton>
           </View>
         )}
-        {token && !tripId && (
+        {!!token && !tripId && (
           <>
             <View style={s.card}>
               <Text style={s.heading}>{c.list}</Text>
@@ -270,7 +270,7 @@ export function TripsWorkspace() {
             )}
           </>
         )}
-        {token && tripId && trip && (
+        {!!token && !!tripId && trip && (
           <>
             <View style={s.row}>
               {(["overview", "expenses", "balances", "stats"] as const).map(
@@ -356,18 +356,7 @@ export function TripsWorkspace() {
                   {!!inviteUrl && (
                     <>
                       <Text style={s.muted}>{c.linkHint}</Text>
-                      <Text selectable style={s.text}>
-                        {inviteUrl}
-                      </Text>
-                      <TripButton
-                        onPress={() =>
-                          void Share.share({ message: inviteUrl }).catch(() =>
-                            setFailed(true),
-                          )
-                        }
-                      >
-                        {c.share}
-                      </TripButton>
+                      <InvitationShare key={inviteUrl} link={inviteUrl} />
                     </>
                   )}
                 </View>

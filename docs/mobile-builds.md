@@ -33,6 +33,8 @@ A leitura do código QR das faturas acrescenta módulos nativos (`expo-camera`, 
 
 No Android, os links `https://spendwise-web-staging.vercel.app/invitations/accept` e `/trips/accept` abrem a aplicação quando está instalada; sem ela, abrem o site. Os restantes endereços abrem sempre o site. Quem não tiver sessão iniciada volta ao convite depois de entrar. O convite fica apenas em memória: se a aplicação for fechada entretanto, é preciso abrir o link outra vez.
 
+O botão **Mostrar código QR**, nos convites de orçamentos e de viagens, mostra esse mesmo link para ser lido com a câmara do telemóvel. O código é desenhado no dispositivo, sem enviar o convite a nenhum serviço, e só aparece quando é pedido, porque uma fotografia do código equivale ao link. O link em si não aparece no ecrã: usa-se **Partilhar** na aplicação ou **Copiar link** no site, e só é mostrado se essa ação falhar.
+
 Isto depende de duas partes que têm de coincidir:
 
 - o `intentFilters` com `autoVerify` em `frontend/app.json`, que só entra num build nativo novo;
