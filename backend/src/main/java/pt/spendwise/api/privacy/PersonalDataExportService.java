@@ -18,7 +18,9 @@ import pt.spendwise.api.budget.ExpenseSchedulesUnavailableException;
 import pt.spendwise.api.budget.IncomeScheduleResponse;
 import pt.spendwise.api.budget.IncomeScheduleService;
 import pt.spendwise.api.budget.ExpenseLabelService;
+import pt.spendwise.api.budget.BudgetType;
 import pt.spendwise.api.budget.SavingsGoalService;
+import pt.spendwise.api.settlement.BudgetSettlementService;
 
 @Service
 public class PersonalDataExportService {
@@ -35,6 +37,7 @@ public class PersonalDataExportService {
     private final ExpenseScheduleService expenseScheduleService;
     private final ExpenseLabelService expenseLabelService;
     private final SavingsGoalService savingsGoalService;
+    private final BudgetSettlementService settlementService;
 
     public PersonalDataExportService(
             PrivacyExportRepository exportRepository,
@@ -46,7 +49,8 @@ public class PersonalDataExportService {
             IncomeScheduleService scheduleService,
             ExpenseScheduleService expenseScheduleService,
             ExpenseLabelService expenseLabelService,
-            SavingsGoalService savingsGoalService) {
+            SavingsGoalService savingsGoalService,
+            BudgetSettlementService settlementService) {
         this.exportRepository = exportRepository;
         this.budgetService = budgetService;
         this.periodService = periodService;
@@ -57,6 +61,7 @@ public class PersonalDataExportService {
         this.expenseScheduleService = expenseScheduleService;
         this.expenseLabelService = expenseLabelService;
         this.savingsGoalService = savingsGoalService;
+        this.settlementService = settlementService;
     }
 
     public PersonalDataExport exportForCurrentUser() {
@@ -102,7 +107,19 @@ public class PersonalDataExportService {
                         .toList(),
                 exportExpenseSchedules(budgetId),
                 savingsGoalService.listGoals(budgetId),
-                savingsGoalService.listReservations(budgetId));
+                savingsGoalService.listReservations(budgetId),
+                exportSettlement(budget));
+    }
+
+    /** Null for personal budgets and while the database does not support balances. */
+    private ExportSettlement exportSettlement(BudgetResponse budget) {
+        if (budget.budgetType() != BudgetType.SHARED) {
+            return null;
+        }
+        return settlementService.find(budget.id())
+                .map(settlement -> ExportSettlement.of(
+                        settlement, settlementService.listExpensePayments(budget.id(), null)))
+                .orElse(null);
     }
 
     private ExportIncomeSchedule exportSchedule(IncomeScheduleResponse row) {

@@ -13,6 +13,7 @@ import { MovementView } from "./workspace/MovementView";
 import { PeriodSection } from "./workspace/PeriodSection";
 import { SavingsGoalDetail } from "./workspace/SavingsGoalDetail";
 import { SavingsGoalsView } from "./workspace/SavingsGoalsView";
+import { SettlementView } from "./workspace/SettlementView";
 import { StatisticsView } from "./workspace/StatisticsView";
 import { styles } from "./workspace/styles";
 import {
@@ -104,7 +105,7 @@ export function BudgetWorkspace({ accessToken, onSignOut, userEmail }: Props) {
   const currentDestination =
     workspaceView === "savings"
       ? "budgets"
-      : workspaceView === "invoices"
+      : workspaceView === "invoices" || workspaceView === "settlement"
         ? "movement"
         : workspaceView;
 
@@ -198,6 +199,7 @@ function SelectedBudgetView({
   const { activeCategories, budgets, selectedBudget, selectedPeriodId } =
     workspace.data;
   const { selectedSavingsGoal } = workspace.savings;
+  const { isAvailable: showSettlement } = workspace.settlement;
   const { openSection } = workspace.actions;
   const canRecordMovements = Boolean(
     selectedPeriodId && activeCategories.length,
@@ -210,10 +212,13 @@ function SelectedBudgetView({
       ) : (
         <BudgetSelector workspace={workspace} />
       )}
-      {workspaceView === "movement" || workspaceView === "invoices" ? (
+      {workspaceView === "movement" ||
+      workspaceView === "invoices" ||
+      workspaceView === "settlement" ? (
         <SectionNavigation
           view={workspaceView}
           selectedMovement={tab}
+          showSettlement={showSettlement}
           onSelect={openSection}
           t={t}
         />
@@ -227,21 +232,31 @@ function SelectedBudgetView({
                 ? t("movement.invoiceListTitle")
                 : workspaceView === "savings"
                   ? t("savings.title")
-                  : t(`movement.${tab}`)}
+                  : workspaceView === "settlement"
+                    ? t("settlement.title")
+                    : t(`movement.${tab}`)}
           </Text>
           <Text style={styles.muted}>
             {workspaceView === "invoices"
               ? t("movement.invoiceListDescription")
               : workspaceView === "savings"
                 ? t("savings.description")
-                : t("dashboard.detailDescription")}
+                : workspaceView === "settlement"
+                  ? t("settlement.description")
+                  : t("dashboard.detailDescription")}
           </Text>
         </View>
       ) : null}
-      <PeriodSection workspace={workspace} />
+      {workspaceView === "settlement" ? (
+        // Balances add up over every period, so there is no period to choose.
+        <SettlementView workspace={workspace} />
+      ) : (
+        <PeriodSection workspace={workspace} />
+      )}
       {!activeCategories.length &&
       workspaceView !== "invoices" &&
-      workspaceView !== "savings" ? (
+      workspaceView !== "savings" &&
+      workspaceView !== "settlement" ? (
         <Text style={styles.muted}>{t("budget.noAllocation")}</Text>
       ) : null}
       {canRecordMovements ||

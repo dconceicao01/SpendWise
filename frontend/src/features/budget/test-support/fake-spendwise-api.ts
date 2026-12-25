@@ -6,8 +6,10 @@ import {
   type BudgetCategory,
   type BudgetMember,
   type BudgetPeriod,
+  type BudgetSettlement,
   type ExpenseEntry,
   type ExpenseLabel,
+  type ExpensePayment,
   type ExpenseSchedule,
   type IncomeCorrection,
   type IncomeEntry,
@@ -54,6 +56,8 @@ export function createFakeApi() {
     expenseSchedules: [] as ExpenseSchedule[],
     goals: [] as SavingsGoal[],
     reservations: [] as SavingsReservation[],
+    payments: [] as ExpensePayment[],
+    settlement: null as BudgetSettlement | null,
   };
   const calls: { method: ApiMethod; args: unknown[] }[] = [];
   const failures = new Map<ApiMethod, number>();
@@ -288,6 +292,51 @@ export function createFakeApi() {
       };
       state.expenses.unshift(created);
       return created;
+    },
+    getSettlement: async () => {
+      if (!state.settlement) throw new SpendWiseApiError(404);
+      return state.settlement;
+    },
+    listExpensePayments: async () => ({
+      payments: [...state.payments],
+      trip_expense_ids: [],
+    }),
+    createSharedExpense: async (token, budgetId, expense, payment) => {
+      const { id } = await handlers.createExpense!(token, budgetId, expense);
+      state.payments.push({ expense_id: id, ...payment });
+      return { id };
+    },
+    setExpensePayment: async (_token, _budgetId, expenseId, payment) => {
+      state.payments = state.payments.filter(
+        (item) => item.expense_id !== expenseId,
+      );
+      if (payment) state.payments.push({ expense_id: expenseId, ...payment });
+    },
+    recordSettlement: async (_token, _budgetId, input) => {
+      const settlement = state.settlement!;
+      state.settlement = {
+        ...settlement,
+        members: settlement.members.map((member) => ({
+          ...member,
+          balance:
+            member.member_id === input.from_member_id
+              ? member.balance + input.amount
+              : member.member_id === input.to_member_id
+                ? member.balance - input.amount
+                : member.balance,
+        })),
+        suggestions: [],
+        settlements: [
+          {
+            ...input,
+            id: newId("settlement"),
+            recorded_by_member_id: settlement.my_member_id!,
+            created_at: "2026-12-15T12:00:00Z",
+            voided_at: null,
+          },
+        ],
+      };
+      return state.settlement;
     },
     updateExpenseLabel: async (_token, _budgetId, expenseId, labelId) =>
       change(state.expenses, expenseId, {
@@ -531,4 +580,29 @@ export function seedHousehold(fake: ReturnType<typeof createFakeApi>) {
     created_at: "2026-11-01",
     updated_at: "2026-11-01",
   });
+}
+
+/** Turns the household into a flat where Rui owes the signed-in owner 40. */
+export function shareHousehold(fake: ReturnType<typeof createFakeApi>) {
+  const { state } = fake;
+  state.budgets[0] = { ...state.budgets[0], budget_type: "SHARED" };
+  const member = { role: "CONTRIBUTOR" as const, active: true, balance: 0 };
+  state.settlement = {
+    available: true,
+    my_member_id: "me",
+    in_use: true,
+    members: [
+      {
+        ...member,
+        member_id: "me",
+        display_name: "Ana",
+        role: "OWNER",
+        balance: 40,
+      },
+      { ...member, member_id: "rui", display_name: "Rui", balance: -40 },
+      { ...member, member_id: "eva", display_name: "Eva", role: "VIEWER" },
+    ],
+    suggestions: [{ from_member_id: "rui", to_member_id: "me", amount: 40 }],
+    settlements: [],
+  };
 }

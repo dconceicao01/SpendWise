@@ -9,6 +9,7 @@ import type { AnnualStatistics } from "./useAnnualStatistics";
 import type { BudgetData } from "./useBudgetData";
 import type { Feedback } from "./useFeedback";
 import type { MovementData } from "./useMovementData";
+import type { Settlement } from "./useSettlement";
 import { numberValue } from "./workspace-rules";
 
 export function useExpenseEdit({
@@ -17,12 +18,14 @@ export function useExpenseEdit({
   data,
   movements,
   annual,
+  settlement,
 }: {
   accessToken: string;
   feedback: Feedback;
   data: BudgetData;
   movements: MovementData;
   annual: AnnualStatistics;
+  settlement: Settlement;
 }) {
   const { t, i18n } = useTranslation();
   const { setFieldErrors, setIsError, setIsSaving, setNotice } = feedback;
@@ -107,6 +110,8 @@ export function useExpenseEdit({
         message: t("movement.expenseUpdated"),
         isError: false,
       });
+      // A new amount also changes who owes whom.
+      if (amountDelta) await settlement.reload();
       await loadMovements();
       setAnnualRefreshKey((current) => current + 1);
     } catch {

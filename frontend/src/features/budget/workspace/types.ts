@@ -13,11 +13,13 @@ export type WorkspaceView =
   | "newExpense"
   | "statistics"
   | "invoices"
-  | "savings";
+  | "savings"
+  | "settlement";
 export type MobileDestination = WorkspaceView | "profile";
 export type BudgetAllocationSummary = {
   items: { categoryId: string; name: string; percentage: number }[];
   loading: boolean;
   failed: boolean;
 };
-export type WorkspaceSection = "budgets" | "savings" | MovementTab | "invoices";
+export type WorkspaceSection =
+  "budgets" | "savings" | MovementTab | "invoices" | "settlement";

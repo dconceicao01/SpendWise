@@ -26,6 +26,11 @@ import pt.spendwise.api.budget.IncomeCorrectionAllocationResponse;
 import pt.spendwise.api.budget.IncomeCorrectionResponse;
 import pt.spendwise.api.budget.ExpenseLabelService;
 import pt.spendwise.api.budget.SavingsGoalService;
+import pt.spendwise.api.authorization.BudgetRole;
+import pt.spendwise.api.settlement.BudgetSettlement;
+import pt.spendwise.api.settlement.BudgetSettlementService;
+import pt.spendwise.api.settlement.ExpensePayments;
+import pt.spendwise.api.settlement.ExpenseShare;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -46,6 +51,7 @@ class PersonalDataExportServiceTest {
     private ExpenseScheduleService expenseScheduleService;
     private ExpenseLabelService expenseLabelService;
     private SavingsGoalService savingsGoalService;
+    private BudgetSettlementService settlementService;
     private PersonalDataExportService service;
 
     @BeforeEach
@@ -60,9 +66,10 @@ class PersonalDataExportServiceTest {
         expenseScheduleService = mock(ExpenseScheduleService.class);
         expenseLabelService = mock(ExpenseLabelService.class);
         savingsGoalService = mock(SavingsGoalService.class);
+        settlementService = mock(BudgetSettlementService.class);
         service = new PersonalDataExportService(exportRepository, budgetService, periodService, categoryService,
                 allocationService, movementService, scheduleService, expenseScheduleService, expenseLabelService,
-                savingsGoalService);
+                savingsGoalService, settlementService);
     }
 
     @Test
@@ -110,6 +117,40 @@ class PersonalDataExportServiceTest {
         verify(periodService).list(BUDGET_ID);
         verify(categoryService).list(BUDGET_ID);
         verify(allocationService).list(BUDGET_ID);
+    }
+
+    @Test
+    void exportsOnlyTheOwnPartOfSharedBalances() {
+        UUID me = UUID.randomUUID();
+        UUID other = UUID.randomUUID();
+        UUID expense = UUID.randomUUID();
+        UUID payment = UUID.randomUUID();
+        Instant paidAt = Instant.parse("2026-12-24T10:00:00Z");
+        when(budgetService.listForCurrentUser()).thenReturn(List.of(
+                new BudgetResponse(BUDGET_ID, "Flat", BudgetType.SHARED, "EUR", null, null, null)));
+        when(settlementService.find(BUDGET_ID)).thenReturn(Optional.of(new BudgetSettlement(me, true,
+                List.of(new BudgetSettlement.Member(me, "Me", BudgetRole.OWNER, true, new BigDecimal("-10")),
+                        new BudgetSettlement.Member(other, "Other", BudgetRole.CONTRIBUTOR, true, BigDecimal.TEN)),
+                List.of(new BudgetSettlement.Payment(payment, me, other, me, new BigDecimal("20"), paidAt, null)))));
+        when(settlementService.listExpensePayments(BUDGET_ID, null)).thenReturn(new ExpensePayments(List.of(
+                new ExpensePayments.ExpensePayment(expense, other, List.of(
+                        new ExpenseShare(me, new BigDecimal("30")), new ExpenseShare(other, new BigDecimal("30")))),
+                new ExpensePayments.ExpensePayment(UUID.randomUUID(), other, List.of(
+                        new ExpenseShare(other, new BigDecimal("5"))))), List.of()));
+
+        assertThat(service.exportForCurrentUser().budgets().getFirst().settlement()).isEqualTo(new ExportSettlement(
+                new BigDecimal("-10"),
+                List.of(new ExportSettlement.Expense(expense, false, new BigDecimal("30"))),
+                List.of(new ExportSettlement.Payment(payment, "PAID", new BigDecimal("20"), paidAt, null))));
+    }
+
+    @Test
+    void exportsSharedBudgetsWhileBalancesAreUnavailable() {
+        when(budgetService.listForCurrentUser()).thenReturn(List.of(
+                new BudgetResponse(BUDGET_ID, "Flat", BudgetType.SHARED, "EUR", null, null, null)));
+        when(settlementService.find(BUDGET_ID)).thenReturn(Optional.empty());
+
+        assertThat(service.exportForCurrentUser().budgets().getFirst().settlement()).isNull();
     }
 
     @Test

@@ -10,6 +10,7 @@ import {
   EntryList,
   FieldError,
 } from "./WorkspaceUi";
+import { ExpensePayer } from "./ExpensePayer";
 import { styles } from "./styles";
 import type { BudgetWorkspaceState } from "./useBudgetWorkspace";
 
@@ -266,6 +267,7 @@ function ExpenseHistory({ workspace }: { workspace: BudgetWorkspaceState }) {
                 {formatAmount.format(amount ? -amount : 0)}
               </Text>
             </View>
+            <ExpensePayer workspace={workspace} expense={item} />
             {result ? (
               <Text
                 accessibilityLiveRegion="polite"
