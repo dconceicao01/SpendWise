@@ -7,19 +7,92 @@ import type { Debt, DebtDirection, DebtInput } from "@/lib/spendwise-api";
 // The database keeps four decimals, so whole ten-thousandths add up exactly.
 const scale = 10_000;
 
-export function totalsByCurrency(debts: Debt[], direction: DebtDirection) {
-  const totals = new Map<string, number>();
-  for (const debt of debts) {
-    if (debt.direction !== direction || !debt.remaining) continue;
-    totals.set(
-      debt.currency_code,
-      (totals.get(debt.currency_code) ?? 0) +
-        Math.round(debt.remaining * scale),
-    );
-  }
+/** Above zero when the other person owes, below zero when the owner does. */
+export type Balance = { currency: string; amount: number };
+
+function signed(direction: DebtDirection, amount: number) {
+  const units = Math.round(amount * scale);
+  return direction === "OWED_TO_ME" ? units : -units;
+}
+
+function addTo(totals: Map<string, number>, key: string, units: number) {
+  totals.set(key, (totals.get(key) ?? 0) + units);
+}
+
+function sorted(totals: Map<string, number>): Balance[] {
   return [...totals]
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([currency, units]) => ({ currency, amount: units / scale }));
+}
+
+/**
+ * What is left between the owner and one person, in each currency with unpaid
+ * debts. The amount is zero when both sides cancel out.
+ */
+export function personBalances(debts: Debt[]) {
+  const totals = new Map<string, number>();
+  for (const debt of debts)
+    if (debt.remaining)
+      addTo(totals, debt.currency_code, signed(debt.direction, debt.remaining));
+  return sorted(totals);
+}
+
+export function debtsByPerson(debts: Debt[]) {
+  const people = new Map<string, Debt[]>();
+  for (const debt of debts)
+    people.set(debt.person_id, [...(people.get(debt.person_id) ?? []), debt]);
+  return people;
+}
+
+/** Adds up the balance of each person, so that it matches the list of people. */
+export function totalsByCurrency(debts: Debt[], direction: DebtDirection) {
+  const totals = new Map<string, number>();
+  for (const personDebts of debtsByPerson(debts).values())
+    for (const { currency, amount } of personBalances(personDebts)) {
+      const units = signed(direction, amount);
+      if (units > 0) addTo(totals, currency, units);
+    }
+  return sorted(totals);
+}
+
+export type JointPayment = {
+  id: string;
+  /** Removing any part removes the whole payment. */
+  part: { debtId: string; paymentId: string };
+  paidOn: string;
+  currency: string;
+  amount: number;
+};
+
+/** Payments that covered several debts of one person, most recent first. */
+export function jointPayments(debts: Debt[]): JointPayment[] {
+  const joint = new Map<string, JointPayment & { units: number }>();
+  for (const debt of debts)
+    for (const payment of debt.payments) {
+      if (!payment.joint_id) continue;
+      const units = signed(debt.direction, payment.amount);
+      const found = joint.get(payment.joint_id);
+      if (found) found.units += units;
+      else
+        joint.set(payment.joint_id, {
+          id: payment.joint_id,
+          part: { debtId: debt.id, paymentId: payment.id },
+          paidOn: payment.paid_on,
+          currency: debt.currency_code,
+          amount: 0,
+          units,
+        });
+    }
+  return [...joint.values()]
+    .map(({ units, ...payment }) => ({
+      ...payment,
+      amount: Math.abs(units) / scale,
+    }))
+    .sort((left, right) => right.paidOn.localeCompare(left.paidOn));
+}
+
+export function hasJointPayment(debt: Debt) {
+  return debt.payments.some((payment) => payment.joint_id);
 }
 
 export function isOverdue(debt: Debt, today: string) {

@@ -1,215 +1,164 @@
 import { useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { useAuth } from "@/auth/auth-context";
-import { useAndroidBack } from "@/lib/use-android-back";
 import {
   ActionButton,
-  InlineLoadFailure,
   SecondaryActionButton,
 } from "@/features/budget/workspace/WorkspaceUi";
 import { styles } from "@/features/budget/workspace/styles";
 import { useWorkspaceLayout } from "@/features/budget/workspace/useWorkspaceLayout";
+import { today } from "@/features/budget/workspace/workspace-rules";
+import { useAndroidBack } from "@/lib/use-android-back";
 import {
   spendwiseApi,
   type Debt,
   type DebtDirection,
+  type DebtList,
+  type DebtPerson,
 } from "@/lib/spendwise-api";
-import { DebtCard, type OpenPanel } from "./DebtCard";
+import { BalanceLines } from "./BalanceLines";
 import { DebtForm } from "./DebtForm";
-import { formatMoney, totalsByCurrency } from "./debt-rules";
-import { useDebts, type Debts } from "./useDebts";
+import { DebtsScreen } from "./DebtsScreen";
+import { PersonForm } from "./PersonForm";
+import {
+  debtsByPerson,
+  formatMoney,
+  isOverdue,
+  totalsByCurrency,
+} from "./debt-rules";
+import type { Debts } from "./useDebts";
 
 const pageSize = 20;
 
 export function DebtsWorkspace() {
   const { t } = useTranslation();
-  const { session, isLoading } = useAuth();
-  const { isCompact } = useWorkspaceLayout();
-  const goHome = () =>
-    router.canGoBack() ? router.back() : router.replace("/");
-
   return (
-    <SafeAreaView style={styles.mobileWorkspaceShell}>
-      <ScrollView
-        contentContainerStyle={[styles.page, isCompact && styles.pageCompact]}
-        keyboardShouldPersistTaps="handled"
-      >
-        <SecondaryActionButton label={t("debts.back")} onPress={goHome} />
+    <DebtsScreen
+      backLabel={t("debts.back")}
+      header={
         <View style={styles.detailHeader}>
           <Text accessibilityRole="header" style={styles.brand}>
             {t("debts.title")}
           </Text>
           <Text style={styles.muted}>{t("debts.intro")}</Text>
         </View>
-        {isLoading ? (
-          <ActivityIndicator color="#285c3c" />
-        ) : session ? (
-          <DebtsContent
-            key={session.user.id}
-            accessToken={session.access_token}
-          />
-        ) : (
-          <ActionButton
-            label={t("debts.signIn")}
-            onPress={() => router.replace("/")}
-          />
-        )}
-      </ScrollView>
-    </SafeAreaView>
+      }
+      onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+    >
+      {(list, debts) => <DebtsOverview debts={debts} list={list} />}
+    </DebtsScreen>
   );
 }
 
-function DebtsContent({ accessToken }: { accessToken: string }) {
+function DebtsOverview({ debts, list }: { debts: Debts; list: DebtList }) {
   const { t } = useTranslation();
-  const debts = useDebts(accessToken);
-  const [isAdding, setIsAdding] = useState(false);
-  const [open, setOpen] = useState<OpenPanel>(null);
-  const [showPaid, setShowPaid] = useState(false);
+  const [adding, setAdding] = useState<"debt" | "person" | null>(null);
+  const [limit, setLimit] = useState(pageSize);
+  const show = (next: "debt" | "person" | null) => {
+    debts.clearError();
+    setAdding(next);
+  };
 
   // Closes an open form first; otherwise the system goes back to Home.
   useAndroidBack(() => {
-    if (!isAdding && !open) return false;
-    setIsAdding(false);
-    setOpen(null);
-    debts.clearError();
+    if (!adding) return false;
+    show(null);
     return true;
   });
 
-  if (debts.hasFailed)
-    return (
-      <InlineLoadFailure
-        message={t("debts.loadError")}
-        retryLabel={t("common.retry")}
-        onRetry={() => void debts.load()}
-      />
-    );
-  if (!debts.list)
-    return <Text style={styles.muted}>{t("common.loading")}</Text>;
-  if (!debts.list.available)
-    return (
-      <View style={styles.card}>
-        <Text style={styles.muted}>{t("debts.unavailable")}</Text>
-      </View>
-    );
-
-  const unpaid = debts.list.debts.filter((debt) => debt.remaining > 0);
-  const paid = debts.list.debts.filter((debt) => debt.remaining <= 0);
-  const openPanel = (panel: OpenPanel) => {
-    debts.clearError();
-    setIsAdding(false);
-    setOpen(panel);
-  };
+  const debtsOf = debtsByPerson(list.debts);
+  const hasUnpaid = (person: DebtPerson) =>
+    Boolean(debtsOf.get(person.id)?.some((debt) => debt.remaining > 0));
+  const people = [
+    ...list.people.filter(hasUnpaid),
+    ...list.people.filter((person) => !hasUnpaid(person)),
+  ];
   return (
     <>
       <View style={styles.summaryCards}>
-        <Total debts={unpaid} direction="OWED_TO_ME" />
-        <Total debts={unpaid} direction="I_OWE" />
+        <Total debts={list.debts} direction="OWED_TO_ME" />
+        <Total debts={list.debts} direction="I_OWE" />
       </View>
-      {isAdding ? (
+      {adding === "debt" ? (
         <DebtForm
           defaultCurrency={debts.currency}
           error={debts.error}
           isSaving={debts.isSaving}
-          onCancel={() => openPanel(null)}
+          people={list.people}
+          onCancel={() => show(null)}
           onSave={(input) =>
             void debts
               .change((token) => spendwiseApi.createDebt(token, input))
-              .then((saved) => saved && setIsAdding(false))
+              .then((saved) => saved && show(null))
           }
         />
-      ) : (
-        <ActionButton
-          label={t("debts.add")}
-          onPress={() => {
-            openPanel(null);
-            setIsAdding(true);
-          }}
-        />
-      )}
-      {!isAdding && !open && debts.error ? (
-        <Text accessibilityRole="alert" style={styles.error}>
-          {debts.error}
-        </Text>
-      ) : null}
-      {unpaid.length ? (
-        <DebtCards
+      ) : adding === "person" ? (
+        <PersonForm
           debts={debts}
-          items={unpaid}
-          open={open}
-          onOpen={openPanel}
+          people={list.people}
+          onClose={() => show(null)}
+          onSave={(token, name) => spendwiseApi.createDebtPerson(token, name)}
         />
       ) : (
-        <Text style={styles.muted}>{t("debts.empty")}</Text>
-      )}
-      {paid.length ? (
         <>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded: showPaid }}
-            onPress={() => setShowPaid((current) => !current)}
-            style={styles.disclaimerToggle}
-          >
-            <Text style={styles.sectionTitle}>
-              {t("debts.paidTitle", { total: paid.length })}
-            </Text>
-            <Text style={styles.link}>
-              {t(showPaid ? "debts.hide" : "debts.show")}
-            </Text>
-          </Pressable>
-          {showPaid ? (
-            <DebtCards
-              debts={debts}
-              items={paid}
-              open={open}
-              onOpen={openPanel}
-            />
-          ) : null}
+          <ActionButton label={t("debts.add")} onPress={() => show("debt")} />
+          <SecondaryActionButton
+            label={t("debts.addPerson")}
+            onPress={() => show("person")}
+          />
         </>
-      ) : null}
-    </>
-  );
-}
-
-function DebtCards({
-  debts,
-  items,
-  open,
-  onOpen,
-}: {
-  debts: Debts;
-  items: Debt[];
-  open: OpenPanel;
-  onOpen: (panel: OpenPanel) => void;
-}) {
-  const { t } = useTranslation();
-  const [limit, setLimit] = useState(pageSize);
-  return (
-    <>
-      {items.slice(0, limit).map((debt) => (
-        <DebtCard
-          key={debt.id}
-          debt={debt}
-          debts={debts}
-          open={open}
-          onOpen={onOpen}
-        />
-      ))}
-      {items.length > limit ? (
+      )}
+      <Text accessibilityRole="header" style={styles.sectionTitle}>
+        {t("debts.people")}
+      </Text>
+      {people.length ? (
+        people
+          .slice(0, limit)
+          .map((person) => (
+            <PersonRow
+              key={person.id}
+              debts={debtsOf.get(person.id) ?? []}
+              person={person}
+            />
+          ))
+      ) : (
+        <Text style={styles.muted}>{t("debts.noPeople")}</Text>
+      )}
+      {people.length > limit ? (
         <SecondaryActionButton
           label={t("common.loadMore")}
           onPress={() => setLimit((current) => current + pageSize)}
         />
       ) : null}
     </>
+  );
+}
+
+function PersonRow({ debts, person }: { debts: Debt[]; person: DebtPerson }) {
+  const { t } = useTranslation();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() =>
+        router.push({
+          pathname: "/debts/[personId]",
+          params: { personId: person.id },
+        })
+      }
+      style={styles.budgetHubItem}
+    >
+      <View style={styles.entryText}>
+        <Text style={styles.entryTitle}>{person.name}</Text>
+        <BalanceLines debts={debts} style={styles.muted} />
+        {debts.some((debt) => isOverdue(debt, today())) ? (
+          <Text style={styles.error}>{t("debts.hasOverdue")}</Text>
+        ) : null}
+      </View>
+      <Text aria-hidden style={styles.budgetHubArrow}>
+        ›
+      </Text>
+    </Pressable>
   );
 }
 

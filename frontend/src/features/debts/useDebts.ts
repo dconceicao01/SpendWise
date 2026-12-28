@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
 import { useTranslation } from "react-i18next";
 import {
   SpendWiseApiError,
@@ -25,10 +26,13 @@ export function useDebts(accessToken: string) {
     }
   }, [accessToken]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => void load(), 0);
-    return () => clearTimeout(timer);
-  }, [load]);
+  // Also when coming back from a person, whose debts may have changed.
+  useFocusEffect(
+    useCallback(() => {
+      const timer = setTimeout(() => void load(), 0);
+      return () => clearTimeout(timer);
+    }, [load]),
+  );
 
   // Only a suggestion for new debts, so a failure here is not shown.
   useEffect(() => {
@@ -47,7 +51,10 @@ export function useDebts(accessToken: string) {
   }, [accessToken]);
 
   /** Resolves to true when the change was saved. */
-  async function change(operation: (token: string) => Promise<DebtList>) {
+  async function change(
+    operation: (token: string) => Promise<DebtList>,
+    conflictMessage = t("debts.conflict"),
+  ) {
     setIsSaving(true);
     setError("");
     try {
@@ -57,7 +64,7 @@ export function useDebts(accessToken: string) {
       const status = failure instanceof SpendWiseApiError ? failure.status : 0;
       setError(
         status === 409
-          ? t("debts.conflict")
+          ? conflictMessage
           : status === 503
             ? t("debts.unavailable")
             : t("common.error"),

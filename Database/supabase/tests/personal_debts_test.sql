@@ -21,7 +21,7 @@ create function pg_temp.remaining() returns numeric language sql as
  $$select (public.list_debts()#>>'{0,remaining}')::numeric$$;
 
 select ok(not has_table_privilege('authenticated','private.'||t,'select'),t||' is private')
-  from unnest(array['debts','debt_payments']) t;
+  from unnest(array['debts','debt_payments','debt_people']) t;
 select ok(not has_function_privilege('anon',p.oid,'execute'),'Anonymous users cannot call '||p.proname)
   from pg_proc p where p.pronamespace='public'::regnamespace and p.proname in
    ('list_debts','save_debt','delete_debt','record_debt_payment','delete_debt_payment');
@@ -51,7 +51,7 @@ select throws_ok($$select public.delete_debt_payment(pg_temp.debt(),current_sett
 
 -- Corrections and validation
 select lives_ok($$select pg_temp.save(pg_temp.debt(),30,'I_OWE','Rui','USD','2026-12-31','Dinner')$$,'A debt can be corrected');
-select is((public.list_debts()->0)-'id'-'payments',
+select is((public.list_debts()->0)-'id'-'person_id'-'payments',
  '{"direction":"I_OWE","person_name":"Rui","currency_code":"USD","amount":30.0000,"remaining":20.0000,
    "incurred_on":"2026-12-01","due_on":"2026-12-31","note":"Dinner"}'::jsonb,'Every detail is corrected');
 select throws_ok($$select pg_temp.save(null,5,p_due=>'2026-11-30')$$,'22023',null,'It cannot be due before it started');
@@ -81,8 +81,9 @@ select is(jsonb_array_length(public.list_debts()),1,'Only that debt is gone');
 select lives_ok($$select public.request_account_deletion('[]')$$,'The account can be deleted');
 select throws_ok('select public.list_debts()','42501',null,'A leaving account has no access');
 reset role;
-select is((select count(*)::integer from private.debts)+(select count(*)::integer from private.debt_payments),0,
- 'Asking to delete the account removes its debts and payments at once');
+select is((select count(*)::integer from private.debts)+(select count(*)::integer from private.debt_payments)
+ +(select count(*)::integer from private.debt_people),0,
+ 'Asking to delete the account removes its people, debts and payments at once');
 
 select * from finish();
 rollback;

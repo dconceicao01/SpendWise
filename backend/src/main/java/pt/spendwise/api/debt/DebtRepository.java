@@ -8,6 +8,8 @@ public interface DebtRepository {
 
     List<Debt> findAll();
 
+    List<DebtPerson> findPeople();
+
     /** Records a new debt when {@code debtId} is null. */
     void save(UUID debtId, SaveDebtRequest request);
 
@@ -15,5 +17,14 @@ public interface DebtRepository {
 
     void recordPayment(UUID debtId, RecordDebtPaymentRequest request);
 
+    /** Removing part of a joint payment removes all of it. */
     void deletePayment(UUID debtId, UUID paymentId);
+
+    /** Adds a person when {@code personId} is null. */
+    void savePerson(UUID personId, SaveDebtPersonRequest request);
+
+    /** Also deletes the person's debts and payments. */
+    void deletePerson(UUID personId);
+
+    void recordPersonPayment(UUID personId, RecordDebtPersonPaymentRequest request);
 }

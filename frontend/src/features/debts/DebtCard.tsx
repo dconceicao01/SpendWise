@@ -1,23 +1,22 @@
-import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { DateInput } from "@/components/DateInput";
 import {
-  ActionButton,
   ArchiveActionButton,
   CancelActionButton,
   FieldError,
   SecondaryActionButton,
 } from "@/features/budget/workspace/WorkspaceUi";
 import { styles } from "@/features/budget/workspace/styles";
-import {
-  isValidDate,
-  numberValue,
-  today,
-} from "@/features/budget/workspace/workspace-rules";
+import { today } from "@/features/budget/workspace/workspace-rules";
 import { spendwiseApi, type Debt } from "@/lib/spendwise-api";
 import { DebtForm } from "./DebtForm";
-import { formatDate, formatMoney, isOverdue } from "./debt-rules";
+import { PaymentForm } from "./PaymentForm";
+import {
+  formatDate,
+  formatMoney,
+  hasJointPayment,
+  isOverdue,
+} from "./debt-rules";
 import type { Debts } from "./useDebts";
 
 export type OpenPanel = {
@@ -52,6 +51,7 @@ export function DebtCard({
         defaultCurrency={debt.currency_code}
         error={debts.error}
         isSaving={debts.isSaving}
+        people={debts.list?.people ?? []}
         onCancel={close}
         onSave={(input) =>
           void debts
@@ -65,16 +65,14 @@ export function DebtCard({
     <View style={styles.card}>
       <View style={styles.statisticsHeading}>
         <View style={styles.entryText}>
-          <Text style={styles.sectionTitle}>{debt.person_name}</Text>
-          <Text style={styles.muted}>
+          <Text style={styles.sectionTitle}>
             {t(
               debt.direction === "OWED_TO_ME"
                 ? "debts.owesYou"
                 : "debts.youOwe",
             )}
-            {" · "}
-            {date(debt.incurred_on)}
           </Text>
+          <Text style={styles.muted}>{date(debt.incurred_on)}</Text>
         </View>
         <Text style={styles.sectionTitle}>
           {money(debt.remaining || debt.amount)}
@@ -96,29 +94,46 @@ export function DebtCard({
       {debt.payments.map((payment) => (
         <View key={payment.id} style={styles.entry}>
           <Text style={[styles.muted, styles.entryText]}>
-            {t("debts.paymentOn", { date: date(payment.paid_on) })}
-          </Text>
-          <Text style={styles.entryAmount}>{money(payment.amount)}</Text>
-          <Pressable
-            accessibilityLabel={t("debts.removePaymentLabel", {
-              amount: money(payment.amount),
+            {t(payment.joint_id ? "debts.jointPaymentOn" : "debts.paymentOn", {
               date: date(payment.paid_on),
             })}
-            accessibilityRole="button"
-            disabled={debts.isSaving}
-            hitSlop={12}
-            onPress={() =>
-              void debts.change((token) =>
-                spendwiseApi.deleteDebtPayment(token, debt.id, payment.id),
-              )
-            }
-          >
-            <Text style={styles.link}>{t("debts.remove")}</Text>
-          </Pressable>
+          </Text>
+          <Text style={styles.entryAmount}>{money(payment.amount)}</Text>
+          {payment.joint_id ? null : (
+            <Pressable
+              accessibilityLabel={t("debts.removePaymentLabel", {
+                amount: money(payment.amount),
+                date: date(payment.paid_on),
+              })}
+              accessibilityRole="button"
+              disabled={debts.isSaving}
+              hitSlop={12}
+              onPress={() =>
+                void debts.change((token) =>
+                  spendwiseApi.deleteDebtPayment(token, debt.id, payment.id),
+                )
+              }
+            >
+              <Text style={styles.link}>{t("debts.remove")}</Text>
+            </Pressable>
+          )}
         </View>
       ))}
       {panel === "payment" ? (
-        <PaymentForm debt={debt} debts={debts} onClose={close} />
+        <PaymentForm
+          currency={debt.currency_code}
+          debts={debts}
+          remaining={debt.remaining}
+          onClose={close}
+          onSave={(token, payment) =>
+            spendwiseApi.recordDebtPayment(token, debt.id, payment)
+          }
+        />
+      ) : panel === "delete" && hasJointPayment(debt) ? (
+        <View style={styles.archiveConfirmation}>
+          <Text style={styles.label}>{t("debts.jointDelete")}</Text>
+          <CancelActionButton label={t("common.cancel")} onPress={close} />
+        </View>
       ) : panel === "delete" ? (
         <View style={styles.archiveConfirmation}>
           <Text style={styles.label}>
@@ -162,82 +177,6 @@ export function DebtCard({
           </Pressable>
         </View>
       )}
-    </View>
-  );
-}
-
-function PaymentForm({
-  debt,
-  debts,
-  onClose,
-}: {
-  debt: Debt;
-  debts: Debts;
-  onClose: () => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const [amount, setAmount] = useState(String(debt.remaining));
-  const [paidOn, setPaidOn] = useState(today());
-  const [error, setError] = useState("");
-
-  function save() {
-    const value = numberValue(amount);
-    if (value === null || value > debt.remaining) {
-      setError(
-        t("debts.paymentInvalid", {
-          amount: formatMoney(
-            debt.remaining,
-            debt.currency_code,
-            i18n.language,
-          ),
-        }),
-      );
-      return;
-    }
-    if (!isValidDate(paidOn)) {
-      setError(t("debts.dateInvalid"));
-      return;
-    }
-    void debts
-      .change((token) =>
-        spendwiseApi.recordDebtPayment(token, debt.id, {
-          amount: value,
-          paid_on: paidOn,
-        }),
-      )
-      .then((saved) => saved && onClose());
-  }
-
-  return (
-    <View style={styles.correctionForm}>
-      <Text style={styles.label}>{t("debts.paymentAmount")}</Text>
-      <TextInput
-        accessibilityLabel={t("debts.paymentAmount")}
-        keyboardType="decimal-pad"
-        onChangeText={(value) => {
-          setAmount(value);
-          setError("");
-        }}
-        style={[styles.input, error ? styles.inputInvalid : null]}
-        value={amount}
-      />
-      <Text style={styles.label}>{t("debts.paymentDate")}</Text>
-      <DateInput
-        accessibilityLabel={t("debts.paymentDate")}
-        onChangeText={(value) => {
-          setPaidOn(value);
-          setError("");
-        }}
-        style={styles.input}
-        value={paidOn}
-      />
-      <FieldError message={error || debts.error} />
-      <ActionButton
-        disabled={debts.isSaving}
-        label={debts.isSaving ? t("common.saving") : t("debts.savePayment")}
-        onPress={save}
-      />
-      <CancelActionButton label={t("common.cancel")} onPress={onClose} />
     </View>
   );
 }

@@ -56,4 +56,28 @@ public class DebtController {
     public DebtListResponse deletePayment(@PathVariable UUID debtId, @PathVariable UUID paymentId) {
         return service.deletePayment(debtId, paymentId);
     }
+
+    @PostMapping("/people")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DebtListResponse createPerson(@Valid @RequestBody SaveDebtPersonRequest request) {
+        return service.createPerson(request);
+    }
+
+    @PutMapping("/people/{personId}")
+    public DebtListResponse renamePerson(
+            @PathVariable UUID personId, @Valid @RequestBody SaveDebtPersonRequest request) {
+        return service.renamePerson(personId, request);
+    }
+
+    @DeleteMapping("/people/{personId}")
+    public DebtListResponse deletePerson(@PathVariable UUID personId) {
+        return service.deletePerson(personId);
+    }
+
+    @PostMapping("/people/{personId}/payments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DebtListResponse recordPersonPayment(
+            @PathVariable UUID personId, @Valid @RequestBody RecordDebtPersonPaymentRequest request) {
+        return service.recordPersonPayment(personId, request);
+    }
 }

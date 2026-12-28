@@ -11,8 +11,9 @@ import {
 } from "@/features/budget/workspace/WorkspaceUi";
 import { styles } from "@/features/budget/workspace/styles";
 import { today } from "@/features/budget/workspace/workspace-rules";
-import type { Debt, DebtInput } from "@/lib/spendwise-api";
+import type { Debt, DebtInput, DebtPerson } from "@/lib/spendwise-api";
 import {
+  hasJointPayment,
   validateDebt,
   type DebtFormErrors,
   type DebtFormValues,
@@ -25,6 +26,8 @@ export function DebtForm({
   isSaving,
   onCancel,
   onSave,
+  people,
+  person,
 }: {
   /** The debt being corrected, or undefined for a new one. */
   debt?: Debt;
@@ -33,17 +36,22 @@ export function DebtForm({
   isSaving: boolean;
   onCancel: () => void;
   onSave: (input: DebtInput) => void;
+  people: DebtPerson[];
+  /** The person already chosen for a new debt. */
+  person?: DebtPerson;
 }) {
   const { t } = useTranslation();
   const [values, setValues] = useState<DebtFormValues>({
     direction: debt?.direction ?? "OWED_TO_ME",
-    person: debt?.person_name ?? "",
+    person: debt?.person_name ?? person?.name ?? "",
     amount: debt ? String(debt.amount) : "",
     currency: debt?.currency_code ?? defaultCurrency,
     date: debt?.incurred_on ?? today(),
     dueDate: debt?.due_on ?? null,
     note: debt?.note ?? "",
   });
+  const [isNewPerson, setIsNewPerson] = useState(!people.length);
+  const isJoint = Boolean(debt && hasJointPayment(debt));
   const [errors, setErrors] = useState<DebtFormErrors>({});
   const change = (next: Partial<DebtFormValues>) => {
     setValues((current) => ({ ...current, ...next }));
@@ -63,33 +71,70 @@ export function DebtForm({
       <Text accessibilityRole="header" style={styles.sectionTitle}>
         {debt ? t("debts.editTitle") : t("debts.newTitle")}
       </Text>
-      <View
-        accessibilityLabel={t("debts.direction")}
-        role="group"
-        style={styles.rowWrap}
-      >
-        <Choice
-          label={t("debts.lent")}
-          selected={values.direction === "OWED_TO_ME"}
-          onPress={() => change({ direction: "OWED_TO_ME" })}
-        />
-        <Choice
-          label={t("debts.borrowed")}
-          selected={values.direction === "I_OWE"}
-          onPress={() => change({ direction: "I_OWE" })}
-        />
-      </View>
-      <Text style={styles.label}>{t("debts.person")}</Text>
-      <TextInput
-        accessibilityLabel={t("debts.person")}
-        maxLength={80}
-        onChangeText={(person) => change({ person })}
-        style={[styles.input, errors.person && styles.inputInvalid]}
-        value={values.person}
-      />
-      <FieldError
-        message={errors.person ? t("debts.personInvalid") : undefined}
-      />
+      {isJoint ? (
+        <Text style={styles.muted}>{t("debts.jointEdit")}</Text>
+      ) : (
+        <>
+          <View
+            accessibilityLabel={t("debts.direction")}
+            role="group"
+            style={styles.rowWrap}
+          >
+            <Choice
+              label={t("debts.lent")}
+              selected={values.direction === "OWED_TO_ME"}
+              onPress={() => change({ direction: "OWED_TO_ME" })}
+            />
+            <Choice
+              label={t("debts.borrowed")}
+              selected={values.direction === "I_OWE"}
+              onPress={() => change({ direction: "I_OWE" })}
+            />
+          </View>
+          <Text style={styles.label}>{t("debts.person")}</Text>
+          {people.length ? (
+            <View
+              accessibilityLabel={t("debts.person")}
+              role="group"
+              style={styles.rowWrap}
+            >
+              {people.map(({ id, name }) => (
+                <Choice
+                  key={id}
+                  label={name}
+                  selected={!isNewPerson && values.person === name}
+                  onPress={() => {
+                    setIsNewPerson(false);
+                    change({ person: name });
+                  }}
+                />
+              ))}
+              <Choice
+                label={t("debts.newPerson")}
+                selected={isNewPerson}
+                onPress={() => {
+                  if (isNewPerson) return;
+                  setIsNewPerson(true);
+                  change({ person: "" });
+                }}
+              />
+            </View>
+          ) : null}
+          {isNewPerson ? (
+            <TextInput
+              accessibilityLabel={t("debts.personName")}
+              maxLength={80}
+              onChangeText={(name) => change({ person: name })}
+              placeholder={t("debts.personName")}
+              style={[styles.input, errors.person && styles.inputInvalid]}
+              value={values.person}
+            />
+          ) : null}
+          <FieldError
+            message={errors.person ? t("debts.personInvalid") : undefined}
+          />
+        </>
+      )}
       <Text style={styles.label}>{t("debts.amount")}</Text>
       <TextInput
         accessibilityLabel={t("debts.amount")}
@@ -111,18 +156,22 @@ export function DebtForm({
               : undefined
         }
       />
-      <Text style={styles.label}>{t("debts.currency")}</Text>
-      <TextInput
-        accessibilityLabel={t("debts.currency")}
-        autoCapitalize="characters"
-        maxLength={3}
-        onChangeText={(currency) => change({ currency })}
-        style={[styles.input, errors.currency && styles.inputInvalid]}
-        value={values.currency}
-      />
-      <FieldError
-        message={errors.currency ? t("debts.currencyInvalid") : undefined}
-      />
+      {isJoint ? null : (
+        <>
+          <Text style={styles.label}>{t("debts.currency")}</Text>
+          <TextInput
+            accessibilityLabel={t("debts.currency")}
+            autoCapitalize="characters"
+            maxLength={3}
+            onChangeText={(currency) => change({ currency })}
+            style={[styles.input, errors.currency && styles.inputInvalid]}
+            value={values.currency}
+          />
+          <FieldError
+            message={errors.currency ? t("debts.currencyInvalid") : undefined}
+          />
+        </>
+      )}
       <Text style={styles.label}>{t("debts.date")}</Text>
       <DateInput
         accessibilityLabel={t("debts.date")}
