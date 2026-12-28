@@ -17,15 +17,26 @@ Este runbook define o processo de recuperação do piloto SpendWise. Os objetivo
 2. O CLI Supabase fica fixado pela dependência `Database/package.json` (3.6.0 ou posterior, como pede o guia de restauro); `age` fica fixado em 1.2.1. `scripts/supabase-backup/dump.sh` usa a connection string explícita e exporta: roles; schema da aplicação e extensões, sem filtro `--schema`; dados de `auth`, `public` e `private`; jobs `pg_cron`; e um inventário de objetos e permissões, sem dados pessoais.
 3. Os ficheiros ficam numa pasta temporária privada do runner. `verify-dump.mjs` recusa o envio se o par schema/dados não puder ser restaurado.
 4. `package.sh` junta o manifesto e os checksums e cifra com a chave pública age. A chave privada de recuperação deve ser guardada offline num gestor de segredos; nunca no repositório, GitHub Actions, runner ou bucket. Dumps em claro não são publicados como artefactos GitHub.
-5. O script de upload lista o bucket, remove backups SpendWise com mais de 7 dias, bloqueia upload se o armazenamento projetado ultrapassar 9 GB e valida tamanho/checksum após upload. O bucket tem de ter uma regra lifecycle de 7 dias configurada e confirmada antes de ativar; o job exige essa confirmação. A limpeza do provider é eventual (normalmente até 24h após a expiração) e o exercício deve verificar objetos e versões residuais.
+5. O script de upload lista o bucket, remove backups SpendWise com mais de 7 dias, bloqueia upload se o armazenamento projetado ultrapassar 9 GB e valida tamanho/checksum após upload. O bucket deve também ter uma regra lifecycle de 7 dias, para apagar cópias se o workflow deixar de correr. A limpeza do provider é eventual (normalmente até 24h após a expiração) e o exercício deve verificar objetos e versões residuais.
 6. R2 usa o endpoint EU. A quota gratuita indicada atualmente é 10 GB-mês; o limite interno de 9 GB deixa margem. Reconfirmar quotas e preço antes da configuração, pois podem mudar.
 7. Registar apenas resultado, tamanho cifrado e checksum do artefacto cifrado. Não registar URL de conexão, conteúdo SQL, dados pessoais ou material de chave.
 
 ### Configuração antes de ativar
 
-Criar o GitHub Environment `spendwise-backup`, limitado à branch `main` e sem revisor obrigatório (bloquearia a execução noturna). Guardar como secrets `SPENDWISE_SUPABASE_DB_URL`, `SPENDWISE_R2_ACCESS_KEY_ID` e `SPENDWISE_R2_SECRET_ACCESS_KEY`, e definir como variables do Environment `SPENDWISE_AGE_RECIPIENT`, `SPENDWISE_R2_ACCOUNT_ID`, `SPENDWISE_R2_BUCKET`, `SPENDWISE_R2_PREFIX`, `SPENDWISE_R2_LIFECYCLE_CONFIRMED=true` e `SPENDWISE_R2_ACCOUNT_ISOLATED=true`. Criar uma chave R2 restrita ao bucket e uma chave age de cifragem; a chave privada age fica offline. Em `SPENDWISE_SUPABASE_DB_URL` usar o endereço do *session pooler* (porta 5432), porque a ligação direta é IPv6 por omissão. `SPENDWISE_BACKUP_ENABLED` e `SPENDWISE_OPERATIONS_MONITORING_ENABLED` são variables do **repositório**, não do Environment, porque são lidas antes de o job começar; ficam inicialmente ausentes/desligadas. Confirmar no painel que a conta Cloudflare não tem uso R2 alheio ao SpendWise, pois o guard local mede objetos do bucket e não o uso agregado da conta. Preferir uma credencial de base de dados só de leitura, quando suportada. Ativar a agenda apenas depois de uma execução manual bem-sucedida e de rever o restauro.
+Criar o GitHub Environment `spendwise-backup`, limitado à branch `main` e sem revisor obrigatório (bloquearia a execução noturna). Guardar cinco secrets nesse Environment:
 
-O agendamento do GitHub só funciona na branch por omissão (`main` neste repositório); ficará ativo após integrar a mudança nessa branch. `SPENDWISE_BACKUP_ENABLED` é a variável global de interrupção. Falhas aparecem no estado do workflow; alertas externos de falha/frescura ainda precisam de configuração própria.
+| Secret | Valor |
+| --- | --- |
+| `SPENDWISE_SUPABASE_DB_PASSWORD` | Password da base de dados do projeto Supabase |
+| `SPENDWISE_AGE_RECIPIENT` | Chave pública age (`age1...`) |
+| `SPENDWISE_R2_ACCOUNT_ID` | ID da conta Cloudflare, com 32 caracteres |
+| `SPENDWISE_R2_ACCESS_KEY_ID` e `SPENDWISE_R2_SECRET_ACCESS_KEY` | Token R2 *Object Read & Write*, restrito ao bucket |
+
+O projeto Supabase, a região, o bucket (`spendwise-backups`, jurisdição EU, sem acesso público) e o prefixo estão no próprio workflow. `connection-url.sh` constrói o endereço do *session pooler*, porque a ligação direta é IPv6 por omissão. Configurar no bucket uma regra lifecycle de 7 dias e confirmar no painel que a conta Cloudflare não tem uso R2 alheio ao SpendWise: o workflow não verifica nenhuma das duas. A chave privada age fica offline.
+
+`SPENDWISE_BACKUP_ENABLED` é uma variable do **repositório**, não do Environment, porque é lida antes de o job começar. Com o valor `true`, liga a cópia noturna e a verificação de idade. Deixá-la ausente até uma execução manual bem-sucedida e fazer o exercício de restauro logo a seguir.
+
+O agendamento do GitHub só funciona na branch por omissão (`main` neste repositório); os ficheiros do backup já estão em `main`, sem a aplicação. Alterações ao backup feitas em `develop` só têm efeito depois de chegarem também a `main`. Os `vercel.json` de `main` desligam as publicações da Vercel; numa release completa, usar os de `develop`. `SPENDWISE_BACKUP_ENABLED` é a variável global de interrupção. Falhas aparecem no estado do workflow; alertas externos de falha/frescura ainda precisam de configuração própria.
 
 ## Recuperação
 
@@ -75,6 +86,6 @@ O workflow mostra falhas em GitHub Actions; não existe alerta externo configura
 
 ## Monitorização da idade
 
-O workflow `backup-freshness.yml` consulta o histórico de Actions na branch `main` e exige sucesso do passo de upload cifrado. Um workflow sem upload, incluindo um job ignorado, não conta como cópia. Aos 20 h emite um aviso e acima de 24 h falha. A verificação corre a cada seis horas quando `SPENDWISE_OPERATIONS_MONITORING_ENABLED=true` e pode ser executada manualmente. Os agendamentos GitHub são best effort.
+O workflow `backup-freshness.yml` consulta o histórico de Actions na branch `main` e exige sucesso do passo de upload cifrado. Um workflow sem upload, incluindo um job ignorado, não conta como cópia. Aos 20 h emite um aviso e acima de 24 h falha. A verificação corre a cada seis horas quando `SPENDWISE_BACKUP_ENABLED=true` e pode ser executada manualmente. Os agendamentos GitHub são best effort.
 
 O estado confirma o sucesso registado pelo workflow, incluindo a verificação de upload. Não confirma que o objeto ainda existe ou que pode ser desencriptado. O exercício de restauro continua obrigatório. Configurar notificações de falha do GitHub para o responsável e verificar a sua receção. A ativação na branch por omissão exige configurar primeiro o backup e validar uma execução manual.

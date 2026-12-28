@@ -45,7 +45,7 @@ Com uma connection string do Postgres antigo, usar antes `scripts/supabase-backu
 | Vercel `spendwise-web` | `SPENDWISE_ACTIVE_SUPABASE_URL`, `SPENDWISE_ACTIVE_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
 | Vercel `spendwise-api` | `SUPABASE_URL`, `SUPABASE_ISSUER_URI` (`https://<ref>.supabase.co/auth/v1`), `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` |
 | Google Cloud | Acrescentar `https://<ref>.supabase.co/auth/v1/callback` ao cliente OAuth |
-| GitHub, se os backups estiverem configurados | Secret `SPENDWISE_SUPABASE_DB_URL` |
+| GitHub, se os backups estiverem configurados | Secret `SPENDWISE_SUPABASE_DB_PASSWORD` no Environment `spendwise-backup`, e `SUPABASE_PROJECT_REF` e `SUPABASE_REGION` em `supabase-backup.yml` (em `main` e `develop`) |
 | Expo | Ambiente `preview`: `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
 | `PROJECT_HANDOFF.md` | Os dois links do projeto Supabase |
 
