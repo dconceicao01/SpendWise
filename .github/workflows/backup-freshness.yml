@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   freshness:
-    if: ${{ github.event_name == 'workflow_dispatch' || vars.SPENDWISE_OPERATIONS_MONITORING_ENABLED == 'true' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.SPENDWISE_BACKUP_ENABLED == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
