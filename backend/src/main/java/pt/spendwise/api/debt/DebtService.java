@@ -1,7 +1,5 @@
 package pt.spendwise.api.debt;
 
-import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.springframework.http.HttpStatus;
@@ -22,16 +20,12 @@ public class DebtService {
         this.repository = repository;
     }
 
+    /** Empty and unavailable while the database does not support debts, so that the rest of the app keeps working. */
     public DebtListResponse list() {
-        return find().map(DebtListResponse::of).orElse(DebtListResponse.UNAVAILABLE);
-    }
-
-    /** Empty while the database does not support debts, so that the rest of the app keeps working. */
-    public Optional<List<Debt>> find() {
         try {
-            return Optional.of(translatingErrors(repository::findAll));
+            return translatingErrors(this::findAll);
         } catch (DebtsUnavailableException exception) {
-            return Optional.empty();
+            return DebtListResponse.UNAVAILABLE;
         }
     }
 
@@ -55,11 +49,31 @@ public class DebtService {
         return write(() -> repository.deletePayment(debtId, paymentId));
     }
 
+    public DebtListResponse createPerson(SaveDebtPersonRequest request) {
+        return write(() -> repository.savePerson(null, request));
+    }
+
+    public DebtListResponse renamePerson(UUID personId, SaveDebtPersonRequest request) {
+        return write(() -> repository.savePerson(personId, request));
+    }
+
+    public DebtListResponse deletePerson(UUID personId) {
+        return write(() -> repository.deletePerson(personId));
+    }
+
+    public DebtListResponse recordPersonPayment(UUID personId, RecordDebtPersonPaymentRequest request) {
+        return write(() -> repository.recordPersonPayment(personId, request));
+    }
+
+    private DebtListResponse findAll() {
+        return DebtListResponse.of(repository.findPeople(), repository.findAll());
+    }
+
     private DebtListResponse write(Runnable operation) {
         try {
             return translatingErrors(() -> {
                 operation.run();
-                return DebtListResponse.of(repository.findAll());
+                return findAll();
             });
         } catch (DebtsUnavailableException exception) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Debts are not available yet");
@@ -77,6 +91,9 @@ public class DebtService {
             }
             if (response.contains("P0002")) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Record not found");
+            }
+            if (response.contains("23505")) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "This person is already in the list");
             }
             if (response.contains("23514")) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "The amount does not match what is left to pay");

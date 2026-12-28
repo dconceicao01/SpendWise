@@ -16,6 +16,8 @@ import org.springframework.web.client.RestClient;
 import pt.spendwise.api.debt.Debt;
 import pt.spendwise.api.debt.DebtDirection;
 import pt.spendwise.api.debt.DebtsUnavailableException;
+import pt.spendwise.api.debt.RecordDebtPersonPaymentRequest;
+import pt.spendwise.api.debt.SaveDebtPersonRequest;
 import pt.spendwise.api.debt.SaveDebtRequest;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -53,16 +55,18 @@ class SupabaseDebtRepositoryTest {
     @Test
     void readsDebtsAndPayments() {
         server.expect(requestTo(RPC + "list_debts")).andRespond(withSuccess("""
-                [{"id":"%1$s","direction":"I_OWE","person_name":"Ana","currency_code":"EUR","amount":20,
+                [{"id":"%1$s","direction":"I_OWE","person_id":"%1$s","person_name":"Ana","currency_code":"EUR","amount":20,
                 "remaining":12.5,"incurred_on":"2026-12-01","due_on":null,"note":null,
-                "payments":[{"id":"%1$s","amount":7.5,"paid_on":"2026-12-10"}]}]""".formatted(ID),
+                "payments":[{"id":"%1$s","amount":7.5,"paid_on":"2026-12-10","joint_id":"%1$s"}]}]""".formatted(ID),
                 MediaType.APPLICATION_JSON));
 
         Debt debt = repository.findAll().getFirst();
 
         assertThat(debt.direction()).isEqualTo(DebtDirection.I_OWE);
         assertThat(debt.remaining()).isEqualByComparingTo("12.5");
+        assertThat(debt.personId()).isEqualTo(ID);
         assertThat(debt.dueOn()).isNull();
+        assertThat(debt.payments().getFirst().jointId()).isEqualTo(ID);
         assertThat(debt.payments().getFirst().paidOn()).isEqualTo(LocalDate.of(2026, 12, 10));
     }
 
@@ -76,6 +80,31 @@ class SupabaseDebtRepositoryTest {
 
         repository.save(null, new SaveDebtRequest(DebtDirection.OWED_TO_ME, "Ana", "EUR", new BigDecimal("20"),
                 LocalDate.of(2026, 12, 1), null, null));
+
+        server.verify();
+    }
+
+    @Test
+    void sendsANewPersonWithoutAnId() {
+        server.expect(requestTo(RPC + "save_debt_person"))
+                .andExpect(content().json("{\"p_person_id\":null,\"p_name\":\"Ana\"}"))
+                .andRespond(withSuccess("\"" + ID + "\"", MediaType.APPLICATION_JSON));
+
+        repository.savePerson(null, new SaveDebtPersonRequest("Ana"));
+
+        server.verify();
+    }
+
+    @Test
+    void sendsAPaymentForEverythingWithAPerson() {
+        server.expect(requestTo(RPC + "record_debt_person_payment"))
+                .andExpect(content().json("""
+                        {"p_person_id":"%s","p_direction":"OWED_TO_ME","p_currency_code":"EUR","p_amount":25,
+                        "p_paid_on":"2026-12-20"}""".formatted(ID)))
+                .andRespond(withSuccess("\"" + ID + "\"", MediaType.APPLICATION_JSON));
+
+        repository.recordPersonPayment(ID, new RecordDebtPersonPaymentRequest(
+                DebtDirection.OWED_TO_ME, "EUR", new BigDecimal("25"), LocalDate.of(2026, 12, 20)));
 
         server.verify();
     }

@@ -20,6 +20,7 @@ import pt.spendwise.api.budget.IncomeScheduleService;
 import pt.spendwise.api.budget.ExpenseLabelService;
 import pt.spendwise.api.budget.BudgetType;
 import pt.spendwise.api.budget.SavingsGoalService;
+import pt.spendwise.api.debt.DebtListResponse;
 import pt.spendwise.api.debt.DebtService;
 import pt.spendwise.api.settlement.BudgetSettlementService;
 
@@ -73,7 +74,8 @@ public class PersonalDataExportService {
         List<BudgetDataExport> budgets = budgetService.listForCurrentUser().stream()
                 .map(this::exportBudget)
                 .toList();
-        return new PersonalDataExport(Instant.now(), profile, budgets, debtService.find().orElse(List.of()));
+        DebtListResponse debts = debtService.list();
+        return new PersonalDataExport(Instant.now(), profile, budgets, debts.people(), debts.debts());
     }
 
     private BudgetDataExport exportBudget(BudgetResponse budget) {

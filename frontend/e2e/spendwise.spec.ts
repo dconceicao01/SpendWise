@@ -1679,14 +1679,20 @@ test("adds an expense from the bottom menu on a phone-sized screen", async ({
   expect(state.movements.expenses).toHaveLength(1);
 });
 
-test("keeps private debts with partial payments, opened from Home", async ({
+test("groups private debts by person and pays them together, opened from Home", async ({
   page,
 }) => {
   type Debt = {
     id: string;
+    person_name: string;
     amount: number;
     remaining: number;
-    payments: { id: string; amount: number; paid_on: string }[];
+    payments: {
+      id: string;
+      amount: number;
+      paid_on: string;
+      joint_id: string | null;
+    }[];
   };
   let debts: Debt[] = [];
   await enableEnglish(page);
@@ -1697,19 +1703,32 @@ test("keeps private debts with partial payments, opened from Home", async ({
     const method = request.method();
     const isPayment = request.url().endsWith("/payments");
     if (method === "POST" && !isPayment) {
-      const input = request.postDataJSON() as { amount: number };
-      debts = [{ id: "debt", remaining: input.amount, payments: [], ...input }];
+      const input = request.postDataJSON() as {
+        amount: number;
+        person_name: string;
+      };
+      const person = { person_id: "ana", payments: [] };
+      const id = `debt-${debts.length}`;
+      debts = [...debts, { id, remaining: input.amount, ...person, ...input }];
     }
     if (method === "POST" && isPayment) {
       const input = request.postDataJSON() as {
         amount: number;
         paid_on: string;
       };
-      debts = debts.map((debt) => ({
-        ...debt,
-        remaining: debt.remaining - input.amount,
-        payments: [{ id: "payment", ...input }],
-      }));
+      let left = input.amount;
+      debts = debts.map((debt, index) => {
+        const amount = Math.min(debt.remaining, left);
+        left -= amount;
+        if (!amount) return debt;
+        const { paid_on } = input;
+        const payment = { id: `p${index}`, amount, paid_on, joint_id: "joint" };
+        return {
+          ...debt,
+          remaining: debt.remaining - amount,
+          payments: [payment],
+        };
+      });
     }
     await route.fulfill({
       status: 200,
@@ -1719,7 +1738,11 @@ test("keeps private debts with partial payments, opened from Home", async ({
         "Access-Control-Allow-Headers": "Authorization, Content-Type",
         "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
       },
-      body: JSON.stringify({ available: true, debts }),
+      body: JSON.stringify({
+        available: true,
+        people: debts.length ? [{ id: "ana", name: "Ana" }] : [],
+        debts,
+      }),
     });
   });
   await page.goto("/");
@@ -1728,19 +1751,33 @@ test("keeps private debts with partial payments, opened from Home", async ({
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByRole("button", { name: /^Debts\./ }).click();
 
+  const audit = () =>
+    new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
   await page.getByRole("button", { name: "Add a debt" }).click();
   await page.getByLabel("Person's name").fill("Ana");
   await page.getByLabel("Amount").fill("20");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.getByRole("button", { name: "Record payment" }).click();
-  await page.getByLabel("Amount paid back").fill("10");
-  const form = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .analyze();
-  expect(form.violations).toEqual([]);
-  await page.getByRole("button", { name: "Save payment" }).click();
+  await page.getByRole("button", { name: "Add a debt" }).click();
+  await page.getByRole("button", { name: "Ana", exact: true }).click();
+  await page.getByLabel("Amount").fill("15");
+  expect((await audit()).violations).toEqual([]);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
 
-  await expect(page.getByText("Left to pay, out of €20.00")).toBeVisible();
+  await page.getByRole("button", { name: /Ana.*Owes you €35\.00/ }).click();
+  await expect(page).toHaveURL(/\/debts\/ana$/);
+  await page.getByRole("button", { name: "Settle up" }).click();
+  await page.getByLabel("Amount paid back").fill("25");
+  expect((await audit()).violations).toEqual([]);
+  await page.getByRole("button", { name: "Save payment" }).click();
+  await expect(page.getByText("Left to pay, out of €15.00")).toBeVisible();
+  await expect(page.getByText("Payments for several debts")).toBeVisible();
+
+  await page.getByRole("button", { name: "Back to debts" }).click();
+  await expect(
+    page.getByRole("button", { name: /Ana.*Owes you €10\.00/ }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Back to home" }).click();
   await expect(
     page.getByRole("button", { name: /Owed to me: €10\.00/ }),

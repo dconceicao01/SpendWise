@@ -6,31 +6,46 @@ fora do SpendWise.
 
 ## Utilização
 
-1. Cada dívida tem uma direção (**Devem-me** ou **Eu devo**), o nome da outra
-   pessoa, valor, moeda e data. A nota e a data limite são opcionais.
-2. **Registar pagamento** aceita pagamentos parciais, até ao valor em falta. Um
-   pagamento pode ser removido.
-3. Uma dívida paga passa para **Pagas**. Uma dívida por pagar depois da data
+1. O ecrã mostra a lista de **pessoas** com o saldo de cada uma. Uma pessoa é
+   adicionada na lista ou ao registar uma dívida. Não há dois nomes iguais,
+   mesmo com maiúsculas diferentes.
+2. Cada dívida tem uma direção (**Devem-me** ou **Eu devo**), uma pessoa, valor,
+   moeda e data. A nota e a data limite são opcionais.
+3. A página de cada pessoa mostra o saldo, as dívidas e os pagamentos. O saldo
+   desconta o que as duas pessoas devem uma à outra, por moeda e sem conversão.
+   Os totais do ecrã e do início somam estes saldos.
+4. **Registar pagamento** numa dívida aceita pagamentos parciais, até ao valor em
+   falta. **Acertar contas** regista um só pagamento do saldo, que cobre as
+   dívidas mais antigas primeiro. Pagar o saldo todo fecha também as dívidas no sentido contrário. Quando os dois
+   lados já são iguais, **Dar como acertado** fecha tudo sem pagamento.
+5. Uma dívida paga passa para **Pagas**. Uma dívida por pagar depois da data
    limite aparece em atraso.
-4. Os totais são apresentados por moeda e não são convertidos.
-5. Uma dívida pode ser corrigida ou eliminada. O valor não pode ficar abaixo do
+6. Uma dívida pode ser corrigida ou eliminada. O valor não pode ficar abaixo do
    que já foi pago.
+7. Um pagamento de várias dívidas é removido como um todo. Enquanto existir, as
+   dívidas que cobre não podem ser eliminadas nem mudar de pessoa, moeda ou
+   direção.
+8. Eliminar uma pessoa elimina as suas dívidas e pagamentos.
 
 As dívidas não entram em orçamentos, despesas nem estatísticas. Os saldos das
 viagens e dos orçamentos partilhados não aparecem neste ecrã.
 
 ## Permissões e dados pessoais
 
-Só a própria pessoa vê e altera as suas dívidas. A outra pessoa é apenas um nome
-escrito por quem regista: não é associada a uma conta nem avisada. As tabelas são
-privadas e só as funções RPC, que verificam identidade e MFA, lhes acedem. As
-dívidas fazem parte da exportação de dados e são eliminadas assim que é pedida a
-eliminação da conta. Cada pessoa pode ter até 1000 dívidas, com 200 pagamentos
-em cada uma.
+Só a própria pessoa vê e altera a sua lista. As outras pessoas são apenas nomes
+escritos por quem regista: não são associadas a uma conta nem avisadas. As tabelas
+são privadas e só as funções RPC, que verificam identidade e MFA, lhes acedem. A
+lista de pessoas e as dívidas fazem parte da exportação de dados e são eliminadas assim que é pedida
+a eliminação da conta. O limite é de 1000 pessoas e 1000 dívidas, com 200
+pagamentos em cada dívida.
 
-## Migração
+## Migrações
 
-A migração `20261224234500_personal_debts.sql` só acrescenta tabelas, funções e
-um trigger para a eliminação da conta. A API pode ser publicada antes: sem a
-migração, o início esconde as dívidas e o resto da aplicação continua igual.
-Depois de aplicada, o ecrã aparece sem novo deploy.
+`20261224234500_personal_debts.sql` cria as dívidas e
+`20261228200000_debt_people.sql` agrupa-as por pessoa: junta as dívidas que já
+existem pelo nome escrito, sem distinguir maiúsculas, e substitui esse nome pela
+ligação à pessoa.
+
+A segunda migração deve ser aplicada antes de publicar a API, que continua a
+funcionar entretanto. Se a API for publicada primeiro, as dívidas ficam
+escondidas até a migração ser aplicada e o resto da aplicação continua igual.
