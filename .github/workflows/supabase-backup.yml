@@ -1,0 +1,140 @@
+name: Supabase encrypted backup
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      confirm_backup:
+        description: "Run the encrypted SpendWise backup now"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spendwise-supabase-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: ${{ (github.event_name == 'schedule' && vars.SPENDWISE_BACKUP_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && inputs.confirm_backup == true) }}
+    name: Dump, verify, encrypt and store
+    runs-on: ubuntu-24.04
+    environment: spendwise-backup
+    timeout-minutes: 30
+    env:
+      # None of these are secret. The keys and the password are in the spendwise-backup environment.
+      SUPABASE_PROJECT_REF: eehqrjkjurpmvodnrkfh
+      SUPABASE_REGION: eu-west-3
+      R2_BUCKET: spendwise-backups
+      R2_PREFIX: spendwise/staging/
+    steps:
+      - name: Check out the protected source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.20.0
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: Database/pnpm-lock.yaml
+
+      - name: Validate configuration and install database tooling
+        working-directory: Database
+        shell: bash
+        env:
+          SPENDWISE_SUPABASE_DB_PASSWORD: ${{ secrets.SPENDWISE_SUPABASE_DB_PASSWORD }}
+          SPENDWISE_AGE_RECIPIENT: ${{ secrets.SPENDWISE_AGE_RECIPIENT }}
+          SPENDWISE_R2_ACCOUNT_ID: ${{ secrets.SPENDWISE_R2_ACCOUNT_ID }}
+          SPENDWISE_R2_ACCESS_KEY_ID: ${{ secrets.SPENDWISE_R2_ACCESS_KEY_ID }}
+          SPENDWISE_R2_SECRET_ACCESS_KEY: ${{ secrets.SPENDWISE_R2_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          for name in SPENDWISE_SUPABASE_DB_PASSWORD SPENDWISE_AGE_RECIPIENT SPENDWISE_R2_ACCOUNT_ID SPENDWISE_R2_ACCESS_KEY_ID SPENDWISE_R2_SECRET_ACCESS_KEY; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::$name is missing from the spendwise-backup environment."
+              exit 1
+            fi
+            if [[ "${!name}" =~ [[:space:]] ]]; then
+              echo "::error::$name contains a space or a line break. Paste it again."
+              exit 1
+            fi
+          done
+          if [[ ! "$SPENDWISE_AGE_RECIPIENT" =~ ^age1[a-z0-9]{58}$ ]]; then
+            echo "::error::SPENDWISE_AGE_RECIPIENT must be the public key, which starts with age1."
+            exit 1
+          fi
+          if [[ ! "$SPENDWISE_R2_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]]; then
+            echo "::error::SPENDWISE_R2_ACCOUNT_ID must be the 32-character Cloudflare account ID."
+            exit 1
+          fi
+          pnpm install --frozen-lockfile
+          pnpm exec supabase --version
+          aws --version
+          psql --version
+          go version
+
+      - name: Install pinned age encryption tool
+        shell: bash
+        run: |
+          set -euo pipefail
+          go install filippo.io/age/cmd/age@v1.2.1
+          "$(go env GOPATH)/bin/age" --version
+
+      - name: Dump and verify the database
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SPENDWISE_SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          SUPABASE_DB_URL="$(scripts/supabase-backup/connection-url.sh)"
+          echo "::add-mask::$SUPABASE_DB_URL"
+          export SUPABASE_DB_URL
+          work_dir="$RUNNER_TEMP/spendwise-backup-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -m 700 "$work_dir"
+          echo "SPENDWISE_BACKUP_WORK_DIR=$work_dir" >> "$GITHUB_ENV"
+          scripts/supabase-backup/dump.sh "$work_dir"
+
+      - name: Create encrypted archive
+        shell: bash
+        env:
+          AGE_RECIPIENT: ${{ secrets.SPENDWISE_AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          PATH="$(go env GOPATH)/bin:$PATH" scripts/supabase-backup/package.sh \
+            "$SPENDWISE_BACKUP_WORK_DIR" \
+            "$RUNNER_TEMP/spendwise-backup-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tar.gz.age"
+
+      - name: Upload encrypted archive to EU R2
+        shell: bash
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.SPENDWISE_R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.SPENDWISE_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.SPENDWISE_R2_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          node scripts/supabase-backup/publish.mjs "$RUNNER_TEMP/spendwise-backup-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tar.gz.age"
+          rm -f "$RUNNER_TEMP/spendwise-backup-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tar.gz.age"
+          rmdir "$SPENDWISE_BACKUP_WORK_DIR"
+
+      - name: Remove temporary plaintext and encrypted files
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          work_dir="${SPENDWISE_BACKUP_WORK_DIR:-}"
+          case "$work_dir" in
+            "$RUNNER_TEMP"/spendwise-backup-*) rm -rf -- "$work_dir" ;;
+          esac
+          rm -f -- "$RUNNER_TEMP/spendwise-backup-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tar.gz"*
