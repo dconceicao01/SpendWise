@@ -133,10 +133,13 @@ export function TripsWorkspace({
     return (
       <View style={budgetStyles.mobileWorkspaceShell}>
         {desktopNavigation ? (
-          <View style={budgetStyles.page}>
+          <ScrollView
+            contentContainerStyle={budgetStyles.page}
+            keyboardShouldPersistTaps="handled"
+          >
             {desktopNavigation}
             {profile}
-          </View>
+          </ScrollView>
         ) : (
           profile
         )}

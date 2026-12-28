@@ -1457,6 +1457,37 @@ test("switches between budgets and trips and reopens in the last mode", async ({
   await expect(page.getByRole("radio", { name: "Budget" })).toBeChecked();
 });
 
+test("scrolls the profile to its end in both modes", async ({
+  page,
+}, testInfo) => {
+  const isPhone = testInfo.project.name === "mobile-chromium";
+  await enableEnglish(page);
+  await mockSignIn(page);
+  await mockBudgetApi(page);
+  await page.route("**/api/v1/trips/operations", (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await page.goto("/");
+  await page.getByLabel("Email").fill("pilot@example.test");
+  await page.getByLabel("Password").fill("Spendwise-test-Password-1!");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+
+  for (const mode of ["Budget", "Trips"]) {
+    await page.getByRole("radio", { name: mode }).click();
+    await page
+      .getByRole(isPhone ? "button" : "tab", { name: "Profile" })
+      .click();
+    await expect(page.getByText("My profile")).toBeInViewport();
+    const lastButton = page.getByRole("button", { name: "Delete account" });
+    await expect(lastButton).not.toBeInViewport();
+    // Near the edge, where wide screens have only the page background.
+    await page.mouse.move(20, 300);
+    await page.mouse.wheel(0, 5000);
+    await expect(lastButton).toBeInViewport({ ratio: 1 });
+    await page.reload();
+  }
+});
+
 test("says to complete the profile when trips need it, and opens them after", async ({
   page,
 }) => {

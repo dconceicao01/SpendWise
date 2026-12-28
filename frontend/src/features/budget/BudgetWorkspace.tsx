@@ -99,7 +99,11 @@ export function BudgetWorkspace({
     }
     return (
       <View style={styles.mobileWorkspaceShell}>
-        <View style={styles.page}>
+        {/* Scrolls the whole window, like the other pages on wide screens. */}
+        <ScrollView
+          contentContainerStyle={styles.page}
+          keyboardShouldPersistTaps="handled"
+        >
           <DesktopNavigation
             current="profile"
             onSelect={openDestination}
@@ -110,7 +114,7 @@ export function BudgetWorkspace({
             onBack={() => setShowAccountSettings(false)}
             onSignOut={onSignOut}
           />
-        </View>
+        </ScrollView>
       </View>
     );
   }
