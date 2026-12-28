@@ -9,7 +9,7 @@ SpendWise is a multilingual personal and shared budgeting application. It tracks
 - Snapshot inspected: `develop` at `534a5703f8440f122ddfbe4f14596057ed70f9b0` (merge of PR #78). Recheck the branch and open PRs before making changes.
 - Web staging: https://spendwise-web-staging.vercel.app
 - API staging: https://spendwise-api-staging.vercel.app
-- Supabase staging: separate project in Paris (EU). Use synthetic data only.
+- Supabase staging: separate project in Paris (EU). Use synthetic data only. The project was replaced on 28 December 2026, because the login that owned the previous one was lost; see `docs/move-supabase-project.md`. All migrations up to `20261224234500_personal_debts.sql` are applied there.
 - Product backlog: [Slack MVP list](https://dcorggrupo.slack.com/lists/T0CLPGK1GG0/F0CKQ0T30A1). Access requires the user's connected Slack account.
 
 The product owner communicates in European Portuguese. Respond in Portuguese unless asked otherwise. Keep the product UI bilingual (PT/EN), including new labels, validation, accessibility text and empty/error states. Ask the owner before major product, architectural, privacy, security, provider or functional decisions. Routine implementation and testing can proceed autonomously. Give concise progress updates and release-note-style summaries.
@@ -31,8 +31,8 @@ The product owner communicates in European Portuguese. Respond in Portuguese unl
 | Vercel web | [spendwise-web](https://vercel.com/dcorg/spendwise-web) | Web deployments and settings |
 | Vercel API | [spendwise-api](https://vercel.com/dcorg/spendwise-api) | API deployments and settings |
 | Vercel API logs | [Runtime logs](https://vercel.com/dcorg/spendwise-api/logs) | Request diagnosis |
-| Supabase staging | [spendwise-staging](https://supabase.com/dashboard/project/qwxnexdourrxahxrzdix) | Auth, SQL, migrations and logs |
-| Supabase staging logs | [Logs Explorer](https://supabase.com/dashboard/project/qwxnexdourrxahxrzdix/logs/explorer) | Database and API diagnostics |
+| Supabase staging | [spendwise-staging](https://supabase.com/dashboard/project/eehqrjkjurpmvodnrkfh) | Auth, SQL, migrations and logs |
+| Supabase staging logs | [Logs Explorer](https://supabase.com/dashboard/project/eehqrjkjurpmvodnrkfh/logs/explorer) | Database and API diagnostics |
 | Expo / EAS | [Expo dashboard](https://expo.dev/) | Mobile builds and project management; sign in to see the project |
 | Web staging | [SpendWise web](https://spendwise-web-staging.vercel.app) | Manual acceptance testing |
 | API staging | [SpendWise API](https://spendwise-api-staging.vercel.app) | Backend endpoint |
@@ -87,10 +87,10 @@ Read `README.md`, `docs/architecture.md`, `docs/workflow.md`, `docs/privacy-secu
 ### Movements and dashboard
 
 - One-off and recurring virtual income; schedules are user-configured. Short months can use the last day or skip the month. Loss of write permission pauses schedules. Occurrences without a matching period remain pending.
-- Recurring expenses (rent, bills) follow the same rules, with a category and label. Dates that pass while paused are not recorded. They need migration `20261224220500_recurring_expenses.sql`; until it is applied, the app hides the option.
+- Recurring expenses (rent, bills) follow the same rules, with a category and label. Dates that pass while paused are not recorded. They need migration `20261224220500_recurring_expenses.sql`; where it is not applied, the app hides the option.
 - Expenses require a category and a reusable label. Labels are scoped to a budget/category; older expenses use an unclassified label until corrected. An optional invoice workflow records requested/not requested and supplier NIPC when requested. This is tracking, not fiscal filing.
-- In shared budgets an expense is paid from the shared pot or by a member and split between members. Balances, suggested payments and recorded settlements are described in `docs/shared-balances.md`. They need migration `20261224223000_budget_settlements.sql`; until it is applied the API reports the feature as unavailable and the app hides it.
-- Debts are a private list of money lent and borrowed, separate from budgets and statistics, described in `docs/personal-debts.md`. They need migration `20261224234500_personal_debts.sql`; until it is applied the API reports the feature as unavailable and Home hides it.
+- In shared budgets an expense is paid from the shared pot or by a member and split between members. Balances, suggested payments and recorded settlements are described in `docs/shared-balances.md`. They need migration `20261224223000_budget_settlements.sql`; where it is not applied, the API reports the feature as unavailable and the app hides it.
+- Debts are a private list of money lent and borrowed, separate from budgets and statistics, described in `docs/personal-debts.md`. They need migration `20261224234500_personal_debts.sql`; where it is not applied, the API reports the feature as unavailable and Home hides it.
 - Corrections are auditable adjustments in the original period, preserving the original record and effective date.
 - Dashboard cards summarize income, expenses, unspent virtual amounts and category balances. Statistics include category/label breakdowns, annual trends, comparisons and unspent rate. Use charts with clear periods and accessible text equivalents. Detail screens preserve the selected budget and navigation context.
 - UI uses mobile bottom navigation and responsive web layouts. Keep primary actions explicit, errors near fields, long lists paginated or progressively loaded, and explanatory text in the profile FAQ where appropriate. Avoid duplicating dashboard back buttons. Keep feature parity across web and mobile.
@@ -116,7 +116,7 @@ The last reported issue was opening Trips in the mobile app:
 2. The error persisted. Vercel request logs showed POST `/api/v1/trips/operations` returning 403, and Supabase edge logs showed the RPC returning 403. The account existed in Auth but had no row in `public.profiles`. The trip RPC requires an existing profile in addition to identity and MFA checks.
 3. One missing staging profile was created from its already supplied valid full-name metadata with the existing default currency EUR. A follow-up count confirmed no missing profile. No authorization checks were relaxed.
 4. **Still to verify:** the owner must retry using the actual authenticated session. No end-to-end authenticated success was observed after the repair. If it still fails, inspect fresh Vercel and Supabase request logs and check AAL2, profile presence, pending deletion and RPC error mapping.
-5. **Permanent fix, pending deployment:** migration `20261224103900_trip_profile_provisioning.sql` creates a missing profile on the caller's first trip operation, using the name already held by Auth, after the identity, MFA and pending-deletion checks. It covers new and existing accounts, never overwrites a saved profile and never invents a name: accounts without one are still refused until the app's name screen is completed. pgTAP coverage is in `trip_profile_provisioning_test.sql`. The migration must still be applied to each hosted environment.
+5. **Permanent fix, on staging since 28 December 2026:** migration `20261224103900_trip_profile_provisioning.sql` creates a missing profile on the caller's first trip operation, using the name already held by Auth, after the identity, MFA and pending-deletion checks. It covers new and existing accounts, never overwrites a saved profile and never invents a name: accounts without one are still refused until the app's name screen is completed. pgTAP coverage is in `trip_profile_provisioning_test.sql`. The migration is applied to staging since 28 December 2026 and must still be applied to production when that environment exists.
 
 The latest successful Android preview APK was built from the merged develop snapshot before the staging repair. [Download the previous ARM64 preview](https://expo.dev/artifacts/eas/7R0226644bWxBMWzEsE82aickmPzH-lbi5J85WqMnDw.apk). This is a historical artifact; verify availability and commit before distributing. Database-only repair does not require a new APK. Android previews target ARM64 only; use the universal profile for compatibility testing. iOS is supported by the shared code, but publishing/build validation must be checked separately.
 
@@ -164,7 +164,7 @@ For Android preview, from `frontend/` run `eas build --platform android --profil
 
 ## Open work and future ideas
 
-1. Confirm the trips repair with the owner and apply the profile provisioning migration to staging. Verify the staging migration process so merged schema changes cannot be missed.
+1. Confirm with the owner that Trips works on staging. Verify the staging migration process so merged schema changes cannot be missed.
 2. Confirm current CI, open PRs and deployed versions before picking the next task. At inspection PR #75 (staging authentication deep-link tests) was open; #76, #77 and #78 were merged. Recheck rather than assuming these statuses remain current.
 3. Run staging acceptance for savings, trips, synchronization, MFA, web/mobile navigation and statistics using synthetic accounts. Validate positive and negative authorization cases.
 4. Verify backup configuration and conduct an isolated full database + Auth restore. Approved targets are RPO ≤24h, RTO ≤8h, seven-day encrypted retention in EU storage within free quotas. The runbook says successful backup and full restore were not yet demonstrated. Configure operational alerts before relying on these targets.
