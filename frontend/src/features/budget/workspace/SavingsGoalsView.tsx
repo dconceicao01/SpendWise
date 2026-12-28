@@ -1,7 +1,15 @@
 import { Pressable, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { SavingsGoalCard } from "@/features/budget/SavingsGoalCard";
+import { estimateSavingsContribution } from "@/features/budget/savings-progress";
+import type { SavingsGoal } from "@/lib/spendwise-api";
 import { SavingsGoalForm } from "./SavingsGoalForm";
-import { ActionButton, FieldError, SecondaryActionButton } from "./WorkspaceUi";
+import {
+  ActionButton,
+  FieldError,
+  InlineLoadFailure,
+  SecondaryActionButton,
+} from "./WorkspaceUi";
 import { styles } from "./styles";
 import type { BudgetWorkspaceState } from "./useBudgetWorkspace";
 import { initialListLimit } from "./workspace-rules";
@@ -12,7 +20,7 @@ export function SavingsGoalsView({
   workspace: BudgetWorkspaceState;
 }) {
   const { t } = useTranslation();
-  const { formatAmount, percentageFormat } = workspace.format;
+  const { formatAmount } = workspace.format;
   const {
     clearFieldError,
     fieldErrors,
@@ -31,10 +39,14 @@ export function SavingsGoalsView({
   const {
     cancelSavingsGoalEdit,
     changeSavingsGoalArchive,
+    currentGoalData,
+    currentGoalPeriod,
+    currentGoalPeriodId,
     editingSavingsGoalId,
     savingsProgressByGoal,
     savingsReservationAmount,
     savingsReservationGoalId,
+    setDashboardGoalRetry,
     setSavingsReservationAmount,
     setSavingsReservationGoalId,
     setSelectedSavingsGoalId,
@@ -46,6 +58,23 @@ export function SavingsGoalsView({
     submitSavingsReservation,
     visibleSavingsGoalCount,
   } = workspace.savings;
+
+  /** What this period would add to the goal if it ended now. */
+  function estimateFor(goal: SavingsGoal, confirmed: number) {
+    if (!currentGoalData || currentGoalData.failed) return null;
+    if (
+      goal.configuration_effective_on &&
+      goal.configuration_effective_on > new Date().toISOString().slice(0, 10)
+    )
+      return null;
+    return estimateSavingsContribution(
+      currentGoalData.remaining,
+      currentGoalData.reserved,
+      goal.automatic_percentage,
+      goal.target_amount,
+      confirmed,
+    );
+  }
 
   return (
     <View style={styles.card}>
@@ -78,6 +107,16 @@ export function SavingsGoalsView({
         </Text>
       ) : null}
       <Text style={styles.sectionTitle}>{t("savings.reserveTitle")}</Text>
+      {currentGoalPeriodId && currentGoalData?.failed ? (
+        <InlineLoadFailure
+          message={t("savings.estimateError")}
+          retryLabel={t("common.retry")}
+          onRetry={() => setDashboardGoalRetry((value) => value + 1)}
+        />
+      ) : null}
+      {!currentGoalPeriodId && savingsGoals.length > 0 ? (
+        <Text style={styles.muted}>{t("savings.noCurrentPeriod")}</Text>
+      ) : null}
       <Text style={styles.muted}>
         {t("savings.availableToReserve", {
           amount: formatAmount.format(availableToReserve),
@@ -86,31 +125,20 @@ export function SavingsGoalsView({
       {savingsGoals.slice(0, visibleSavingsGoalCount).map((goal) => {
         const saved = savingsProgressByGoal[goal.id] ?? 0;
         return (
-          <View key={goal.id} style={styles.entry}>
-            <View style={styles.entryText}>
-              <Pressable
-                accessibilityRole="button"
+          <View key={goal.id}>
+            <View>
+              <SavingsGoalCard
+                goal={goal}
+                confirmed={saved}
+                estimate={estimateFor(goal, saved)}
+                periodEnd={
+                  currentGoalData && !currentGoalData.failed
+                    ? currentGoalPeriod?.ends_on
+                    : undefined
+                }
+                formatAmount={formatAmount}
                 onPress={() => setSelectedSavingsGoalId(goal.id)}
-              >
-                <Text style={styles.entryTitle}>{goal.name} ›</Text>
-              </Pressable>
-              <Text style={styles.muted}>
-                {goal.target_amount === null
-                  ? t("savings.goalProgressOpen", {
-                      saved: formatAmount.format(saved),
-                    })
-                  : t("savings.goalProgress", {
-                      saved: formatAmount.format(saved),
-                      target: formatAmount.format(goal.target_amount),
-                    })}
-              </Text>
-              {goal.automatic_percentage !== null ? (
-                <Text style={styles.muted}>
-                  {t("savings.automaticPercentage", {
-                    percent: percentageFormat.format(goal.automatic_percentage),
-                  })}
-                </Text>
-              ) : null}
+              />
               {savingsReservationGoalId === goal.id ? (
                 <>
                   <Pressable

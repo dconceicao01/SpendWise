@@ -7,6 +7,7 @@ import {
   type BudgetMember,
   type BudgetPeriod,
   type BudgetSettlement,
+  type DebtList,
   type ExpenseEntry,
   type ExpenseLabel,
   type ExpensePayment,
@@ -58,6 +59,7 @@ export function createFakeApi() {
     reservations: [] as SavingsReservation[],
     payments: [] as ExpensePayment[],
     settlement: null as BudgetSettlement | null,
+    debts: { available: false, people: [], debts: [] } as DebtList,
   };
   const calls: { method: ApiMethod; args: unknown[] }[] = [];
   const failures = new Map<ApiMethod, number>();
@@ -120,6 +122,7 @@ export function createFakeApi() {
     );
 
   const handlers: Partial<Api> = {
+    listDebts: async () => state.debts,
     listBudgets: async () => [...state.budgets],
     createBudget: async (_token, input) => {
       const created = budget(newId("budget"), {

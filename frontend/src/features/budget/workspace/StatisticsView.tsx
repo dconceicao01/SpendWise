@@ -58,7 +58,6 @@ function PeriodStatistics({ workspace }: { workspace: BudgetWorkspaceState }) {
   const { t } = useTranslation();
   const { formatAmount } = workspace.format;
   const { setShowPeriodBreakdown, showPeriodBreakdown } = workspace.navigation;
-  const { periods, selectedPeriodId } = workspace.data;
   const {
     categoryBalances,
     expenseCategoryShares,
@@ -72,16 +71,6 @@ function PeriodStatistics({ workspace }: { workspace: BudgetWorkspaceState }) {
   return (
     <View style={styles.card}>
       <Text style={styles.sectionTitle}>{t("dashboard.periodStatistics")}</Text>
-      <Text style={styles.muted}>
-        {t("dashboard.periodLabel", {
-          start:
-            periods.find((period) => period.id === selectedPeriodId)
-              ?.starts_on ?? "",
-          end:
-            periods.find((period) => period.id === selectedPeriodId)?.ends_on ??
-            "",
-        })}
-      </Text>
       <View style={styles.statisticsMetrics}>
         <StatisticsMetric
           label={t("movement.income")}

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { useFocusEffect } from "expo-router";
 import { useTranslation } from "react-i18next";
 import {
   SpendWiseApiError,
@@ -26,13 +25,10 @@ export function useDebts(accessToken: string) {
     }
   }, [accessToken]);
 
-  // Also when coming back from a person, whose debts may have changed.
-  useFocusEffect(
-    useCallback(() => {
-      const timer = setTimeout(() => void load(), 0);
-      return () => clearTimeout(timer);
-    }, [load]),
-  );
+  useEffect(() => {
+    const timer = setTimeout(() => void load(), 0);
+    return () => clearTimeout(timer);
+  }, [load]);
 
   // Only a suggestion for new debts, so a failure here is not shown.
   useEffect(() => {

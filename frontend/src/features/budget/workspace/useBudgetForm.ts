@@ -130,6 +130,7 @@ export function useBudgetForm({
       setBudgets((current) => [budget, ...current]);
       setSelectedBudgetId(budget.id);
       setIsCreatingBudget(false);
+      setWorkspaceView("dashboard");
       try {
         const initialPeriodEnd = periodEndForFrequency(
           startsOn,

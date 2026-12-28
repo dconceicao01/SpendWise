@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { BudgetWorkspace } from "@/features/budget/BudgetWorkspace";
 import { TripsWorkspace } from "@/features/trips/TripsWorkspace";
+import { startAt, storePlace } from "@/lib/app-place";
 import { setAppMode, useAppMode } from "./app-mode";
 
 /** What a signed-in person sees: their budgets or their trips. */
@@ -17,12 +18,19 @@ export function AppModes({
   // Coming back from the trips opens the same budget again.
   const [budgetId, setBudgetId] = useState("");
 
+  function signOut() {
+    // The next person to sign in starts from the first screen.
+    storePlace(null);
+    startAt(null);
+    onSignOut();
+  }
+
   if (mode === "trips")
     return (
       <TripsWorkspace
         accessToken={accessToken}
         onOpenBudgets={() => setAppMode("budget")}
-        onSignOut={onSignOut}
+        onSignOut={signOut}
         userEmail={userEmail}
       />
     );
@@ -34,7 +42,7 @@ export function AppModes({
         setBudgetId(selectedBudgetId);
         setAppMode("trips");
       }}
-      onSignOut={onSignOut}
+      onSignOut={signOut}
       userEmail={userEmail}
     />
   );

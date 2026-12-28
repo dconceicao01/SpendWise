@@ -3,17 +3,14 @@ import { useTranslation } from "react-i18next";
 import { spendwiseApi, type ExpenseEntry } from "@/lib/spendwise-api";
 import type { BudgetData } from "./useBudgetData";
 import type { Feedback } from "./useFeedback";
-import type { WorkspaceNavigationState } from "./useWorkspaceNavigationState";
 
 export function useInvoices({
   accessToken,
   feedback,
-  navigation,
   data,
 }: {
   accessToken: string;
   feedback: Feedback;
-  navigation: WorkspaceNavigationState;
   data: BudgetData;
 }) {
   const { t } = useTranslation();
@@ -24,7 +21,6 @@ export function useInvoices({
     setIsLoadingMore,
     setNotice,
   } = feedback;
-  const { setWorkspaceView } = navigation;
   const { selectedBudgetId } = data;
 
   const [requestedInvoices, setRequestedInvoices] = useState<ExpenseEntry[]>(
@@ -145,15 +141,6 @@ export function useInvoices({
     t,
   ]);
 
-  function openInvoices(year = invoiceYear) {
-    setInvoiceYear(year);
-    setInvoiceMonth("");
-    setRequestedInvoices([]);
-    setInvoiceListFailed(false);
-    setWorkspaceView("invoices");
-    void loadRequestedInvoices(year, "");
-  }
-
   function resetInvoices() {
     invoiceRequestId.current += 1;
     setRequestedInvoices([]);
@@ -170,7 +157,6 @@ export function useInvoices({
     invoiceListFailed,
     loadRequestedInvoices,
     loadMoreInvoices,
-    openInvoices,
     resetInvoices,
   };
 }

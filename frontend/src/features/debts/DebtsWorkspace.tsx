@@ -1,15 +1,14 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import {
   ActionButton,
+  InlineLoadFailure,
   SecondaryActionButton,
 } from "@/features/budget/workspace/WorkspaceUi";
 import { styles } from "@/features/budget/workspace/styles";
 import { useWorkspaceLayout } from "@/features/budget/workspace/useWorkspaceLayout";
 import { today } from "@/features/budget/workspace/workspace-rules";
-import { useAndroidBack } from "@/lib/use-android-back";
 import {
   spendwiseApi,
   type Debt,
@@ -19,7 +18,7 @@ import {
 } from "@/lib/spendwise-api";
 import { BalanceLines } from "./BalanceLines";
 import { DebtForm } from "./DebtForm";
-import { DebtsScreen } from "./DebtsScreen";
+import { PersonDebts } from "./PersonDebts";
 import { PersonForm } from "./PersonForm";
 import {
   debtsByPerson,
@@ -27,31 +26,66 @@ import {
   isOverdue,
   totalsByCurrency,
 } from "./debt-rules";
-import type { Debts } from "./useDebts";
+import { useCloseForm, type RegisterCloseForm } from "./useCloseForm";
+import { useDebts, type Debts } from "./useDebts";
 
 const pageSize = 20;
 
-export function DebtsWorkspace() {
+type Props = {
+  accessToken: string;
+  /** Empty while the list of people is on screen. */
+  personId: string;
+  onOpenPerson: (personId: string) => void;
+  /** Receives how to close the open form, for Android's back button. */
+  registerCloseForm: RegisterCloseForm;
+};
+
+export function DebtsWorkspace(props: Props) {
   const { t } = useTranslation();
-  return (
-    <DebtsScreen
-      backLabel={t("debts.back")}
-      header={
-        <View style={styles.detailHeader}>
-          <Text accessibilityRole="header" style={styles.brand}>
-            {t("debts.title")}
-          </Text>
-          <Text style={styles.muted}>{t("debts.intro")}</Text>
-        </View>
-      }
-      onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}
-    >
-      {(list, debts) => <DebtsOverview debts={debts} list={list} />}
-    </DebtsScreen>
+  const debts = useDebts(props.accessToken);
+
+  if (debts.hasFailed)
+    return (
+      <InlineLoadFailure
+        message={t("debts.loadError")}
+        retryLabel={t("common.retry")}
+        onRetry={() => void debts.load()}
+      />
+    );
+  if (!debts.list)
+    return <Text style={styles.muted}>{t("common.loading")}</Text>;
+  if (!debts.list.available)
+    return (
+      <View style={styles.card}>
+        <Text style={styles.muted}>{t("debts.unavailable")}</Text>
+      </View>
+    );
+  if (!props.personId)
+    return <DebtsOverview {...props} debts={debts} list={debts.list} />;
+  const person = debts.list.people.find(({ id }) => id === props.personId);
+  return person ? (
+    <PersonDebts
+      key={person.id}
+      debts={debts}
+      list={debts.list}
+      onDeleted={() => props.onOpenPerson("")}
+      person={person}
+      registerCloseForm={props.registerCloseForm}
+    />
+  ) : (
+    <Text style={styles.muted}>{t("debts.personMissing")}</Text>
   );
 }
 
-function DebtsOverview({ debts, list }: { debts: Debts; list: DebtList }) {
+function DebtsOverview({
+  debts,
+  list,
+  onOpenPerson,
+  registerCloseForm,
+}: Omit<Props, "accessToken" | "personId"> & {
+  debts: Debts;
+  list: DebtList;
+}) {
   const { t } = useTranslation();
   const [adding, setAdding] = useState<"debt" | "person" | null>(null);
   const [limit, setLimit] = useState(pageSize);
@@ -60,8 +94,7 @@ function DebtsOverview({ debts, list }: { debts: Debts; list: DebtList }) {
     setAdding(next);
   };
 
-  // Closes an open form first; otherwise the system goes back to Home.
-  useAndroidBack(() => {
+  useCloseForm(registerCloseForm, () => {
     if (!adding) return false;
     show(null);
     return true;
@@ -76,6 +109,7 @@ function DebtsOverview({ debts, list }: { debts: Debts; list: DebtList }) {
   ];
   return (
     <>
+      <Text style={styles.muted}>{t("debts.intro")}</Text>
       <View style={styles.summaryCards}>
         <Total debts={list.debts} direction="OWED_TO_ME" />
         <Total debts={list.debts} direction="I_OWE" />
@@ -120,6 +154,7 @@ function DebtsOverview({ debts, list }: { debts: Debts; list: DebtList }) {
               key={person.id}
               debts={debtsOf.get(person.id) ?? []}
               person={person}
+              onPress={() => onOpenPerson(person.id)}
             />
           ))
       ) : (
@@ -135,17 +170,20 @@ function DebtsOverview({ debts, list }: { debts: Debts; list: DebtList }) {
   );
 }
 
-function PersonRow({ debts, person }: { debts: Debt[]; person: DebtPerson }) {
+function PersonRow({
+  debts,
+  person,
+  onPress,
+}: {
+  debts: Debt[];
+  person: DebtPerson;
+  onPress: () => void;
+}) {
   const { t } = useTranslation();
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={() =>
-        router.push({
-          pathname: "/debts/[personId]",
-          params: { personId: person.id },
-        })
-      }
+      onPress={onPress}
       style={styles.budgetHubItem}
     >
       <View style={styles.entryText}>

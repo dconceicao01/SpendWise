@@ -4,7 +4,7 @@ import {
   render,
   type RenderResult,
 } from "@testing-library/react-native";
-import { BackHandler, Platform } from "react-native";
+import { BackHandler } from "react-native";
 import { BudgetWorkspace } from "./BudgetWorkspace";
 import type { ReceiptOutcome } from "./ReceiptScanner";
 import type { ReceiptExpense } from "./receipt-qr";
@@ -42,9 +42,6 @@ jest.mock("@/components/LanguageSwitcher", () => ({
 jest.mock("@/components/DateInput", () => ({
   DateInput: jest.requireActual("react-native").TextInput,
 }));
-jest.mock("@/features/debts/DebtShortcut", () => ({
-  DebtShortcut: () => null,
-}));
 jest.mock("@/features/profile/AccountSettings", () => ({
   AccountSettings: () => null,
 }));
@@ -57,11 +54,27 @@ jest.mock("./ReceiptScanner", () => ({
 
 const settle = () => act(() => jest.advanceTimersByTimeAsync(600));
 async function press(name: string | RegExp, index = 0) {
-  await fireEvent.press(screen.getAllByText(name)[index]);
+  await fireEvent.press(screen.getAllByText(name).at(index)!);
   await settle();
 }
 const type = (label: string, value: string, index = 0) =>
   fireEvent.changeText(screen.getAllByLabelText(label)[index], value);
+/** Opens one of the screens that are listed under "More". */
+async function openMore(name: string) {
+  await press("mobileNav.more");
+  await press(name);
+}
+/** Opens the details of a movement in the list. */
+async function openMovement(name: string) {
+  await press("mobileNav.movements");
+  await press(name);
+}
+/** Chooses another budget from the name at the top. */
+async function chooseBudget(name: string) {
+  await fireEvent.press(screen.getByLabelText("budget.change"));
+  await settle();
+  await press(name, -1);
+}
 async function open() {
   screen = await render(
     <BudgetWorkspace
@@ -145,7 +158,7 @@ it("lets the person retry when the budgets cannot be loaded", async () => {
 it("checks an expense, saves it and refreshes the period", async () => {
   seedHousehold(mockFake);
   await open();
-  await press("dashboard.expenseCardTitle");
+  await press("mobileNav.add");
   await press("common.save");
   expect(screen.getByText("movement.amountInvalid")).toBeTruthy();
   await press("Leisure");
@@ -173,13 +186,14 @@ it("checks an expense, saves it and refreshes the period", async () => {
       },
     ],
   ]);
+  await press("mobileNav.movements");
   expect(screen.getByText("-€12.50")).toBeTruthy();
 });
 
 it("sets up a recurring expense, then pauses it", async () => {
   seedHousehold(mockFake);
   await open();
-  await press("dashboard.expenseCardTitle");
+  await press("mobileNav.add");
   expect(screen.queryByText("schedule.expense.title")).toBeNull();
   await press("schedule.recurring");
   expect(screen.queryByText("movement.invoiceStatus")).toBeNull();
@@ -214,7 +228,9 @@ it("sets up a recurring expense, then pauses it", async () => {
   // The next expense is a normal one again.
   expect(screen.getByText("common.save")).toBeTruthy();
 
-  await press("schedule.expense.title");
+  await openMore("more.recurring");
+  expect(screen.getByText("schedule.expense.title")).toBeTruthy();
+  expect(screen.getByText("schedule.empty")).toBeTruthy();
   expect(screen.getByText("Rent")).toBeTruthy();
   await press("schedule.pause");
   expect(mockFake.state.expenseSchedules[0].status).toBe("PAUSED");
@@ -226,7 +242,7 @@ it("opens the budget when recurring expenses are not available", async () => {
   seedHousehold(mockFake);
   mockFake.failures.set("listExpenseSchedules", 503);
   await open();
-  await press("dashboard.expenseCardTitle");
+  await press("mobileNav.add");
   expect(screen.queryByText("schedule.recurring")).toBeNull();
   await type("movement.amount", "5");
   await press("Food");
@@ -238,7 +254,7 @@ it("opens the budget when recurring expenses are not available", async () => {
 it("keeps what was typed when an expense cannot be saved", async () => {
   seedHousehold(mockFake);
   await open();
-  await press("dashboard.expenseCardTitle");
+  await press("mobileNav.add");
   await type("movement.amount", "7");
   await press("Food");
   await press("Groceries");
@@ -251,7 +267,7 @@ it("keeps what was typed when an expense cannot be saved", async () => {
 it("fills in the form from a receipt and points out duplicates", async () => {
   seedHousehold(mockFake);
   await open();
-  await press("dashboard.expenseCardTitle");
+  await press("mobileNav.add");
   const scan = async (receipt: ReceiptExpense) => {
     let outcome: ReceiptOutcome | undefined;
     await act(async () => {
@@ -281,7 +297,7 @@ it("fills in the form from a receipt and points out duplicates", async () => {
 it("corrects an expense without losing its first amount", async () => {
   seedHousehold(mockFake);
   await open();
-  await press("dashboard.expenseCardTitle");
+  await openMovement("Market");
   await press("movement.editExpense");
   expect(screen.getByLabelText("movement.editedAmount").props.value).toBe(
     "200",
@@ -328,7 +344,7 @@ it("changes only the type of an expense and keeps the form after a failure", asy
     name: "Snacks",
   });
   await open();
-  await press("dashboard.expenseCardTitle");
+  await openMovement("Market");
   await press("movement.editExpense");
   await press("Snacks", -1 + screen.getAllByText("Snacks").length);
   mockFake.failures.set("updateExpenseLabel", 500);
@@ -342,15 +358,16 @@ it("changes only the type of an expense and keeps the form after a failure", asy
     "snacks",
   ]);
   expect(mockFake.callsTo("createAdjustment")).toEqual([]);
-  expect(screen.getByText("Food · Snacks")).toBeTruthy();
+  expect(screen.getByText(/Food · Snacks/)).toBeTruthy();
 });
 
 it("does not offer to edit expenses to someone who can only look", async () => {
   seedHousehold(mockFake);
   mockFake.state.budgets[0].current_user_role = "VIEWER";
   await open();
-  await press("dashboard.expenseCardTitle");
-  expect(screen.getByText("Food · Groceries")).toBeTruthy();
+  await openMovement("Market");
+  expect(screen.getByText(/Food · Groceries/)).toBeTruthy();
+  expect(screen.getByText(/movement.invoiceRequestedValue/)).toBeTruthy();
   expect(screen.queryByText("movement.editExpense")).toBeNull();
 });
 
@@ -388,7 +405,7 @@ it("lets the owner change and remove the members of a shared budget", async () =
     { ...member, member_id: "m2", role: "CONTRIBUTOR", display_name: "Rui" },
   );
   await open();
-  await press("mobileNav.budgets");
+  await openMore("more.members");
   expect(screen.getByText("Ana")).toBeTruthy();
   expect(screen.getAllByText("members.remove")).toHaveLength(1);
 
@@ -422,7 +439,7 @@ it("shows the members to someone who is not the owner, without controls", async 
     removed_at: null,
   });
   await open();
-  await press("mobileNav.budgets");
+  await openMore("more.members");
   expect(screen.getByText("members.unnamed")).toBeTruthy();
   expect(screen.queryByText("members.remove")).toBeNull();
 });
@@ -430,7 +447,7 @@ it("shows the members to someone who is not the owner, without controls", async 
 it("records an income correction without touching the original", async () => {
   seedHousehold(mockFake);
   await open();
-  await press("dashboard.incomeCardTitle");
+  await openMovement("Salary");
   await press("movement.correctIncome");
   await press("movement.removeFromIncome");
   await type("movement.correctionAmount", "50");
@@ -454,7 +471,7 @@ it("records an income correction without touching the original", async () => {
 it("never reserves more for a goal than the period has left", async () => {
   seedHousehold(mockFake);
   await open();
-  await press("savings.openGoals");
+  await openMore("savings.title");
   await press("savings.reserveAction");
   await type("savings.reservationAmount", "801");
   await press("savings.reserveAction");
@@ -472,7 +489,7 @@ it("never reserves more for a goal than the period has left", async () => {
 it("finds requested invoices by month", async () => {
   seedHousehold(mockFake);
   await open();
-  await press("dashboard.invoiceCardTitle");
+  await openMore("movement.invoiceListTitle");
   expect(screen.getByText(/509123456/)).toBeTruthy();
   await type("movement.invoiceMonth", "13");
   await press("movement.loadInvoices");
@@ -507,10 +524,10 @@ it("ignores a slow answer from the budget that was left", async () => {
           }
         : Reflect.get(target, method),
   });
-  await press("Other");
+  await chooseBudget("Other");
   expect(screen.getByText("budget.noPeriods")).toBeTruthy();
-  await press("Household");
-  await press("Other");
+  await chooseBudget("Household");
+  await chooseBudget("Other");
   await act(async () => releaseHousehold());
   await settle();
   expect(screen.getByText("budget.noPeriods")).toBeTruthy();
@@ -635,16 +652,82 @@ it("goes back through the visited screens and then leaves the app", async () => 
   expect(await goBack()).toBe(true);
   expect(screen.getByText("comparison.title")).toBeTruthy();
   expect(await goBack()).toBe(true);
-  expect(screen.getByText("dashboard.expenseCardTitle")).toBeTruthy();
+  expect(screen.getByText("dashboard.leftTitle")).toBeTruthy();
   expect(await goBack()).toBe(false);
 });
 
-it("links the web dashboard to the list of budgets", async () => {
-  jest.replaceProperty(Platform, "OS", "web");
+it("manages the budgets from the name at the top", async () => {
   seedHousehold(mockFake);
   await open();
+  await fireEvent.press(screen.getByLabelText("budget.change"));
   await press("budget.openList");
   expect(screen.getByText("budget.edit")).toBeTruthy();
+  expect(screen.queryByText("budget.openList")).toBeNull();
+});
+
+it("lists every movement and filters by kind", async () => {
+  seedHousehold(mockFake);
+  await open();
+  await press("mobileNav.movements");
+  expect(screen.queryByLabelText("movement.amount")).toBeNull();
+  expect(screen.getByText("+€1,000.00")).toBeTruthy();
+  expect(screen.getByText("-€200.00")).toBeTruthy();
+  await press("movement.income");
+  expect(screen.queryByText("-€200.00")).toBeNull();
+  await press("movement.expense");
+  expect(screen.queryByText("+€1,000.00")).toBeNull();
+});
+
+it("records an income from the add button", async () => {
+  seedHousehold(mockFake);
+  await open();
+  await press("mobileNav.add");
+  await press("movement.singleIncome");
+  await type("movement.amount", "50");
+  await press("common.save");
+  expect(mockFake.callsTo("createIncome")).toMatchObject([
+    ["home", { period_id: "dec", amount: 50 }],
+  ]);
+  // The next time starts from an expense again.
+  await press("mobileNav.home");
+  await press("mobileNav.add");
+  expect(screen.getByText("movement.category")).toBeTruthy();
+});
+
+it("corrects the balance of a category, with its history", async () => {
+  seedHousehold(mockFake);
+  await open();
+  await openMore("more.adjustments");
+  await press("Food");
+  await type("movement.amount", "15");
+  await type("movement.reason", "Refund");
+  await press("common.save");
+  expect(mockFake.callsTo("createAdjustment")).toMatchObject([
+    ["home", { category_id: "food", amount_delta: 15, reason: "Refund" }],
+  ]);
+  expect(screen.getByText("Food · Refund")).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("more.backTo"));
+  await settle();
+  expect(screen.getByText("more.planning")).toBeTruthy();
+});
+
+it("keeps debts within reach without a budget or with a failed load", async () => {
+  mockFake.state.debts = {
+    available: true,
+    people: [{ id: "ana", name: "Ana" }],
+    debts: [],
+  };
+  await open();
+  await openMore("more.debts");
+  await press("Ana");
+  expect(screen.getByText("debts.noDebts")).toBeTruthy();
+  await screen.unmount();
+
+  mockFake.failures.set("listBudgets", 500);
+  await open();
+  await openMore("more.debts");
+  expect(screen.getByText("Ana")).toBeTruthy();
+  expect(screen.getByText("mobileNav.more")).toBeTruthy();
 });
 
 it("offers the trips mode on the main screens but not while an expense is written", async () => {

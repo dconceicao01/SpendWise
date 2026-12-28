@@ -21,7 +21,7 @@ export function MovementEntryForm({
   const { t } = useTranslation();
   const { clearFieldError, fieldErrors, isSaving, movementNotice } =
     workspace.feedback;
-  const { tab, workspaceView } = workspace.navigation;
+  const { tab } = workspace.navigation;
   const { selectedBudget, selectedBudgetId } = workspace.data;
   const {
     amount,
@@ -68,17 +68,6 @@ export function MovementEntryForm({
 
   return (
     <View style={styles.card}>
-      {workspaceView !== "newExpense" ? (
-        <Text style={styles.sectionTitle}>
-          {t(
-            tab === "income"
-              ? "movement.saveIncome"
-              : tab === "expense"
-                ? "movement.saveExpense"
-                : "movement.saveAdjustment",
-          )}
-        </Text>
-      ) : null}
       {tab === "expense" && selectedBudget?.currency_code === "EUR" ? (
         <ReceiptScanner
           key={selectedBudgetId}

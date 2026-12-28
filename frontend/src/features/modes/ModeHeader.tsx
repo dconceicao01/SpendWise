@@ -1,8 +1,7 @@
-import { useState } from "react";
+import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Svg, { Circle, Path } from "react-native-svg";
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { styles } from "@/features/budget/workspace/styles";
 import { useWorkspaceLayout } from "@/features/budget/workspace/useWorkspaceLayout";
 import type { AppMode } from "./app-mode";
@@ -13,9 +12,7 @@ import { modeColors } from "./mode-colors";
 export function ModeHeader({
   mode,
   title,
-  create,
   isForm,
-  showNotice,
   showProfile,
   onChangeMode,
   onOpenProfile,
@@ -23,13 +20,10 @@ export function ModeHeader({
   userEmail,
 }: {
   mode: AppMode;
-  title: string;
-  /** Shown on wide screens. */
-  create?: { label: string; onPress: () => void };
+  /** Text, or what replaces it where the title can be pressed. */
+  title: ReactNode;
   /** In forms, changing mode would lose what was typed. */
   isForm: boolean;
-  showNotice: boolean;
-  /** Only where there is a bottom menu; wide screens have a profile tab. */
   showProfile: boolean;
   onChangeMode: () => void;
   onOpenProfile: () => void;
@@ -38,8 +32,7 @@ export function ModeHeader({
 }) {
   const { t } = useTranslation();
   const { isCompact, hasBottomMenu } = useWorkspaceLayout();
-  const [isNoticeOpen, setIsNoticeOpen] = useState(false);
-  const { strong, soft, border } = modeColors[mode];
+  const { strong, soft } = modeColors[mode];
   const link = [styles.link, { color: strong }];
 
   return (
@@ -52,12 +45,16 @@ export function ModeHeader({
           {!hasBottomMenu ? (
             <Text style={[styles.eyebrow, { color: strong }]}>SPENDWISE</Text>
           ) : null}
-          <Text
-            accessibilityRole="header"
-            style={[styles.brand, isCompact && styles.brandCompact]}
-          >
-            {title}
-          </Text>
+          {typeof title === "string" ? (
+            <Text
+              accessibilityRole="header"
+              style={[styles.brand, isCompact && styles.brandCompact]}
+            >
+              {title}
+            </Text>
+          ) : (
+            title
+          )}
         </View>
         <View
           style={[
@@ -65,17 +62,7 @@ export function ModeHeader({
             isCompact && styles.headerActionsCompact,
           ]}
         >
-          <LanguageSwitcher color={strong} />
-          {!hasBottomMenu && create ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={create.onPress}
-              style={styles.headerCreateButton}
-            >
-              <Text style={link}>{create.label}</Text>
-            </Pressable>
-          ) : null}
-          {hasBottomMenu && showProfile ? (
+          {showProfile ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t("mobileNav.profile")}
@@ -101,34 +88,6 @@ export function ModeHeader({
       </View>
       {userEmail && !hasBottomMenu ? (
         <Text style={styles.muted}>{userEmail}</Text>
-      ) : null}
-      {showNotice ? (
-        <View
-          style={[
-            styles.disclaimer,
-            hasBottomMenu && styles.disclaimerCompact,
-            { backgroundColor: soft, borderColor: border },
-          ]}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded: isNoticeOpen }}
-            onPress={() => setIsNoticeOpen((current) => !current)}
-            style={styles.disclaimerToggle}
-          >
-            <Text style={[styles.disclaimerTitle, { color: strong }]}>
-              {t("budget.virtualTitle")}
-            </Text>
-            <Text style={link}>
-              {isNoticeOpen ? t("schedule.collapse") : t("schedule.expand")}
-            </Text>
-          </Pressable>
-          {isNoticeOpen ? (
-            <Text style={styles.disclaimerText}>
-              {t("budget.virtualNotice")}
-            </Text>
-          ) : null}
-        </View>
       ) : null}
     </>
   );

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { ActionButton, FieldError } from "./WorkspaceUi";
@@ -13,7 +14,7 @@ export function InvoicesView({
   const { t } = useTranslation();
   const { formatAmount } = workspace.format;
   const { clearFieldError, fieldErrors, isLoadingMore } = workspace.feedback;
-  const { categories } = workspace.data;
+  const { categories, selectedBudgetId } = workspace.data;
   const {
     hasMoreInvoices,
     invoiceListFailed,
@@ -26,6 +27,14 @@ export function InvoicesView({
     setInvoiceMonth,
     setInvoiceYear,
   } = workspace.invoices;
+
+  const loadLatest = useRef(loadRequestedInvoices);
+  useEffect(() => {
+    loadLatest.current = loadRequestedInvoices;
+  });
+  useEffect(() => {
+    if (selectedBudgetId) void loadLatest.current();
+  }, [selectedBudgetId]);
 
   return (
     <View style={styles.card}>
