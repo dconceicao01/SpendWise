@@ -15,7 +15,6 @@ import {
   buildAnnualCategoryStats,
   buildAnnualMonths,
   buildAnnualTrendStats,
-  monthKey,
 } from "./workspace-statistics";
 
 export function useAnnualStatistics({
@@ -47,11 +46,7 @@ export function useAnnualStatistics({
   const [annualRefreshKey, setAnnualRefreshKey] = useState(0);
   const [isLoadingAnnual, setIsLoadingAnnual] = useState(false);
   const [annualLoadFailed, setAnnualLoadFailed] = useState(false);
-  const [dashboardMonthSummary, setDashboardMonthSummary] =
-    useState<MonthlySummary | null>(null);
-  const [dashboardMonthBudgetId, setDashboardMonthBudgetId] = useState("");
   const annualRequestId = useRef(0);
-  const currentMonthKey = monthKey(new Date());
   const annualHasActivity = annualMonths.some(
     (item) => item.income !== 0 || item.expense !== 0 || item.adjustment !== 0,
   );
@@ -72,7 +67,6 @@ export function useAnnualStatistics({
       : null;
   const annualDataReady =
     annualSummary !== null && annualSummaryBudgetId === selectedBudgetId;
-  const dashboardStatsReady = dashboardMonthBudgetId === selectedBudgetId;
 
   const loadAnnualSummary = useCallback(async () => {
     if (
@@ -84,7 +78,7 @@ export function useAnnualStatistics({
 
     const requestId = ++annualRequestId.current;
     // Defer state updates to the async continuation when this loader is
-    // triggered by the dashboard effect.
+    // triggered by the effect below.
     await Promise.resolve();
     const year = Number(annualYear);
     setAnnualLoadFailed(false);
@@ -106,20 +100,13 @@ export function useAnnualStatistics({
       setAnnualMonths(nextAnnualMonths);
       setAnnualStatistics(summary);
       setAnnualSummaryBudgetId(selectedBudgetId);
-      if (year === new Date().getFullYear()) {
-        const currentMonth = nextAnnualMonths.find(
-          (month) => month.month === currentMonthKey,
-        );
-        setDashboardMonthSummary(currentMonth ?? null);
-        setDashboardMonthBudgetId(selectedBudgetId);
-      }
     } catch {
       if (requestId !== annualRequestId.current) return;
       setAnnualLoadFailed(true);
     } finally {
       if (requestId === annualRequestId.current) setIsLoadingAnnual(false);
     }
-  }, [accessToken, annualYear, currentMonthKey, selectedBudgetId]);
+  }, [accessToken, annualYear, selectedBudgetId]);
 
   useEffect(() => {
     if (
@@ -127,15 +114,12 @@ export function useAnnualStatistics({
       !periods.length ||
       !/^\d{4}$/.test(annualYear) ||
       Number(annualYear) < 1 ||
-      (workspaceView !== "dashboard" && workspaceView !== "statistics")
+      workspaceView !== "statistics"
     )
       return;
-    const timer = setTimeout(
-      () => {
-        void Promise.resolve().then(loadAnnualSummary);
-      },
-      workspaceView === "dashboard" ? 450 : 0,
-    );
+    const timer = setTimeout(() => {
+      void Promise.resolve().then(loadAnnualSummary);
+    }, 0);
     return () => clearTimeout(timer);
   }, [
     annualRefreshKey,
@@ -179,8 +163,6 @@ export function useAnnualStatistics({
     setAnnualStatistics(null);
     setAnnualSummaryBudgetId("");
     setAnnualMonths([]);
-    setDashboardMonthSummary(null);
-    setDashboardMonthBudgetId("");
   }
   return {
     annualYear,
@@ -190,14 +172,12 @@ export function useAnnualStatistics({
     setAnnualRefreshKey,
     isLoadingAnnual,
     annualLoadFailed,
-    dashboardMonthSummary,
     annualHasActivity,
     annualCategoryStats,
     annualTrendStats,
     annualRemaining,
     annualRemainingPercentage,
     annualDataReady,
-    dashboardStatsReady,
     loadAnnualSummary,
     handleLoadAnnualSummary,
     changeAnnualYear,

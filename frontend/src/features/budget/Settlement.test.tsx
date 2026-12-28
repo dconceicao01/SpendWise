@@ -58,8 +58,12 @@ async function open() {
   );
   await settle();
 }
+async function openMarket() {
+  await press("mobileNav.movements");
+  await press("Market");
+}
 async function fillInExpense(amount: string) {
-  await press("dashboard.expenseCardTitle");
+  await press("mobileNav.add");
   await type("movement.amount", amount);
   await press("Food");
   await press("Groceries");
@@ -91,6 +95,8 @@ it("splits a new expense equally between the people who take part", async () => 
       },
     ],
   ]);
+  await press("mobileNav.movements");
+  await press("-€25.01");
   expect(screen.getByText(/settlement.paidByYou/)).toBeTruthy();
 });
 
@@ -143,6 +149,7 @@ it.each(["an older API", "a database without the migration"])(
             settlements: [],
           };
     await open();
+    await press("mobileNav.more");
     expect(screen.queryByText("settlement.title")).toBeNull();
     await fillInExpense("30");
     expect(screen.queryByText(/^settlement\./)).toBeNull();
@@ -161,6 +168,7 @@ it("never asks for balances in a personal budget", async () => {
 it("records a payment, never above the debt", async () => {
   shareHousehold(mockFake);
   await open();
+  await press("mobileNav.more");
   await press("settlement.title");
   await press("settlement.useSuggestion");
   await type("settlement.amount", "40.01");
@@ -181,10 +189,9 @@ it("records a payment, never above the debt", async () => {
 it("changes who paid a recorded expense", async () => {
   shareHousehold(mockFake);
   await open();
-  await press("dashboard.expenseCardTitle");
+  await openMarket();
   expect(screen.getByText("settlement.paidFromPot")).toBeTruthy();
   await press("settlement.change");
-  // The last group of names belongs to the expense, not to the new-expense form.
   await fireEvent.press(
     screen
       .getAllByLabelText("settlement.paidBy")
@@ -211,7 +218,7 @@ it("changes who paid a recorded expense", async () => {
 it("refreshes the balances when the amount of an expense is edited", async () => {
   shareHousehold(mockFake);
   await open();
-  await press("dashboard.expenseCardTitle");
+  await openMarket();
   const before = mockFake.callsTo("getSettlement").length;
   await press("movement.editExpense");
   await type("movement.editedAmount", "50");
@@ -228,7 +235,7 @@ it("refreshes the balances when the amount of an expense is edited", async () =>
 it("splits an expense recorded with the add button", async () => {
   shareHousehold(mockFake);
   await open();
-  await fireEvent.press(screen.getByLabelText("mobileNav.addExpense"));
+  await fireEvent.press(screen.getByLabelText("mobileNav.addMovement"));
   await settle();
   await type("movement.amount", "30");
   await press("Food");
@@ -253,7 +260,7 @@ it("offers to retry when the members cannot be loaded", async () => {
   shareHousehold(mockFake);
   mockFake.failures.set("getSettlement", 502);
   await open();
-  await press("dashboard.expenseCardTitle");
+  await press("mobileNav.add");
   expect(screen.getByText("settlement.payerLoadError")).toBeTruthy();
   mockFake.failures.clear();
   await press("common.retry");
@@ -264,9 +271,41 @@ it("leaves the balances when a personal budget is chosen", async () => {
   shareHousehold(mockFake);
   mockFake.state.budgets.push(budget("own", { name: "Own" }));
   await open();
+  await press("mobileNav.more");
   await press("settlement.title");
   expect(screen.getByText("settlement.balances")).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("budget.change"));
+  await settle();
   await press("Own");
   expect(screen.queryByText("settlement.balances")).toBeNull();
   expect(screen.queryByText("settlement.title")).toBeNull();
+});
+
+it("adds up debts and the shared balance on Home", async () => {
+  shareHousehold(mockFake);
+  mockFake.state.debts = {
+    available: true,
+    people: [{ id: "ana", name: "Ana" }],
+    debts: [
+      {
+        id: "dinner",
+        person_id: "ana",
+        direction: "OWED_TO_ME",
+        person_name: "Ana",
+        currency_code: "EUR",
+        amount: 10,
+        remaining: 10,
+        incurred_on: "2026-12-01",
+        due_on: null,
+        note: null,
+        payments: [],
+      },
+    ],
+  };
+  await open();
+  expect(screen.getByText("€50.00")).toBeTruthy();
+  expect(screen.queryByText("settlement.youOwe")).toBeNull();
+  await press("settlement.youAreOwed");
+  expect(screen.getByText("settlement.title")).toBeTruthy();
+  expect(screen.getByText("more.debts")).toBeTruthy();
 });

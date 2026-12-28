@@ -1,2 +1,2 @@
-import { DebtsWorkspace } from "@/features/debts/DebtsWorkspace";
-export default DebtsWorkspace;
+import { OpenDebts } from "@/features/debts/OpenDebts";
+export default OpenDebts;

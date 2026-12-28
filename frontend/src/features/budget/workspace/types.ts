@@ -7,19 +7,23 @@ export type DraftCategory = {
 };
 export type MovementTab = "income" | "expense" | "adjustment";
 export type WorkspaceView =
-  | "budgets"
   | "dashboard"
   | "movement"
-  | "newExpense"
+  | "add"
   | "statistics"
-  | "invoices"
+  | "more"
+  // Opened from "More".
+  | "settlement"
+  | "debts"
+  | "members"
   | "savings"
-  | "settlement";
-export type MobileDestination = WorkspaceView | "profile";
+  | "recurring"
+  | "invoices"
+  | "adjustments"
+  | "budgets";
+export type Destination = WorkspaceView | "profile";
 export type BudgetAllocationSummary = {
   items: { categoryId: string; name: string; percentage: number }[];
   loading: boolean;
   failed: boolean;
 };
-export type WorkspaceSection =
-  "budgets" | "savings" | MovementTab | "invoices" | "settlement";

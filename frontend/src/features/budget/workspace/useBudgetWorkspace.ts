@@ -1,6 +1,6 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { MobileDestination, MovementTab, WorkspaceSection } from "./types";
+import type { Destination } from "./types";
 import { useAnnualStatistics } from "./useAnnualStatistics";
 import { useBudgetData } from "./useBudgetData";
 import { useBudgetForm } from "./useBudgetForm";
@@ -13,16 +13,24 @@ import { useMovementForm } from "./useMovementForm";
 import { useSavings } from "./useSavings";
 import { useSettlement } from "./useSettlement";
 import { useWorkspaceHistory } from "./useWorkspaceHistory";
-import { useWorkspaceNavigationState } from "./useWorkspaceNavigationState";
+import {
+  useWorkspaceNavigationState,
+  type Place,
+} from "./useWorkspaceNavigationState";
+import { getStartingPlace } from "@/lib/app-place";
 
 /** Puts together the state and actions behind every view of the workspace. */
 export function useBudgetWorkspace(accessToken: string, initialBudgetId = "") {
+  const [startingPlace] = useState(() => getStartingPlace("budget"));
+  const place = startingPlace?.place as Partial<Place> | undefined;
+  const startingBudgetId = startingPlace?.extra?.budgetId;
   const { i18n } = useTranslation();
   const feedback = useFeedback();
-  const navigation = useWorkspaceNavigationState();
+  const navigation = useWorkspaceNavigationState(place);
   const data = useBudgetData({
     accessToken,
-    initialBudgetId,
+    initialBudgetId:
+      typeof startingBudgetId === "string" ? startingBudgetId : initialBudgetId,
     feedback,
     navigation,
   });
@@ -45,6 +53,7 @@ export function useBudgetWorkspace(accessToken: string, initialBudgetId = "") {
     data,
     movements,
     annual,
+    initialGoalId: place?.goalId,
   });
   const settlement = useSettlement({
     accessToken,
@@ -77,9 +86,10 @@ export function useBudgetWorkspace(accessToken: string, initialBudgetId = "") {
     settlement,
   });
   const budgetForm = useBudgetForm({ accessToken, feedback, navigation, data });
-  const invoices = useInvoices({ accessToken, feedback, navigation, data });
+  const invoices = useInvoices({ accessToken, feedback, data });
   const { goBack } = useWorkspaceHistory({
     budgetForm,
+    budgetId: data.selectedBudgetId,
     feedback,
     navigation,
     savings,
@@ -114,47 +124,24 @@ export function useBudgetWorkspace(accessToken: string, initialBudgetId = "") {
     invoices.resetInvoices();
     settlement.resetSettlement();
     const next = data.budgets.find((item) => item.id === budgetId);
-    if (
-      navigation.workspaceView === "settlement" &&
-      next?.budget_type !== "SHARED"
-    )
+    const isSharedOnly =
+      navigation.workspaceView === "settlement" ||
+      navigation.workspaceView === "members";
+    if (isSharedOnly && next?.budget_type !== "SHARED")
       navigation.setWorkspaceView("dashboard");
   }
 
-  function openDestination(destination: MobileDestination) {
+  function openDestination(destination: Destination) {
     feedback.setMovementNotice(null);
+    feedback.setFieldErrors({});
     navigation.setShowAccountSettings(destination === "profile");
-    if (destination === "newExpense") {
-      if (navigation.workspaceView !== "newExpense") {
-        feedback.setFieldErrors({});
-        movementForm.startNewExpense();
-      }
-      navigation.setTab("expense");
-    }
-    if (destination !== "profile") navigation.setWorkspaceView(destination);
-  }
-
-  function openSection(section: WorkspaceSection) {
-    feedback.setMovementNotice(null);
-    if (
-      section === "budgets" ||
-      section === "savings" ||
-      section === "settlement"
-    ) {
-      settlement.resetSettlement();
-      navigation.setWorkspaceView(section);
-    } else if (section === "invoices") {
-      invoices.openInvoices();
-    } else {
-      openMovements(section);
-      feedback.setFieldErrors({});
-    }
-  }
-
-  function openMovements(tab: MovementTab) {
-    feedback.setMovementNotice(null);
-    navigation.setTab(tab);
-    navigation.setWorkspaceView("movement");
+    if (destination === "profile") return;
+    if (destination === "add" && navigation.workspaceView !== "add")
+      movementForm.startNewMovement();
+    if (destination === "settlement") settlement.resetSettlement();
+    savings.setSelectedSavingsGoalId("");
+    navigation.setDebtPersonId("");
+    navigation.setWorkspaceView(destination);
   }
 
   return {
@@ -174,8 +161,6 @@ export function useBudgetWorkspace(accessToken: string, initialBudgetId = "") {
     actions: {
       selectBudget,
       openDestination,
-      openSection,
-      openMovements,
       goBack,
     },
     format: { formatAmount, percentageFormat },

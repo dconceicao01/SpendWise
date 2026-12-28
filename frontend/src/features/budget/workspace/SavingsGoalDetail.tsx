@@ -25,7 +25,6 @@ export function SavingsGoalDetail({
     editSavingsGoal,
     savingsProgressByGoal,
     setConfirmSavingsArchive,
-    setSelectedSavingsGoalId,
   } = workspace.savings;
 
   return (
@@ -35,10 +34,6 @@ export function SavingsGoalDetail({
         confirmed={savingsProgressByGoal[goal.id] ?? 0}
         estimate={null}
         formatAmount={formatAmount}
-      />
-      <SecondaryActionButton
-        label={t("savings.allGoals")}
-        onPress={() => setSelectedSavingsGoalId("")}
       />
       <Text style={styles.muted}>{t("savings.changesNextPeriod")}</Text>
       <SecondaryActionButton

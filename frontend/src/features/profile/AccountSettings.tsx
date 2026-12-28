@@ -261,6 +261,13 @@ export function AccountSettings({
 
       <View style={styles.card}>
         <Text accessibilityRole="header" style={styles.sectionTitle}>
+          {t("budget.virtualTitle")}
+        </Text>
+        <Text style={styles.description}>{t("budget.virtualNotice")}</Text>
+      </View>
+
+      <View style={styles.card}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>
           {t("account.faq.title")}
         </Text>
         <Text style={styles.description}>{t("account.faq.description")}</Text>

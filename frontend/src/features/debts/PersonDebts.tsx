@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import {
   ActionButton,
@@ -11,7 +10,6 @@ import {
 } from "@/features/budget/workspace/WorkspaceUi";
 import { styles } from "@/features/budget/workspace/styles";
 import { today } from "@/features/budget/workspace/workspace-rules";
-import { useAndroidBack } from "@/lib/use-android-back";
 import {
   spendwiseApi,
   type Debt,
@@ -21,7 +19,6 @@ import {
 import { useBalanceText } from "./BalanceLines";
 import { DebtCard, type OpenPanel } from "./DebtCard";
 import { DebtForm } from "./DebtForm";
-import { DebtsScreen } from "./DebtsScreen";
 import { PaymentForm } from "./PaymentForm";
 import { PersonForm } from "./PersonForm";
 import {
@@ -31,41 +28,26 @@ import {
   personBalances,
   type Balance,
 } from "./debt-rules";
+import { useCloseForm, type RegisterCloseForm } from "./useCloseForm";
 import type { Debts } from "./useDebts";
 
 const pageSize = 20;
 
-const goToPeople = () =>
-  router.canGoBack() ? router.back() : router.replace("/debts");
-
-export function PersonWorkspace() {
-  const { t } = useTranslation();
-  const { personId } = useLocalSearchParams<{ personId: string }>();
-  return (
-    <DebtsScreen backLabel={t("debts.backToPeople")} onBack={goToPeople}>
-      {(list, debts) => {
-        const person = list.people.find(({ id }) => id === personId);
-        return person ? (
-          <PersonDebts debts={debts} list={list} person={person} />
-        ) : (
-          <Text style={styles.muted}>{t("debts.personMissing")}</Text>
-        );
-      }}
-    </DebtsScreen>
-  );
-}
-
 /** Only one form is open at a time, here or in one of the debts. */
 type PersonPanel = "debt" | "rename" | "delete" | { payment: string } | null;
 
-function PersonDebts({
+export function PersonDebts({
   debts,
   list,
+  onDeleted,
   person,
+  registerCloseForm,
 }: {
   debts: Debts;
   list: DebtList;
+  onDeleted: () => void;
   person: DebtPerson;
+  registerCloseForm: RegisterCloseForm;
 }) {
   const { t } = useTranslation();
   const [panel, setPanel] = useState<PersonPanel>(null);
@@ -78,8 +60,7 @@ function PersonDebts({
   };
   const close = () => show(null);
 
-  // Closes an open form first; otherwise the system goes back to the people.
-  useAndroidBack(() => {
+  useCloseForm(registerCloseForm, () => {
     if (!panel && !openDebt) return false;
     close();
     return true;
@@ -92,11 +73,9 @@ function PersonDebts({
 
   return (
     <>
-      <View style={styles.detailHeader}>
-        <Text accessibilityRole="header" style={styles.brand}>
-          {person.name}
-        </Text>
-      </View>
+      <Text accessibilityRole="header" style={styles.viewTitle}>
+        {person.name}
+      </Text>
       {unpaid.length ? (
         personBalances(own).map((balance) => (
           <BalanceCard
@@ -197,7 +176,7 @@ function PersonDebts({
                   .change((token) =>
                     spendwiseApi.deleteDebtPerson(token, person.id),
                   )
-                  .then((deleted) => deleted && goToPeople())
+                  .then((deleted) => deleted && onDeleted())
               }
             />
             <CancelActionButton label={t("common.cancel")} onPress={close} />

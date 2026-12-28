@@ -13,7 +13,7 @@ pagamentos são feitos fora do SpendWise.
    que somem o total. O cêntimo que sobra fica com quem pagou.
 3. Um orçamento começa no fundo comum. Depois da primeira despesa dividida, a
    pessoa que regista passa a ser a opção pré-selecionada.
-4. Em **Movimentos > Acertos** estão os saldos, uma sugestão de pagamentos que os
+4. Em **Mais > Acertar contas** estão os saldos, uma sugestão de pagamentos que os
    salda e o histórico. Um pagamento não pode exceder a dívida nem o crédito.
    Pode ser anulado, e fica no histórico como anulado.
 5. Nas despesas já registadas, o autor ou o dono pode alterar quem pagou.

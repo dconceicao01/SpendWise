@@ -1,9 +1,6 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
-import { router } from "expo-router";
 import { SpendWiseApiError, type Debt } from "@/lib/spendwise-api";
-import { DebtShortcut } from "./DebtShortcut";
 import { DebtsWorkspace } from "./DebtsWorkspace";
-import { PersonWorkspace } from "./PersonWorkspace";
 
 const mockApi = {
   getProfile: jest.fn(),
@@ -34,19 +31,15 @@ jest.mock("@/lib/spendwise-api", () => ({
 jest.mock("@/components/DateInput", () => ({
   DateInput: jest.requireActual("react-native").TextInput,
 }));
-jest.mock("@/auth/auth-context", () => {
-  const value = {
-    isLoading: false,
-    session: { access_token: "token", user: { id: "me" } },
-  };
-  return { useAuth: () => value };
-});
-jest.mock("expo-router", () => ({
-  router: { push: jest.fn(), replace: jest.fn(), canGoBack: () => false },
-  useLocalSearchParams: () => ({ personId: "ana" }),
-  useFocusEffect: (effect: () => void) =>
-    jest.requireActual("react").useEffect(effect, [effect]),
-}));
+const onOpenPerson = jest.fn();
+const debtsView = (personId = "") => (
+  <DebtsWorkspace
+    accessToken="token"
+    personId={personId}
+    onOpenPerson={onOpenPerson}
+    registerCloseForm={jest.fn()}
+  />
+);
 
 const people = [{ id: "ana", name: "Ana" }];
 const dinner: Debt = {
@@ -76,7 +69,7 @@ it("records a partial payment and moves a paid debt to its own section", async (
   mockApi.recordDebtPayment.mockResolvedValue(
     listed({ ...dinner, remaining: 0 }),
   );
-  const screen = await render(<PersonWorkspace />);
+  const screen = await render(debtsView("ana"));
   await fireEvent.press(await screen.findByText("debts.recordPayment"));
 
   await fireEvent.changeText(
@@ -115,7 +108,7 @@ it("pays everything between both at once, up to the balance", async () => {
     }),
   );
   mockApi.recordDebtPersonPayment.mockResolvedValue(listed());
-  const screen = await render(<PersonWorkspace />);
+  const screen = await render(debtsView("ana"));
   await fireEvent.press(await screen.findByText("debts.settleUp"));
   expect(screen.getByLabelText("debts.paymentAmount").props.value).toBe("6");
   await fireEvent.press(screen.getByText("debts.savePayment"));
@@ -140,7 +133,7 @@ it("removes a payment for several debts as a whole, and protects its debts", asy
   );
   mockApi.listDebts.mockResolvedValue(debts);
   mockApi.deleteDebtPayment.mockResolvedValue(debts);
-  const screen = await render(<PersonWorkspace />);
+  const screen = await render(debtsView("ana"));
   expect(await screen.findAllByText("debts.jointPaymentOn")).toHaveLength(2);
   await fireEvent.press(screen.getByText("debts.remove"));
   expect(mockApi.deleteDebtPayment).toHaveBeenCalledWith(
@@ -158,7 +151,7 @@ it("removes a payment for several debts as a whole, and protects its debts", asy
 
 it("adds a debt for someone in the list or for a new person", async () => {
   mockApi.createDebt.mockResolvedValue(listed(dinner));
-  const screen = await render(<DebtsWorkspace />);
+  const screen = await render(debtsView());
   await fireEvent.press(await screen.findByText("debts.add"));
   await fireEvent.press(screen.getByText("common.save"));
   expect(screen.getByText("debts.personInvalid")).toBeTruthy();
@@ -199,7 +192,7 @@ it("adds a person once and opens their page", async () => {
     ...listed(dinner),
     people: [...people, { id: "rui", name: "Rui" }],
   });
-  const screen = await render(<DebtsWorkspace />);
+  const screen = await render(debtsView());
   await fireEvent.press(await screen.findByText("debts.addPerson"));
   await fireEvent.changeText(screen.getByLabelText("debts.personName"), " ANA");
   await fireEvent.press(screen.getByText("common.save"));
@@ -210,17 +203,14 @@ it("adds a person once and opens their page", async () => {
   await fireEvent.press(screen.getByText("common.save"));
   expect(mockApi.createDebtPerson).toHaveBeenCalledWith("token", "Rui");
   await fireEvent.press(await screen.findByText("Rui"));
-  expect(router.push).toHaveBeenCalledWith({
-    pathname: "/debts/[personId]",
-    params: { personId: "rui" },
-  });
+  expect(onOpenPerson).toHaveBeenCalledWith("rui");
 });
 
 it("deletes a debt only after it is confirmed, and keeps it on failure", async () => {
   mockApi.deleteDebt
     .mockRejectedValueOnce(new SpendWiseApiError(503))
     .mockResolvedValueOnce(listed());
-  const screen = await render(<PersonWorkspace />);
+  const screen = await render(debtsView("ana"));
   await fireEvent.press(await screen.findByText("debts.delete"));
   expect(mockApi.deleteDebt).not.toHaveBeenCalled();
 
@@ -233,19 +223,19 @@ it("deletes a debt only after it is confirmed, and keeps it on failure", async (
 
 it("deletes a person after confirmation and goes back to the list", async () => {
   mockApi.deleteDebtPerson.mockResolvedValue({ ...listed(), people: [] });
-  const screen = await render(<PersonWorkspace />);
+  const screen = await render(debtsView("ana"));
   await fireEvent.press(await screen.findByText("debts.deletePerson"));
   expect(screen.getByText("debts.deletePersonConfirm")).toBeTruthy();
   expect(mockApi.deleteDebtPerson).not.toHaveBeenCalled();
   // The first "Delete" belongs to the debt, the last to the confirmation.
   await fireEvent.press(screen.getAllByText("debts.delete").at(-1)!);
-  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/debts"));
+  await waitFor(() => expect(onOpenPerson).toHaveBeenCalledWith(""));
   expect(mockApi.deleteDebtPerson).toHaveBeenCalledWith("token", "ana");
 });
 
 it("lets the person try again when the debts cannot be loaded", async () => {
   mockApi.listDebts.mockRejectedValueOnce(new SpendWiseApiError(502));
-  const screen = await render(<DebtsWorkspace />);
+  const screen = await render(debtsView());
   await fireEvent.press(await screen.findByText("common.retry"));
   expect(await screen.findByText("Ana")).toBeTruthy();
 });
@@ -256,27 +246,7 @@ it("says so when the database does not support debts yet", async () => {
     people: [],
     debts: [],
   });
-  const screen = await render(<DebtsWorkspace />);
+  const screen = await render(debtsView());
   expect(await screen.findByText("debts.unavailable")).toBeTruthy();
   expect(screen.queryByText("debts.add")).toBeNull();
-});
-
-it("shows the Home card only while debts are available", async () => {
-  const screen = await render(<DebtShortcut />);
-  expect(await screen.findByText("debts.owedToMe: €10.00")).toBeTruthy();
-  await screen.unmount();
-
-  mockApi.listDebts.mockResolvedValue({
-    available: false,
-    people: [],
-    debts: [],
-  });
-  const missing = await render(<DebtShortcut />);
-  await waitFor(() => expect(mockApi.listDebts).toHaveBeenCalledTimes(2));
-  expect(missing.queryByText("debts.title")).toBeNull();
-
-  mockApi.listDebts.mockRejectedValue(new SpendWiseApiError(404));
-  const failing = await render(<DebtShortcut />);
-  await waitFor(() => expect(mockApi.listDebts).toHaveBeenCalledTimes(3));
-  expect(failing.queryByText("debts.title")).toBeNull();
 });

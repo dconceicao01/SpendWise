@@ -1,148 +1,50 @@
-import { Text, View } from "react-native";
-import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { modeColors } from "@/features/modes/mode-colors";
-import { DesktopTabBar, MobileTabBar, type MobileTabItem } from "./TabBars";
-import { Choice } from "./WorkspaceUi";
-import { styles } from "./styles";
-import type {
-  MobileDestination,
-  MovementTab,
-  WorkspaceSection,
-  WorkspaceView,
-} from "./types";
+import { DesktopTabBar, MobileTabBar, type TabItem } from "./TabBars";
+import type { Destination } from "./types";
+import { useWorkspaceLayout } from "./useWorkspaceLayout";
 
-export function MobileNavigation({
-  canAddExpense,
+const mainViews: Destination[] = ["dashboard", "movement", "add", "statistics"];
+
+/** The same menu everywhere: at the bottom on phones, at the top on computers. */
+export function WorkspaceNavigation({
+  canAdd,
   current,
   onSelect,
-  t,
 }: {
-  canAddExpense: boolean;
-  current: MobileDestination;
-  onSelect: (destination: MobileDestination) => void;
-  t: TFunction;
+  canAdd: boolean;
+  current: Destination;
+  onSelect: (destination: Destination) => void;
 }) {
-  const destinations: MobileTabItem<MobileDestination>[] = [
+  const { t } = useTranslation();
+  const { hasBottomMenu } = useWorkspaceLayout();
+  const tabs: TabItem<Destination>[] = [
     { key: "dashboard", label: t("mobileNav.home"), icon: "home" },
     { key: "movement", label: t("mobileNav.movements"), icon: "activity" },
-    ...(canAddExpense
+    ...(canAdd
       ? [
           {
-            key: "newExpense" as const,
+            key: "add" as const,
             label: t("mobileNav.add"),
-            accessibilityLabel: t("mobileNav.addExpense"),
+            accessibilityLabel: t("mobileNav.addMovement"),
             icon: "add" as const,
             isAdd: true,
           },
         ]
       : []),
     { key: "statistics", label: t("mobileNav.statistics"), icon: "statistics" },
-    { key: "budgets", label: t("mobileNav.budgets"), icon: "budgets" },
+    { key: "more", label: t("mobileNav.more"), icon: "more" },
   ];
-
+  const TabBar = hasBottomMenu ? MobileTabBar : DesktopTabBar;
   return (
-    <MobileTabBar
+    <TabBar
       colors={modeColors.budget}
-      current={current}
+      // Every other screen is opened from "More".
+      current={
+        current === "profile" || mainViews.includes(current) ? current : "more"
+      }
       onSelect={onSelect}
-      tabs={destinations}
+      tabs={tabs}
     />
-  );
-}
-
-export function DesktopNavigation({
-  current,
-  onSelect,
-  t,
-}: {
-  current: MobileDestination;
-  onSelect: (destination: MobileDestination) => void;
-  t: TFunction;
-}) {
-  const destinations: {
-    key: MobileDestination;
-    label: string;
-  }[] = [
-    { key: "budgets", label: t("mobileNav.budgets") },
-    { key: "movement", label: t("mobileNav.movements") },
-    { key: "dashboard", label: t("mobileNav.home") },
-    { key: "statistics", label: t("mobileNav.statistics") },
-    { key: "profile", label: t("mobileNav.profile") },
-  ];
-
-  return (
-    <DesktopTabBar
-      colors={modeColors.budget}
-      current={current}
-      onSelect={onSelect}
-      tabs={destinations}
-    />
-  );
-}
-
-export function SectionNavigation({
-  view,
-  selectedMovement,
-  showSettlement = false,
-  onSelect,
-  t,
-}: {
-  view: WorkspaceView;
-  selectedMovement: MovementTab;
-  showSettlement?: boolean;
-  onSelect: (section: WorkspaceSection) => void;
-  t: TFunction;
-}) {
-  const sections: { key: WorkspaceSection; label: string }[] =
-    view === "budgets" || view === "savings"
-      ? [
-          { key: "budgets", label: t("workspaceSections.budgets") },
-          { key: "savings", label: t("workspaceSections.savings") },
-        ]
-      : view === "movement" || view === "invoices" || view === "settlement"
-        ? [
-            { key: "income", label: t("workspaceSections.income") },
-            { key: "expense", label: t("workspaceSections.expenses") },
-            { key: "adjustment", label: t("workspaceSections.adjustments") },
-            { key: "invoices", label: t("workspaceSections.invoices") },
-            ...(showSettlement
-              ? [
-                  {
-                    key: "settlement" as const,
-                    label: t("workspaceSections.settlement"),
-                  },
-                ]
-              : []),
-          ]
-        : [];
-
-  if (!sections.length) return null;
-
-  return (
-    <View style={styles.workspaceSectionNavigation}>
-      <Text style={styles.workspaceSectionLabel}>
-        {view === "budgets" || view === "savings"
-          ? t("mobileNav.budgets")
-          : t("mobileNav.movements")}
-      </Text>
-      <View style={styles.rowWrap}>
-        {sections.map((section) => (
-          <Choice
-            key={section.key}
-            label={section.label}
-            selected={
-              section.key === "budgets"
-                ? view === "budgets"
-                : section.key === "savings"
-                  ? view === "savings"
-                  : section.key === "invoices" || section.key === "settlement"
-                    ? view === section.key
-                    : view === "movement" && section.key === selectedMovement
-            }
-            onPress={() => onSelect(section.key)}
-          />
-        ))}
-      </View>
-    </View>
   );
 }

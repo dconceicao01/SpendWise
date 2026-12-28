@@ -211,7 +211,7 @@ export function useMovementForm({
   }
 
   /** Starts from today, even if an earlier period was being looked at. */
-  function startNewExpense() {
+  function startNewMovement() {
     setMovementDateInput(null);
     const period = findPeriod(today());
     if (period && period.id !== selectedPeriodId) selectPeriod(period.id);
@@ -220,7 +220,7 @@ export function useMovementForm({
   /** The quick form has no period picker, so the date chooses the period. */
   function changeMovementDate(value: string) {
     const period =
-      workspaceView === "newExpense" && isValidDate(value)
+      workspaceView === "add" && isValidDate(value)
         ? findPeriod(value)
         : undefined;
     if (period && period.id !== selectedPeriodId) selectPeriod(period.id);
@@ -485,7 +485,7 @@ export function useMovementForm({
   return {
     amount,
     setAmount,
-    startNewExpense,
+    startNewMovement,
     changeMovementDate,
     scheduleFrequency,
     setScheduleFrequency,

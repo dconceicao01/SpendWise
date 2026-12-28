@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { DateInput } from "@/components/DateInput";
+import { formatPeriod } from "@/features/budget/format-date";
 import { ActionButton, FieldError } from "./WorkspaceUi";
 import { styles } from "./styles";
 import type { BudgetWorkspaceState } from "./useBudgetWorkspace";
@@ -10,7 +11,7 @@ export function PeriodSection({
 }: {
   workspace: BudgetWorkspaceState;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { workspaceView } = workspace.navigation;
   const {
     isLoadingWorkspace,
@@ -45,63 +46,49 @@ export function PeriodSection({
             onPress={() => void loadWorkspace().catch(() => undefined)}
           />
         </View>
-      ) : workspaceView === "invoices" ? null : periods.length &&
-        workspaceView === "newExpense" ? (
-        <Text style={styles.muted}>
-          {selectedPeriod?.starts_on} – {selectedPeriod?.ends_on}
-        </Text>
-      ) : periods.length ? (
-        <>
-          <Text style={styles.sectionTitle}>{t("budget.period")}</Text>
-          {workspaceView === "dashboard" ? (
-            <Text style={styles.muted}>
-              {periods.find((period) => period.id === selectedPeriodId)
-                ?.starts_on ?? ""}{" "}
-              –{" "}
-              {periods.find((period) => period.id === selectedPeriodId)
-                ?.ends_on ?? ""}
-            </Text>
-          ) : (
-            <View style={styles.periodNavigation}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t("common.previous")}
-                disabled={selectedPeriodIndex <= 0}
-                onPress={() =>
-                  selectPeriod(
-                    orderedPeriods[selectedPeriodIndex - 1]?.id ??
-                      selectedPeriodId,
-                  )
-                }
-                style={styles.periodNavigationButton}
-              >
-                <Text style={styles.periodNavigationArrow}>‹</Text>
-              </Pressable>
-              <Text style={styles.periodNavigationLabel}>
-                {selectedPeriod?.starts_on} – {selectedPeriod?.ends_on}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t("common.next")}
-                disabled={
-                  selectedPeriodIndex < 0 ||
-                  selectedPeriodIndex >= orderedPeriods.length - 1
-                }
-                onPress={() =>
-                  selectPeriod(
-                    orderedPeriods[selectedPeriodIndex + 1]?.id ??
-                      selectedPeriodId,
-                  )
-                }
-                style={styles.periodNavigationButton}
-              >
-                <Text style={styles.periodNavigationArrow}>›</Text>
-              </Pressable>
-            </View>
-          )}
-        </>
-      ) : (
+      ) : workspaceView === "invoices" ||
+        workspaceView === "recurring" ? null : !periods.length ? (
         <FirstPeriodForm workspace={workspace} />
+      ) : workspaceView === "add" ? (
+        <Text style={styles.muted}>
+          {t("budget.period")}:{" "}
+          {selectedPeriod ? formatPeriod(selectedPeriod, i18n.language) : ""}
+        </Text>
+      ) : workspaceView === "dashboard" ? null : (
+        <View style={styles.periodNavigation}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.previous")}
+            disabled={selectedPeriodIndex <= 0}
+            onPress={() =>
+              selectPeriod(
+                orderedPeriods[selectedPeriodIndex - 1]?.id ?? selectedPeriodId,
+              )
+            }
+            style={styles.periodNavigationButton}
+          >
+            <Text style={styles.periodNavigationArrow}>‹</Text>
+          </Pressable>
+          <Text style={styles.periodNavigationLabel}>
+            {selectedPeriod ? formatPeriod(selectedPeriod, i18n.language) : ""}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.next")}
+            disabled={
+              selectedPeriodIndex < 0 ||
+              selectedPeriodIndex >= orderedPeriods.length - 1
+            }
+            onPress={() =>
+              selectPeriod(
+                orderedPeriods[selectedPeriodIndex + 1]?.id ?? selectedPeriodId,
+              )
+            }
+            style={styles.periodNavigationButton}
+          >
+            <Text style={styles.periodNavigationArrow}>›</Text>
+          </Pressable>
+        </View>
       )}
     </>
   );

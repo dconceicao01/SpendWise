@@ -23,3 +23,15 @@ export function categoryUsage(
       : 0;
   return { available, overspent, percentage };
 }
+
+/** Overspent categories first, then those with the least left. */
+export function byUrgency(balances: CategoryBalance[]): CategoryBalance[] {
+  const usage = new Map(balances.map((item) => [item, categoryUsage(item)]));
+  const rank = (item: CategoryBalance) =>
+    usage.get(item)?.overspent ? 101 : (usage.get(item)?.percentage ?? 0);
+  return [...balances].sort(
+    (left, right) =>
+      rank(right) - rank(left) ||
+      (rank(left) > 100 ? left.balance - right.balance : 0),
+  );
+}

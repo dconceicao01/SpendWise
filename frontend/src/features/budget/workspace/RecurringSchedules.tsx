@@ -1,4 +1,3 @@
-import type { Dispatch, SetStateAction } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { IncomeSchedule } from "@/lib/spendwise-api";
@@ -12,7 +11,6 @@ export function IncomeSchedules({
   workspace: BudgetWorkspaceState;
 }) {
   const { t } = useTranslation();
-  const { setShowIncomeSchedules, showIncomeSchedules } = workspace.navigation;
   const { hasMoreSchedules, incomeSchedules, loadMoreSchedules } =
     workspace.data;
 
@@ -22,8 +20,6 @@ export function IncomeSchedules({
       title={t("schedule.title")}
       description={t("schedule.description")}
       schedules={incomeSchedules}
-      expanded={showIncomeSchedules}
-      setExpanded={setShowIncomeSchedules}
       hasMore={hasMoreSchedules}
       loadMore={loadMoreSchedules}
       setStatus={workspace.movementForm.setIncomeScheduleStatus}
@@ -37,8 +33,6 @@ export function ExpenseSchedules({
   workspace: BudgetWorkspaceState;
 }) {
   const { t } = useTranslation();
-  const { setShowExpenseSchedules, showExpenseSchedules } =
-    workspace.navigation;
   const {
     categories,
     expenseLabelsByCategory,
@@ -46,7 +40,8 @@ export function ExpenseSchedules({
     hasMoreExpenseSchedules,
     loadMoreExpenseSchedules,
   } = workspace.data;
-  if (!expenseSchedules?.length) return null;
+  // The database may not have recurring expenses yet.
+  if (!expenseSchedules) return null;
 
   return (
     <ScheduleList
@@ -54,8 +49,6 @@ export function ExpenseSchedules({
       title={t("schedule.expense.title")}
       description={t("schedule.expense.description")}
       schedules={expenseSchedules}
-      expanded={showExpenseSchedules}
-      setExpanded={setShowExpenseSchedules}
       hasMore={hasMoreExpenseSchedules}
       loadMore={loadMoreExpenseSchedules}
       setStatus={workspace.movementForm.setExpenseScheduleStatus}
@@ -84,8 +77,6 @@ function ScheduleList<T extends IncomeSchedule>({
   title,
   description,
   schedules,
-  expanded,
-  setExpanded,
   hasMore,
   loadMore,
   setStatus,
@@ -95,8 +86,6 @@ function ScheduleList<T extends IncomeSchedule>({
   title: string;
   description: string;
   schedules: T[];
-  expanded: boolean;
-  setExpanded: Dispatch<SetStateAction<boolean>>;
   hasMore: boolean;
   loadMore: () => Promise<void>;
   setStatus: (
@@ -114,107 +103,94 @@ function ScheduleList<T extends IncomeSchedule>({
 
   return (
     <View style={styles.card}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded }}
-        onPress={() => setExpanded((current) => !current)}
-        style={styles.scheduleHeader}
-      >
-        <Text style={styles.sectionTitle}>{title}</Text>
-        <Text style={styles.link}>
-          {t(expanded ? "schedule.collapse" : "schedule.expand")}
-        </Text>
-      </Pressable>
-      {expanded ? (
-        <>
-          <Text style={styles.muted}>{description}</Text>
-          {schedules.length ? (
-            <View style={styles.scheduleList}>
-              {schedules.map((schedule) => {
-                const pending =
-                  schedule.status === "ACTIVE" &&
-                  schedule.next_occurrence_on <= today();
-                const details = describe?.(schedule);
-                return (
-                  <View key={schedule.id} style={styles.scheduleItem}>
-                    <View style={styles.entryText}>
-                      <Text style={styles.entryTitle}>
-                        {formatAmount.format(schedule.amount)} ·{" "}
-                        {t(`schedule.frequencies.${schedule.frequency}`)}
-                      </Text>
-                      {details ? (
-                        <Text style={styles.muted}>
-                          {details.classification}
-                        </Text>
-                      ) : null}
-                      <Text style={styles.muted}>
-                        {t(`schedule.statuses.${schedule.status}`)} ·{" "}
-                        {t("schedule.nextDate")}: {schedule.next_occurrence_on}
-                      </Text>
-                      {schedule.description ? (
-                        <Text style={styles.muted}>{schedule.description}</Text>
-                      ) : null}
-                      {schedule.frequency === "MONTHLY" ? (
-                        <Text style={styles.muted}>
-                          {t("schedule.shortMonths")}:{" "}
-                          {t(
-                            `schedule.shortMonthBehaviors.${schedule.monthly_short_month_behavior}`,
-                          )}
-                        </Text>
-                      ) : null}
-                      {pending ? (
-                        <Text style={styles.error}>
-                          {details?.pendingReason ??
-                            t("schedule.pendingNoPeriod")}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {schedule.status === "ACTIVE" ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        disabled={isSaving}
-                        onPress={() => void setStatus(schedule, "PAUSED")}
-                      >
-                        <Text style={styles.link}>{t("schedule.pause")}</Text>
-                      </Pressable>
-                    ) : null}
-                    {schedule.status === "PAUSED" ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        disabled={isSaving}
-                        onPress={() => void setStatus(schedule, "ACTIVE")}
-                      >
-                        <Text style={styles.link}>{t("schedule.resume")}</Text>
-                      </Pressable>
-                    ) : null}
-                    {schedule.status === "ACTIVE" ||
-                    schedule.status === "PAUSED" ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        disabled={isSaving}
-                        onPress={() => void setStatus(schedule, "CANCELLED")}
-                      >
-                        <Text style={styles.link}>{t("schedule.cancel")}</Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                );
-              })}
-            </View>
-          ) : null}
-          {hasMore ? (
-            <Pressable
-              accessibilityRole="button"
-              disabled={isLoadingMore}
-              onPress={() => void loadMore()}
-              style={styles.loadMoreButton}
-            >
-              <Text style={styles.link}>
-                {isLoadingMore ? t("common.loading") : t("common.loadMore")}
-              </Text>
-            </Pressable>
-          ) : null}
-        </>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>
+        {title}
+      </Text>
+      <Text style={styles.muted}>{description}</Text>
+      {schedules.length ? (
+        <View style={styles.scheduleList}>
+          {schedules.map((schedule) => {
+            const pending =
+              schedule.status === "ACTIVE" &&
+              schedule.next_occurrence_on <= today();
+            const details = describe?.(schedule);
+            return (
+              <View key={schedule.id} style={styles.scheduleItem}>
+                <View style={styles.entryText}>
+                  <Text style={styles.entryTitle}>
+                    {formatAmount.format(schedule.amount)} ·{" "}
+                    {t(`schedule.frequencies.${schedule.frequency}`)}
+                  </Text>
+                  {details ? (
+                    <Text style={styles.muted}>{details.classification}</Text>
+                  ) : null}
+                  <Text style={styles.muted}>
+                    {t(`schedule.statuses.${schedule.status}`)} ·{" "}
+                    {t("schedule.nextDate")}: {schedule.next_occurrence_on}
+                  </Text>
+                  {schedule.description ? (
+                    <Text style={styles.muted}>{schedule.description}</Text>
+                  ) : null}
+                  {schedule.frequency === "MONTHLY" ? (
+                    <Text style={styles.muted}>
+                      {t("schedule.shortMonths")}:{" "}
+                      {t(
+                        `schedule.shortMonthBehaviors.${schedule.monthly_short_month_behavior}`,
+                      )}
+                    </Text>
+                  ) : null}
+                  {pending ? (
+                    <Text style={styles.error}>
+                      {details?.pendingReason ?? t("schedule.pendingNoPeriod")}
+                    </Text>
+                  ) : null}
+                </View>
+                {schedule.status === "ACTIVE" ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={isSaving}
+                    onPress={() => void setStatus(schedule, "PAUSED")}
+                  >
+                    <Text style={styles.link}>{t("schedule.pause")}</Text>
+                  </Pressable>
+                ) : null}
+                {schedule.status === "PAUSED" ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={isSaving}
+                    onPress={() => void setStatus(schedule, "ACTIVE")}
+                  >
+                    <Text style={styles.link}>{t("schedule.resume")}</Text>
+                  </Pressable>
+                ) : null}
+                {schedule.status === "ACTIVE" ||
+                schedule.status === "PAUSED" ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={isSaving}
+                    onPress={() => void setStatus(schedule, "CANCELLED")}
+                  >
+                    <Text style={styles.link}>{t("schedule.cancel")}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+      ) : (
+        <Text style={styles.muted}>{t("schedule.empty")}</Text>
+      )}
+      {hasMore ? (
+        <Pressable
+          accessibilityRole="button"
+          disabled={isLoadingMore}
+          onPress={() => void loadMore()}
+          style={styles.loadMoreButton}
+        >
+          <Text style={styles.link}>
+            {isLoadingMore ? t("common.loading") : t("common.loadMore")}
+          </Text>
+        </Pressable>
       ) : null}
     </View>
   );

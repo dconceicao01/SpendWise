@@ -7,6 +7,7 @@ const paths = {
   trip: "M5 8h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM9 8V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3M4 13h16",
   receipt: "M6 3v18l3-2 3 2 3-2 3 2V3zM9.5 8h5M9.5 12h5",
   statistics: "M4 20h16M7 16v-4M12 16V5M17 16V9",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
   budgets:
     "M18 8V6a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h13a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V7M16 14.5h.01",
 };
@@ -31,7 +32,7 @@ export function TabIcon({
         d={paths[name]}
         fill="none"
         stroke={color}
-        strokeWidth={strokeWidth}
+        strokeWidth={name === "more" ? strokeWidth * 1.75 : strokeWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
       />

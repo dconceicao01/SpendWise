@@ -811,6 +811,12 @@ async function mockBudgetApi(page: Page) {
   return state;
 }
 
+/** Opens one of the screens that are listed under "More". */
+async function openMore(page: Page, name: RegExp) {
+  await page.getByRole("tab", { name: "More", exact: true }).click();
+  await page.getByRole("button", { name }).click();
+}
+
 async function signIn(page: Page) {
   await page.getByLabel("Email").fill("pilot@example.test");
   await page.getByLabel("Password").fill("Spendwise-test-Password-1!");
@@ -927,10 +933,11 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await page.getByRole("button", { name: "Save budget" }).click();
 
   await expect(page.getByText("Budget configured.")).toBeVisible();
-  await page.getByText("Income this month").click();
+  await page.getByRole("tab", { name: "Add an expense or income" }).click();
+  await page.getByRole("button", { name: "Income", exact: true }).click();
   await expect(page.getByLabel("Amount")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Household pilot" }),
+    page.getByRole("button", { name: "Change budget: Household pilot" }),
   ).toBeVisible();
   const initialAudit = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -942,7 +949,8 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await page.getByLabel("Income description (optional)").fill("June salary");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Income recorded.")).toBeVisible();
-  await expect(page.getByText("June salary")).toBeVisible();
+  await page.getByRole("tab", { name: "Activity" }).click();
+  await page.getByRole("button", { name: /June salary/ }).click();
   await page.getByText("Correct income").click();
   await expect(
     page.getByText("This reason is saved in the income history."),
@@ -956,6 +964,8 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await expect(page.getByText("Income correction recorded.")).toBeVisible();
   await expect(page.getByText("June income adjustment")).toBeVisible();
 
+  await page.getByRole("tab", { name: "Add an expense or income" }).click();
+  await page.getByRole("button", { name: "Income", exact: true }).click();
   await page.getByRole("button", { name: "Recurring", exact: true }).click();
   await page.getByLabel("Amount").fill("900");
   await page.getByLabel("First entry date (YYYY-MM-DD)").fill(`${year}-07-01`);
@@ -964,10 +974,10 @@ test("creates a budget, records virtual movements and reviews annual totals", as
     .fill("Recurring salary");
   await page.getByRole("button", { name: "Create recurring income" }).click();
   await expect(page.getByText("Recurring income created.")).toBeVisible();
-  await page.getByRole("button", { name: /^Recurring income Show$/ }).click();
+  await openMore(page, /^Recurring payments/);
   await expect(page.getByText("Recurring salary")).toBeVisible();
 
-  await page.getByRole("button", { name: "Expenses" }).click();
+  await page.getByRole("tab", { name: "Add an expense or income" }).click();
   await page.getByRole("button", { name: "General" }).click();
   await page.getByRole("button", { name: "+ Add type" }).click();
   await page.getByLabel("New expense type").fill("Travel");
@@ -982,7 +992,8 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await page.getByLabel("Issuing company NIPC").fill("509123456");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Expense recorded.")).toBeVisible();
-  await expect(page.getByText(/General · Groceries/)).toBeVisible();
+  await page.getByRole("tab", { name: "Activity" }).click();
+  await page.getByRole("button", { name: /Groceries.*General/ }).click();
   await expect(
     page.getByText(/Invoice requested · Issuing company NIPC: 509123456/),
   ).toBeVisible();
@@ -1001,6 +1012,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   ]);
   expect(state.movements.expenses[0]?.amount).toBe(200);
 
+  await page.getByRole("tab", { name: "Add an expense or income" }).click();
   await page.getByRole("button", { name: "Recurring", exact: true }).click();
   await page.getByLabel("Amount").fill("650");
   await page
@@ -1013,10 +1025,10 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   expect(recurringAudit.violations).toEqual([]);
   await page.getByRole("button", { name: "Create recurring expense" }).click();
   await expect(page.getByText(/^Recurring expense created\./)).toBeVisible();
-  await page.getByRole("button", { name: /^Recurring expenses Show$/ }).click();
+  await openMore(page, /^Recurring payments/);
   await expect(page.getByText("Rent", { exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "Invoices", exact: true }).click();
+  await openMore(page, /^Requested invoices/);
   await expect(
     page.getByText("Requested invoices", { exact: true }).first(),
   ).toBeVisible();
@@ -1026,8 +1038,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await page.getByLabel("Month").fill("6");
   await page.getByRole("button", { name: "View invoices" }).click();
   await expect(page.getByText("509123456")).toBeVisible();
-  await page.getByRole("tab", { name: "Home" }).click();
-  await page.getByRole("button", { name: "View all statistics" }).click();
+  await page.getByRole("tab", { name: "Statistics" }).click();
   await expect(page.getByText("Statistics").first()).toBeVisible();
   await page.getByRole("button", { name: "View summary" }).click();
   await expect(page.getByText(/1,000\.00/).last()).toBeVisible();
@@ -1060,10 +1071,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   expect(state.movements.expenses[0]?.invoice_status).toBe("REQUESTED");
   expect(state.movements.expenses[0]?.supplier_nipc).toBe("509123456");
 
-  await page
-    .getByRole("tab", { name: "Profile" })
-    .or(page.getByRole("button", { name: "Profile" }))
-    .click();
+  await page.getByRole("button", { name: "Profile" }).click();
   await expect(page.getByText("My profile")).toBeInViewport();
   await page.getByLabel("Name").fill("Updated Pilot");
   await page.getByRole("button", { name: "Save" }).click();
@@ -1110,8 +1118,7 @@ test("fills in an expense from the QR code of a Portuguese invoice", async ({
   await page.getByLabel("Category name").fill("General");
   await page.getByRole("button", { name: "Save budget" }).click();
   await expect(page.getByText("Budget configured.")).toBeVisible();
-  await page.getByText("Income this month").click();
-  await page.getByRole("button", { name: "Expenses" }).click();
+  await page.getByRole("tab", { name: "Add an expense or income" }).click();
 
   async function choosePhoto(name: string) {
     const chooser = page.waitForEvent("filechooser");
@@ -1223,8 +1230,7 @@ test("creates and revokes a one-time invitation for a shared budget", async ({
     { ...joined, member_id: "m1", role: "OWNER", display_name: "Pilot" },
     { ...joined, member_id: "m2", role: "VIEWER", display_name: "Robin" },
   ];
-  await page.getByRole("tab", { name: "Budgets", exact: true }).first().click();
-  await expect(page.getByText("Select a budget")).toBeVisible();
+  await openMore(page, /^Members and invitations/);
   await expect(page.getByText("Robin", { exact: true })).toBeVisible();
   const audit = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -1416,12 +1422,7 @@ test("switches between budgets and trips and reopens in the last mode", async ({
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Lisbon" })).toBeVisible();
 
-  if (isPhone) {
-    await page.getByRole("tab", { name: "Add trip expense" }).click();
-  } else {
-    await page.getByRole("tab", { name: "Expenses" }).click();
-    await page.getByRole("button", { name: "Add expense" }).click();
-  }
+  await page.getByRole("tab", { name: "Add trip expense" }).click();
   await expect(page.getByText("Goes to the trip “Lisbon”")).toBeVisible();
   await page.getByLabel("Description").fill("Dinner");
   await page.getByLabel("Category").fill("Food");
@@ -1446,21 +1447,16 @@ test("switches between budgets and trips and reopens in the last mode", async ({
   // Wide screens have the same tabs and sign-out link in both modes.
   if (!isPhone)
     await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-  await page.getByRole(isPhone ? "button" : "tab", { name: "Profile" }).click();
+  await page.getByRole("button", { name: "Profile" }).click();
   await expect(page.getByText("My profile")).toBeVisible();
-  const back = page.getByRole("button", { name: "Back", exact: true });
-  await expect(back).toBeInViewport({ ratio: 1 });
-  await back.click();
+  await page.getByRole("tab", { name: "Overview" }).click();
   await page.getByRole("radio", { name: "Budget" }).click();
   await expect(page.getByRole("radio", { name: "Budget" })).toBeChecked();
   await page.reload();
   await expect(page.getByRole("radio", { name: "Budget" })).toBeChecked();
 });
 
-test("scrolls the profile to its end in both modes", async ({
-  page,
-}, testInfo) => {
-  const isPhone = testInfo.project.name === "mobile-chromium";
+test("scrolls the profile to its end in both modes", async ({ page }) => {
   await enableEnglish(page);
   await mockSignIn(page);
   await mockBudgetApi(page);
@@ -1474,9 +1470,7 @@ test("scrolls the profile to its end in both modes", async ({
 
   for (const mode of ["Budget", "Trips"]) {
     await page.getByRole("radio", { name: mode }).click();
-    await page
-      .getByRole(isPhone ? "button" : "tab", { name: "Profile" })
-      .click();
+    await page.getByRole("button", { name: "Profile" }).click();
     await expect(page.getByText("My profile")).toBeInViewport();
     const lastButton = page.getByRole("button", { name: "Delete account" });
     await expect(lastButton).not.toBeInViewport();
@@ -1484,7 +1478,7 @@ test("scrolls the profile to its end in both modes", async ({
     await page.mouse.move(20, 300);
     await page.mouse.wheel(0, 5000);
     await expect(lastButton).toBeInViewport({ ratio: 1 });
-    await page.reload();
+    await page.goBack();
   }
 });
 
@@ -1607,6 +1601,7 @@ test("shows goal progress, a period estimate and the goal's reservation history"
   await page.getByLabel("Email").fill("pilot@example.test");
   await page.getByLabel("Password").fill("Spendwise-test-Password-1!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await openMore(page, /^Savings goals/);
   const card = page.getByRole("button", { name: /Holiday fund/ });
   await expect(card).toBeVisible();
   await expect(card).toContainText("Confirmed progress: 25%");
@@ -1614,7 +1609,7 @@ test("shows goal progress, a period estimate and the goal's reservation history"
   await card.click();
   await expect(page.getByText("Reservation history")).toBeVisible();
   await expect(page.getByText("One-off reservation")).toBeVisible();
-  await page.getByRole("button", { name: "View all goals" }).click();
+  await page.getByRole("button", { name: "Back to Savings goals" }).click();
   await expect(page.getByText("Reserve in this period")).toBeVisible();
 });
 
@@ -1659,14 +1654,14 @@ test("adds an expense from the bottom menu on a phone-sized screen", async ({
     /Activity/,
     /Add/,
     /Statistics/,
-    /Budgets/,
+    /More/,
   ]);
   for (const tab of await page.getByRole("tab").all())
     await expect(tab).toBeInViewport({ ratio: 1 });
   await page.getByRole("button", { name: "Profile" }).click();
   await expect(page.getByText("My profile")).toBeInViewport();
 
-  await page.getByRole("tab", { name: "Add expense" }).click();
+  await page.getByRole("tab", { name: "Add an expense or income" }).click();
   await page.getByRole("button", { name: "General" }).click();
   await page.getByRole("button", { name: "Groceries" }).click();
   await page.getByLabel("Amount").fill("7.50");
@@ -1679,7 +1674,7 @@ test("adds an expense from the bottom menu on a phone-sized screen", async ({
   expect(state.movements.expenses).toHaveLength(1);
 });
 
-test("groups private debts by person and pays them together, opened from Home", async ({
+test("groups private debts by person and pays them together", async ({
   page,
 }) => {
   type Debt = {
@@ -1749,7 +1744,7 @@ test("groups private debts by person and pays them together, opened from Home", 
   await page.getByLabel("Email").fill("pilot@example.test");
   await page.getByLabel("Password").fill("Spendwise-test-Password-1!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.getByRole("button", { name: /^Debts\./ }).click();
+  await openMore(page, /^Personal debts/);
 
   const audit = () =>
     new AxeBuilder({ page })
@@ -1766,7 +1761,6 @@ test("groups private debts by person and pays them together, opened from Home", 
   await page.getByRole("button", { name: "Save", exact: true }).click();
 
   await page.getByRole("button", { name: /Ana.*Owes you €35\.00/ }).click();
-  await expect(page).toHaveURL(/\/debts\/ana$/);
   await page.getByRole("button", { name: "Settle up" }).click();
   await page.getByLabel("Amount paid back").fill("25");
   expect((await audit()).violations).toEqual([]);
@@ -1778,8 +1772,57 @@ test("groups private debts by person and pays them together, opened from Home", 
   await expect(
     page.getByRole("button", { name: /Ana.*Owes you €10\.00/ }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Back to home" }).click();
+  await page.getByRole("tab", { name: "Home" }).click();
   await expect(
-    page.getByRole("button", { name: /Owed to me: €10\.00/ }),
+    page.getByRole("button", { name: /You are owed.*€10\.00/ }),
   ).toBeVisible();
+});
+
+test("keeps the screen on refresh and goes back through the visited ones", async ({
+  page,
+}) => {
+  await enableEnglish(page);
+  await mockSignIn(page);
+  await mockBudgetApi(page);
+  await page.route("**/api/v1/trips/operations", (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await page.route("http://127.0.0.1:4010/api/v1/debts**", (route) =>
+    route.fulfill({
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Headers": "Authorization, Content-Type",
+      },
+      json: {
+        available: true,
+        people: [{ id: "ana", name: "Ana" }],
+        debts: [],
+      },
+    }),
+  );
+  await page.goto("/");
+  await page.getByLabel("Email").fill("pilot@example.test");
+  await page.getByLabel("Password").fill("Spendwise-test-Password-1!");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+
+  const heading = (name: string) =>
+    page.getByRole("heading", { name, exact: true });
+  await openMore(page, /^Personal debts/);
+  await page.getByRole("button", { name: /^Ana/ }).click();
+  await page.reload();
+  await expect(heading("Ana")).toBeVisible();
+  await page.goBack();
+  await expect(heading("Debts")).toBeVisible();
+  await page.goBack();
+  await expect(heading("More")).toBeVisible();
+  await page.getByRole("radio", { name: "Trips" }).click();
+  await expect(page.getByText("No trips yet.")).toBeVisible();
+  await page.goBack();
+  await expect(heading("More")).toBeVisible();
+  await page.goForward();
+  await expect(page.getByText("No trips yet.")).toBeVisible();
+
+  // The addresses of the debts keep working.
+  await page.goto("/debts/ana");
+  await expect(heading("Ana")).toBeVisible();
 });

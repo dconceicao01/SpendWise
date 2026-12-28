@@ -119,8 +119,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     gap: 8,
-    flexGrow: 1,
-    flexBasis: 240,
   },
   title: { color: "#172d22", fontSize: 18, fontWeight: "700" },
   text: { color: "#46594d", fontSize: 14 },

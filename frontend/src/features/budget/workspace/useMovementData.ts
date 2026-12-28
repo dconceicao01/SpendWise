@@ -11,13 +11,13 @@ import {
   type SavingsReservation,
 } from "@/lib/spendwise-api";
 import type { BudgetData } from "./useBudgetData";
+import type { MovementTab } from "./types";
 import type { Feedback } from "./useFeedback";
 import type { WorkspaceNavigationState } from "./useWorkspaceNavigationState";
 import { loadErrorMessage } from "./workspace-rules";
 import {
   buildCategoryBalances,
   buildLabelShares,
-  monthKey,
 } from "./workspace-statistics";
 
 export function useMovementData({
@@ -33,7 +33,7 @@ export function useMovementData({
 }) {
   const { t } = useTranslation();
   const { isLoadingMore, setIsError, setIsLoadingMore, setNotice } = feedback;
-  const { tab, workspaceView } = navigation;
+  const { workspaceView } = navigation;
   const {
     categories,
     selectedBudgetId,
@@ -61,12 +61,6 @@ export function useMovementData({
     useState(false);
   const [periodStatistics, setPeriodStatistics] =
     useState<PeriodStatisticsResponse | null>(null);
-  const [dashboardMonthIncomes, setDashboardMonthIncomes] = useState<
-    IncomeEntry[]
-  >([]);
-  const [dashboardMonthExpenses, setDashboardMonthExpenses] = useState<
-    ExpenseEntry[]
-  >([]);
   const [correctionEntryId, setCorrectionEntryId] = useState<string | null>(
     null,
   );
@@ -84,7 +78,6 @@ export function useMovementData({
   const periodAdjustmentTotal = currentStatistics?.adjustment ?? 0;
   const expenseCategoryShares =
     calculateExpenseCategoryShares(categoryBalances);
-  const currentMonthKey = monthKey(new Date());
   const periodRemaining =
     periodIncomeTotal - periodExpenseTotal + periodAdjustmentTotal;
   const selectedPeriodReservations = savingsReservations.filter(
@@ -94,12 +87,6 @@ export function useMovementData({
     periodRemaining - savingsPeriodReservedTotal,
     0,
   );
-  const currentMonthIncomes = dashboardMonthIncomes
-    .filter((item) => item.occurred_on.startsWith(currentMonthKey))
-    .sort((left, right) => right.occurred_on.localeCompare(left.occurred_on));
-  const currentMonthExpenses = dashboardMonthExpenses
-    .filter((item) => item.spent_on.startsWith(currentMonthKey))
-    .sort((left, right) => right.spent_on.localeCompare(left.spent_on));
 
   const loadMovements = useCallback(async () => {
     if (!selectedBudgetId || !selectedPeriodId) return;
@@ -164,8 +151,6 @@ export function useMovementData({
       setSavingsReservations(nextSavingsReservations);
       setHasMoreSavingsReservations(nextSavingsReservations.length === 20);
       setSavingsPeriodReservedTotal(nextSavingsPeriodTotal);
-      setDashboardMonthIncomes(nextIncomes);
-      setDashboardMonthExpenses(nextExpenses);
       setHasMoreMovements({
         income: nextIncomes.length === 20,
         expense: nextExpenses.length === 20,
@@ -216,82 +201,86 @@ export function useMovementData({
     t,
   ]);
 
-  const loadMoreMovements = useCallback(async () => {
-    if (!selectedBudgetId || !selectedPeriodId || isLoadingMore) return;
-    const requestId = movementRequestId.current;
-    setIsLoadingMore(true);
-    try {
-      if (tab === "income" && hasMoreMovements.income) {
-        const [next, nextCorrections] = await Promise.all([
-          spendwiseApi.listIncomes(
+  const loadMoreMovements = useCallback(
+    async (kinds: MovementTab[]) => {
+      if (!selectedBudgetId || !selectedPeriodId || isLoadingMore) return;
+      const requestId = movementRequestId.current;
+      setIsLoadingMore(true);
+      try {
+        if (kinds.includes("income") && hasMoreMovements.income) {
+          const [next, nextCorrections] = await Promise.all([
+            spendwiseApi.listIncomes(
+              accessToken,
+              selectedBudgetId,
+              selectedPeriodId,
+              incomes.length,
+            ),
+            spendwiseApi.listIncomeCorrections(
+              accessToken,
+              selectedBudgetId,
+              selectedPeriodId,
+              incomeCorrections.length,
+            ),
+          ]);
+          if (requestId !== movementRequestId.current) return;
+          setIncomes((current) => [...current, ...next]);
+          setIncomeCorrections((current) => [...current, ...nextCorrections]);
+          setHasMoreMovements((current) => ({
+            ...current,
+            income: next.length === 20,
+          }));
+        }
+        if (kinds.includes("expense") && hasMoreMovements.expense) {
+          const next = await spendwiseApi.listExpenses(
             accessToken,
             selectedBudgetId,
             selectedPeriodId,
-            incomes.length,
-          ),
-          spendwiseApi.listIncomeCorrections(
+            expenses.length,
+          );
+          if (requestId !== movementRequestId.current) return;
+          setExpenses((current) => [...current, ...next]);
+          setHasMoreMovements((current) => ({
+            ...current,
+            expense: next.length === 20,
+          }));
+        }
+        if (kinds.includes("adjustment") && hasMoreMovements.adjustment) {
+          const next = await spendwiseApi.listAdjustments(
             accessToken,
             selectedBudgetId,
             selectedPeriodId,
-            incomeCorrections.length,
-          ),
-        ]);
-        if (requestId !== movementRequestId.current) return;
-        setIncomes((current) => [...current, ...next]);
-        setIncomeCorrections((current) => [...current, ...nextCorrections]);
-        setHasMoreMovements((current) => ({
-          ...current,
-          income: next.length === 20,
-        }));
-      } else if (tab === "expense" && hasMoreMovements.expense) {
-        const next = await spendwiseApi.listExpenses(
-          accessToken,
-          selectedBudgetId,
-          selectedPeriodId,
-          expenses.length,
-        );
-        if (requestId !== movementRequestId.current) return;
-        setExpenses((current) => [...current, ...next]);
-        setHasMoreMovements((current) => ({
-          ...current,
-          expense: next.length === 20,
-        }));
-      } else if (tab === "adjustment" && hasMoreMovements.adjustment) {
-        const next = await spendwiseApi.listAdjustments(
-          accessToken,
-          selectedBudgetId,
-          selectedPeriodId,
-          adjustments.length,
-        );
-        if (requestId !== movementRequestId.current) return;
-        setAdjustments((current) => [...current, ...next]);
-        setHasMoreMovements((current) => ({
-          ...current,
-          adjustment: next.length === 20,
-        }));
+            adjustments.length,
+          );
+          if (requestId !== movementRequestId.current) return;
+          setAdjustments((current) => [...current, ...next]);
+          setHasMoreMovements((current) => ({
+            ...current,
+            adjustment: next.length === 20,
+          }));
+        }
+      } catch {
+        setIsError(true);
+        setNotice(t("common.error"));
+      } finally {
+        setIsLoadingMore(false);
       }
-    } catch {
-      setIsError(true);
-      setNotice(t("common.error"));
-    } finally {
-      setIsLoadingMore(false);
-    }
-  }, [
-    accessToken,
-    adjustments.length,
-    expenses.length,
-    hasMoreMovements,
-    incomeCorrections.length,
-    incomes.length,
-    isLoadingMore,
-    selectedBudgetId,
-    selectedPeriodId,
-    setIsError,
-    setIsLoadingMore,
-    setNotice,
-    t,
-    tab,
-  ]);
+    },
+    [
+      accessToken,
+      adjustments.length,
+      expenses.length,
+      hasMoreMovements,
+      incomeCorrections.length,
+      incomes.length,
+      isLoadingMore,
+      selectedBudgetId,
+      selectedPeriodId,
+      setIsError,
+      setIsLoadingMore,
+      setNotice,
+      t,
+    ],
+  );
 
   useEffect(() => {
     if (workspaceView === "budgets") return;
@@ -324,11 +313,6 @@ export function useMovementData({
     clearPeriodMovements();
   }
 
-  function resetMovements() {
-    clearPeriodMovements();
-    setDashboardMonthIncomes([]);
-    setDashboardMonthExpenses([]);
-  }
   return {
     incomes,
     incomeCorrections,
@@ -352,13 +336,11 @@ export function useMovementData({
     savingsPeriodReservedTotal,
     selectedPeriodReservations,
     availableToReserve,
-    currentMonthIncomes,
-    currentMonthExpenses,
     loadMovements,
     loadMoreSavingsReservations,
     loadMoreMovements,
     selectPeriod,
-    resetMovements,
+    resetMovements: clearPeriodMovements,
   };
 }
 

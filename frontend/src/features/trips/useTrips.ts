@@ -10,7 +10,7 @@ import {
 } from "./trip-api";
 
 /** The trips of the person and the one that is open. */
-export function useTrips(token: string) {
+export function useTrips(token: string, startingTripId?: string) {
   const [list, setList] = useState<TripSummary[]>([]);
   const [tripId, setTripId] = useState("");
   const [trip, setTrip] = useState<TripDetail | null>(null);
@@ -55,7 +55,10 @@ export function useTrips(token: string) {
     [refreshTrip],
   );
 
-  /** Starts in the trip that was open last, or in the only one there is. */
+  /**
+   * Starts in the given trip, or in the list when it is empty. By default, in
+   * the trip that was open last or in the only one there is.
+   */
   const load = useCallback(
     async (isCurrent: () => boolean = () => true) => {
       try {
@@ -67,15 +70,17 @@ export function useTrips(token: string) {
         setList(trips);
         setLoaded(true);
         const first =
-          trips.find((item) => item.id === lastTrip) ??
-          (trips.length === 1 ? trips[0] : undefined);
+          trips.find((item) => item.id === (startingTripId ?? lastTrip)) ??
+          (trips.length === 1 && startingTripId === undefined
+            ? trips[0]
+            : undefined);
         if (!hasStarted.current && first) void openTrip(first.id);
         hasStarted.current = true;
       } catch (error) {
         if (isCurrent()) setFailure(tripFailure(error));
       }
     },
-    [openTrip, token],
+    [openTrip, startingTripId, token],
   );
   useEffect(() => {
     let isCurrent = true;

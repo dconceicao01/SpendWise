@@ -2,16 +2,24 @@ import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useAndroidBack } from "@/lib/use-android-back";
 import { AccountSettings } from "@/features/profile/AccountSettings";
-import { DebtShortcut } from "@/features/debts/DebtShortcut";
+import { DebtsWorkspace } from "@/features/debts/DebtsWorkspace";
 import { ExpenseDestination } from "@/features/modes/ExpenseDestination";
 import { BudgetFormView } from "./workspace/BudgetFormView";
 import { BudgetListView, EmptyBudgets } from "./workspace/BudgetListView";
-import { BudgetSelector } from "./workspace/BudgetSelector";
-import { DashboardView } from "./workspace/DashboardView";
+import { DashboardView, OwedCards } from "./workspace/DashboardView";
 import { InvoicesView } from "./workspace/InvoicesView";
 import { MovementEntryForm } from "./workspace/MovementEntryForm";
-import { MovementView } from "./workspace/MovementView";
+import { MembersView } from "./workspace/MembersView";
+import { MoreView } from "./workspace/MoreView";
+import {
+  AdjustmentHistory,
+  MovementHistory,
+} from "./workspace/MovementHistory";
 import { PeriodSection } from "./workspace/PeriodSection";
+import {
+  ExpenseSchedules,
+  IncomeSchedules,
+} from "./workspace/RecurringSchedules";
 import { SavingsGoalDetail } from "./workspace/SavingsGoalDetail";
 import { SavingsGoalsView } from "./workspace/SavingsGoalsView";
 import { SettlementView } from "./workspace/SettlementView";
@@ -22,13 +30,9 @@ import {
   type BudgetWorkspaceState,
 } from "./workspace/useBudgetWorkspace";
 import { useWorkspaceLayout } from "./workspace/useWorkspaceLayout";
-import { WorkspaceHeader } from "./workspace/WorkspaceHeader";
-import {
-  DesktopNavigation,
-  MobileNavigation,
-  SectionNavigation,
-} from "./workspace/WorkspaceNavigation";
-import { ActionButton } from "./workspace/WorkspaceUi";
+import { ViewTitle, WorkspaceHeader } from "./workspace/WorkspaceHeader";
+import { WorkspaceNavigation } from "./workspace/WorkspaceNavigation";
+import { ActionButton, Choice } from "./workspace/WorkspaceUi";
 
 type Props = {
   accessToken: string;
@@ -49,8 +53,14 @@ export function BudgetWorkspace({
   const { hasBottomMenu, isCompact, isNative } = useWorkspaceLayout();
   const workspace = useBudgetWorkspace(accessToken, initialBudgetId);
   const { notice, isError } = workspace.feedback;
-  const { workspaceView, tab, showAccountSettings, setShowAccountSettings } =
-    workspace.navigation;
+  const {
+    debtPersonId,
+    registerCloseForm,
+    setDebtPersonId,
+    setShowAccountSettings,
+    showAccountSettings,
+    workspaceView,
+  } = workspace.navigation;
   const {
     budgets,
     selectedBudget,
@@ -59,12 +69,8 @@ export function BudgetWorkspace({
     retryBudgetLoad,
   } = workspace.data;
   const { isCreatingBudget, editingBudgetId } = workspace.budgetForm;
-  const { goBack, openDestination, openSection } = workspace.actions;
+  const { goBack, openDestination } = workspace.actions;
   const isBudgetFormOpen = isCreatingBudget || Boolean(editingBudgetId);
-  const canAddExpense =
-    !budgetLoadFailed &&
-    Boolean(selectedBudget) &&
-    selectedBudget?.current_user_role !== "VIEWER";
   useAndroidBack(goBack);
 
   if (isLoading) {
@@ -76,60 +82,53 @@ export function BudgetWorkspace({
     );
   }
 
+  const navigation = (
+    <WorkspaceNavigation
+      canAdd={
+        !budgetLoadFailed &&
+        Boolean(selectedBudget) &&
+        selectedBudget?.current_user_role !== "VIEWER"
+      }
+      current={showAccountSettings ? "profile" : workspaceView}
+      onSelect={openDestination}
+    />
+  );
+
   if (showAccountSettings) {
-    if (hasBottomMenu) {
-      return (
-        <View style={styles.mobileWorkspaceShell}>
-          <AccountSettings
-            accessToken={accessToken}
-            onBack={() => setShowAccountSettings(false)}
-            onSignOut={onSignOut}
-            showBack={false}
-          />
-          {!isCreatingBudget ? (
-            <MobileNavigation
-              canAddExpense={canAddExpense}
-              current="profile"
-              onSelect={openDestination}
-              t={t}
-            />
-          ) : null}
-        </View>
-      );
-    }
+    const settings = (
+      <AccountSettings
+        accessToken={accessToken}
+        onBack={() => setShowAccountSettings(false)}
+        onSignOut={onSignOut}
+        showBack={!hasBottomMenu}
+      />
+    );
     return (
       <View style={styles.mobileWorkspaceShell}>
-        {/* Scrolls the whole window, like the other pages on wide screens. */}
-        <ScrollView
-          contentContainerStyle={styles.page}
-          keyboardShouldPersistTaps="handled"
-        >
-          <DesktopNavigation
-            current="profile"
-            onSelect={openDestination}
-            t={t}
-          />
-          <AccountSettings
-            accessToken={accessToken}
-            onBack={() => setShowAccountSettings(false)}
-            onSignOut={onSignOut}
-          />
-        </ScrollView>
+        {hasBottomMenu ? (
+          <>
+            {settings}
+            {navigation}
+          </>
+        ) : (
+          // Scrolls the whole window, like the other pages on wide screens.
+          <ScrollView
+            contentContainerStyle={styles.page}
+            keyboardShouldPersistTaps="handled"
+          >
+            {navigation}
+            {settings}
+          </ScrollView>
+        )}
       </View>
     );
   }
 
-  const currentDestination =
-    workspaceView === "savings"
-      ? "budgets"
-      : workspaceView === "invoices" || workspaceView === "settlement"
-        ? "movement"
-        : workspaceView;
-
+  const screen = `${workspaceView}-${debtPersonId}-${workspace.savings.selectedSavingsGoalId}`;
   return (
     <View style={styles.mobileWorkspaceShell}>
       <ScrollView
-        key={workspaceView}
+        key={screen}
         contentContainerStyle={[
           styles.page,
           isCompact && styles.pageCompact,
@@ -144,20 +143,8 @@ export function BudgetWorkspace({
           onSignOut={onSignOut}
           userEmail={userEmail}
         />
-        {!hasBottomMenu && !isBudgetFormOpen ? (
-          <DesktopNavigation
-            current={currentDestination}
-            onSelect={openDestination}
-            t={t}
-          />
-        ) : null}
-        {workspaceView === "dashboard" &&
-          (!budgets.length || budgetLoadFailed) &&
-          !isCreatingBudget && (
-            <View style={styles.dashboardShortcuts}>
-              <DebtShortcut />
-            </View>
-          )}
+        {!hasBottomMenu && !isBudgetFormOpen ? navigation : null}
+        {!isBudgetFormOpen ? <ViewTitle workspace={workspace} /> : null}
         {notice && !budgetLoadFailed ? (
           <Text
             accessibilityLiveRegion="polite"
@@ -168,18 +155,25 @@ export function BudgetWorkspace({
           </Text>
         ) : null}
 
-        {!isBudgetFormOpen &&
-        !budgetLoadFailed &&
-        (workspaceView === "budgets" || workspaceView === "savings") ? (
-          <SectionNavigation
-            view={workspaceView}
-            selectedMovement={tab}
-            onSelect={openSection}
-            t={t}
-          />
+        {workspaceView === "dashboard" &&
+        (!budgets.length || budgetLoadFailed) &&
+        !isBudgetFormOpen ? (
+          // Debts can be used without a budget.
+          <OwedCards workspace={workspace} />
         ) : null}
-
-        {budgetLoadFailed ? (
+        {isBudgetFormOpen ? (
+          <BudgetFormView workspace={workspace} />
+        ) : workspaceView === "more" ? (
+          <MoreView workspace={workspace} />
+        ) : workspaceView === "debts" ? (
+          // Debts do not belong to a budget, so they need none.
+          <DebtsWorkspace
+            accessToken={accessToken}
+            personId={debtPersonId}
+            onOpenPerson={setDebtPersonId}
+            registerCloseForm={registerCloseForm}
+          />
+        ) : budgetLoadFailed ? (
           <View style={styles.emptyCard}>
             <Text style={styles.emptyTitle}>{t("budget.apiErrorTitle")}</Text>
             <Text style={styles.emptyDescription}>{notice}</Text>
@@ -189,8 +183,6 @@ export function BudgetWorkspace({
               onPress={() => void retryBudgetLoad()}
             />
           </View>
-        ) : isBudgetFormOpen ? (
-          <BudgetFormView workspace={workspace} />
         ) : workspaceView === "budgets" ? (
           <BudgetListView workspace={workspace} />
         ) : budgets.length > 0 ? (
@@ -199,14 +191,7 @@ export function BudgetWorkspace({
           <EmptyBudgets workspace={workspace} />
         )}
       </ScrollView>
-      {hasBottomMenu && !isBudgetFormOpen ? (
-        <MobileNavigation
-          canAddExpense={canAddExpense}
-          current={currentDestination}
-          onSelect={openDestination}
-          t={t}
-        />
-      ) : null}
+      {hasBottomMenu && !isBudgetFormOpen ? navigation : null}
     </View>
   );
 }
@@ -216,102 +201,103 @@ function SelectedBudgetView({
 }: {
   workspace: BudgetWorkspaceState;
 }) {
-  const { t } = useTranslation();
-  const { workspaceView, tab } = workspace.navigation;
-  const { activeCategories, budgets, selectedBudget, selectedPeriodId } =
-    workspace.data;
-  const { selectedSavingsGoal } = workspace.savings;
-  const { isAvailable: showSettlement } = workspace.settlement;
-  const { openSection } = workspace.actions;
-  const canRecordMovements = Boolean(
-    selectedPeriodId && activeCategories.length,
-  );
+  const { workspaceView } = workspace.navigation;
 
+  // Neither belongs to a period: balances add up over every one of them.
+  if (workspaceView === "settlement")
+    return (
+      <>
+        <ViewDescription text="settlement.description" />
+        <SettlementView workspace={workspace} />
+      </>
+    );
+  if (workspaceView === "members") return <MembersView workspace={workspace} />;
   return (
     <>
-      {workspaceView === "newExpense" && selectedBudget ? (
-        <ExpenseDestination mode="budget" name={selectedBudget.name} />
-      ) : null}
-      {workspaceView !== "newExpense" || budgets.length > 1 ? (
-        <BudgetSelector workspace={workspace} />
-      ) : null}
-      {workspaceView === "movement" ||
-      workspaceView === "invoices" ||
-      workspaceView === "settlement" ? (
-        <SectionNavigation
-          view={workspaceView}
-          selectedMovement={tab}
-          showSettlement={showSettlement}
-          onSelect={openSection}
-          t={t}
-        />
-      ) : null}
-      {workspaceView !== "dashboard" && workspaceView !== "newExpense" ? (
-        <View style={styles.detailHeader}>
-          <Text style={styles.sectionTitle}>
-            {workspaceView === "statistics"
-              ? t("dashboard.statisticsTitle")
-              : workspaceView === "invoices"
-                ? t("movement.invoiceListTitle")
-                : workspaceView === "savings"
-                  ? t("savings.title")
-                  : workspaceView === "settlement"
-                    ? t("settlement.title")
-                    : t(`movement.${tab}`)}
-          </Text>
-          <Text style={styles.muted}>
-            {workspaceView === "invoices"
-              ? t("movement.invoiceListDescription")
-              : workspaceView === "savings"
-                ? t("savings.description")
-                : workspaceView === "settlement"
-                  ? t("settlement.description")
-                  : t("dashboard.detailDescription")}
-          </Text>
-        </View>
-      ) : null}
-      {workspaceView === "settlement" ? (
-        // Balances add up over every period, so there is no period to choose.
-        <SettlementView workspace={workspace} />
-      ) : (
-        <PeriodSection workspace={workspace} />
-      )}
-      {!activeCategories.length &&
-      workspaceView !== "invoices" &&
-      workspaceView !== "savings" &&
-      workspaceView !== "settlement" ? (
-        <Text style={styles.muted}>{t("budget.noAllocation")}</Text>
-      ) : null}
-      {canRecordMovements ||
-      workspaceView === "invoices" ||
-      workspaceView === "savings" ? (
-        <>
-          {workspaceView === "dashboard" ? (
-            <DashboardView workspace={workspace} />
-          ) : null}
-          {workspaceView === "savings" && selectedSavingsGoal ? (
-            <SavingsGoalDetail
-              workspace={workspace}
-              goal={selectedSavingsGoal}
-            />
-          ) : null}
-          {workspaceView === "savings" && !selectedSavingsGoal ? (
-            <SavingsGoalsView workspace={workspace} />
-          ) : null}
-          {workspaceView === "movement" ? (
-            <MovementView workspace={workspace} />
-          ) : null}
-          {workspaceView === "newExpense" ? (
-            <MovementEntryForm workspace={workspace} />
-          ) : null}
-          {workspaceView === "invoices" ? (
-            <InvoicesView workspace={workspace} />
-          ) : null}
-          {workspaceView === "statistics" ? (
-            <StatisticsView workspace={workspace} />
-          ) : null}
-        </>
-      ) : null}
+      <PeriodSection workspace={workspace} />
+      <PeriodView workspace={workspace} />
     </>
   );
+}
+
+function PeriodView({ workspace }: { workspace: BudgetWorkspaceState }) {
+  const { t } = useTranslation();
+  const { workspaceView, tab, setTab } = workspace.navigation;
+  const { activeCategories, selectedBudget, selectedPeriodId } = workspace.data;
+  const { selectedSavingsGoal } = workspace.savings;
+
+  if (workspaceView === "invoices")
+    return (
+      <>
+        <ViewDescription text="movement.invoiceListDescription" />
+        <InvoicesView workspace={workspace} />
+      </>
+    );
+  if (workspaceView === "savings")
+    return selectedSavingsGoal ? (
+      <SavingsGoalDetail workspace={workspace} goal={selectedSavingsGoal} />
+    ) : (
+      <SavingsGoalsView workspace={workspace} />
+    );
+  if (workspaceView === "recurring")
+    return (
+      <>
+        <ViewDescription text="more.recurringHelp" />
+        <ExpenseSchedules workspace={workspace} />
+        <IncomeSchedules workspace={workspace} />
+      </>
+    );
+  if (!activeCategories.length)
+    return <Text style={styles.muted}>{t("budget.noAllocation")}</Text>;
+  if (!selectedPeriodId) return null;
+
+  if (workspaceView === "movement")
+    return <MovementHistory workspace={workspace} />;
+  if (workspaceView === "statistics")
+    return <StatisticsView workspace={workspace} />;
+  if (workspaceView === "adjustments")
+    return (
+      <>
+        <ViewDescription text="more.adjustmentsHint" />
+        {selectedBudget?.current_user_role !== "VIEWER" ? (
+          <MovementEntryForm workspace={workspace} />
+        ) : null}
+        <AdjustmentHistory workspace={workspace} />
+      </>
+    );
+  if (workspaceView === "add")
+    return (
+      <>
+        {selectedBudget ? (
+          <ExpenseDestination mode="budget" name={selectedBudget.name} />
+        ) : null}
+        <View style={styles.rowWrap}>
+          <Choice
+            label={t("movement.singleExpense")}
+            selected={tab === "expense"}
+            onPress={() => setTab("expense")}
+          />
+          <Choice
+            label={t("movement.singleIncome")}
+            selected={tab === "income"}
+            onPress={() => setTab("income")}
+          />
+        </View>
+        <MovementEntryForm workspace={workspace} />
+      </>
+    );
+  return <DashboardView workspace={workspace} />;
+}
+
+function ViewDescription({
+  text,
+}: {
+  text:
+    | "settlement.description"
+    | "movement.invoiceListDescription"
+    | "more.recurringHelp"
+    | "more.adjustmentsHint";
+}) {
+  const { t } = useTranslation();
+  return <Text style={styles.muted}>{t(text)}</Text>;
 }

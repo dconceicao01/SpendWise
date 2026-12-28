@@ -1,7 +1,5 @@
 import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { BudgetInvitations } from "@/features/budget/BudgetInvitations";
-import { BudgetMembers } from "@/features/budget/BudgetMembers";
 import {
   ActionButton,
   ArchiveActionButton,
@@ -20,7 +18,6 @@ export function BudgetListView({
 }) {
   const { t } = useTranslation();
   const { isCompact } = useWorkspaceLayout();
-  const { accessToken } = workspace;
   const { percentageFormat } = workspace.format;
   const { isSaving } = workspace.feedback;
   const { setWorkspaceView } = workspace.navigation;
@@ -28,7 +25,6 @@ export function BudgetListView({
     archivedBudgets,
     budgetAllocationSummaries,
     budgets,
-    selectedBudget,
     selectedBudgetId,
   } = workspace.data;
   const {
@@ -44,7 +40,6 @@ export function BudgetListView({
 
   return (
     <View style={styles.budgetHub}>
-      <Text style={styles.sectionTitle}>{t("budget.title")}</Text>
       <Text style={styles.muted}>{t("budget.select")}</Text>
       {budgets.length ? (
         budgets.slice(0, visibleBudgetCount).map((budget) => (
@@ -159,21 +154,6 @@ export function BudgetListView({
       ) : null}
       {archivedBudgets.length ? (
         <ArchivedBudgets workspace={workspace} />
-      ) : null}
-      {selectedBudget?.budget_type === "SHARED" ? (
-        <>
-          <BudgetMembers
-            key={selectedBudget.id}
-            accessToken={accessToken}
-            budgetId={selectedBudget.id}
-            budgetName={selectedBudget.name}
-            isOwner={selectedBudget.current_user_role === "OWNER"}
-          />
-          <BudgetInvitations
-            accessToken={accessToken}
-            budgetId={selectedBudget.id}
-          />
-        </>
       ) : null}
     </View>
   );

@@ -20,6 +20,7 @@ export function useSavings({
   data,
   movements,
   annual,
+  initialGoalId = "",
 }: {
   accessToken: string;
   feedback: Feedback;
@@ -27,6 +28,7 @@ export function useSavings({
   data: BudgetData;
   movements: MovementData;
   annual: AnnualStatistics;
+  initialGoalId?: string;
 }) {
   const { t } = useTranslation();
   const { isSaving, setFieldErrors, setIsError, setIsSaving, setNotice } =
@@ -49,7 +51,8 @@ export function useSavings({
   } = movements;
   const { annualRefreshKey } = annual;
 
-  const [selectedSavingsGoalId, setSelectedSavingsGoalId] = useState("");
+  const [selectedSavingsGoalId, setSelectedSavingsGoalId] =
+    useState(initialGoalId);
   const [editingSavingsGoalId, setEditingSavingsGoalId] = useState("");
   const [confirmSavingsArchive, setConfirmSavingsArchive] = useState(false);
   const [showArchivedSavingsGoals, setShowArchivedSavingsGoals] =
@@ -87,7 +90,7 @@ export function useSavings({
 
   useEffect(() => {
     if (
-      workspaceView !== "dashboard" ||
+      workspaceView !== "savings" ||
       !selectedBudgetId ||
       !currentGoalPeriodId ||
       !hasSavingsGoals
@@ -356,6 +359,7 @@ export function useSavings({
     setDashboardGoalData(null);
   }
   return {
+    selectedSavingsGoalId,
     setSelectedSavingsGoalId,
     editingSavingsGoalId,
     confirmSavingsArchive,

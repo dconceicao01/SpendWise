@@ -1,102 +1,42 @@
 import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { currentExpenseAmount } from "@/features/budget/expense-amount";
-import { SavingsGoalCard } from "@/features/budget/SavingsGoalCard";
-import { estimateSavingsContribution } from "@/features/budget/savings-progress";
+import { formatPeriod } from "@/features/budget/format-date";
+import { listMovements } from "@/features/budget/movement-list";
 import {
+  byUrgency,
   categoryUsage,
   daysLeftInPeriod,
 } from "@/features/budget/spending-left";
-import { DebtShortcut } from "@/features/debts/DebtShortcut";
-import { DashboardCard, DashboardShortcut } from "./DashboardCards";
-import { AnnualBarChart } from "./StatisticsCharts";
-import { InlineLoadFailure, SecondaryActionButton } from "./WorkspaceUi";
+import { formatMoney, totalsByCurrency } from "@/features/debts/debt-rules";
+import { useDebtList } from "@/features/debts/useDebtList";
+import type { DebtDirection } from "@/lib/spendwise-api";
+import { MovementSummary } from "./MovementSummary";
 import { styles } from "./styles";
+import type { Destination } from "./types";
 import type { BudgetWorkspaceState } from "./useBudgetWorkspace";
-import { useWorkspaceLayout } from "./useWorkspaceLayout";
 import { today } from "./workspace-rules";
 
+const shownCategories = 3;
+const shownMovements = 3;
+
+/** What matters now; the rest of the app has the details. */
 export function DashboardView({
   workspace,
 }: {
   workspace: BudgetWorkspaceState;
 }) {
-  const { t } = useTranslation();
-  const { isCompact } = useWorkspaceLayout();
-  const { formatAmount } = workspace.format;
-  const { categories } = workspace.data;
-  const { currentMonthExpenses, currentMonthIncomes } = workspace.movements;
-  const { dashboardMonthSummary, dashboardStatsReady } = workspace.annual;
-  const { openInvoices } = workspace.invoices;
-  const { openMovements } = workspace.actions;
-
   return (
     <>
       <LeftToSpend workspace={workspace} />
-      <PeriodBalances workspace={workspace} />
-      <View
-        style={[styles.summaryCards, isCompact && styles.summaryCardsCompact]}
-      >
-        <DashboardCard
-          label={t("dashboard.incomeCardTitle")}
-          value={
-            dashboardStatsReady
-              ? formatAmount.format(dashboardMonthSummary?.income ?? 0)
-              : "—"
-          }
-          recent={currentMonthIncomes.slice(0, 2).map((item) => ({
-            label: t("movement.income"),
-            date: item.occurred_on,
-            amount: item.amount,
-          }))}
-          empty={t("dashboard.recentIncomeEmpty")}
-          format={formatAmount}
-          compact={isCompact}
-          onPress={() => openMovements("income")}
-        />
-        <DashboardCard
-          label={t("dashboard.expenseCardTitle")}
-          value={
-            dashboardStatsReady
-              ? formatAmount.format(dashboardMonthSummary?.expense ?? 0)
-              : "—"
-          }
-          recent={currentMonthExpenses.slice(0, 2).map((item) => ({
-            label: `${categories.find((category) => category.id === item.category_id)?.name ?? t("movement.expense")} · ${item.description ?? ""}`,
-            date: item.spent_on,
-            amount: -currentExpenseAmount(item),
-          }))}
-          empty={t("dashboard.recentExpenseEmpty")}
-          format={formatAmount}
-          compact={isCompact}
-          onPress={() => openMovements("expense")}
-        />
-      </View>
-      <StatisticsPreview workspace={workspace} />
-      <View style={styles.dashboardShortcuts}>
-        {workspace.settlement.isAvailable ? (
-          <DashboardShortcut
-            title={t("settlement.title")}
-            description={workspace.settlement.mySummary}
-            action={t("settlement.open")}
-            onPress={() => workspace.actions.openSection("settlement")}
-          />
-        ) : null}
-        <DebtShortcut />
-        <DashboardShortcut
-          title={t("dashboard.invoiceCardTitle")}
-          description={t("dashboard.invoiceCardDescription")}
-          action={t("dashboard.openInvoices")}
-          onPress={() => openInvoices(String(new Date().getFullYear()))}
-        />
-      </View>
-      <SavingsOverview workspace={workspace} />
+      <OwedCards workspace={workspace} />
+      <PeriodCategories workspace={workspace} />
+      <LatestMovements workspace={workspace} />
     </>
   );
 }
 
 function LeftToSpend({ workspace }: { workspace: BudgetWorkspaceState }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { formatAmount } = workspace.format;
   const { selectedPeriod } = workspace.data;
   const {
@@ -123,6 +63,9 @@ function LeftToSpend({ workspace }: { workspace: BudgetWorkspaceState }) {
         ]}
       >
         {periodStatisticsReady ? formatAmount.format(Math.abs(left)) : "—"}
+      </Text>
+      <Text style={styles.muted}>
+        {formatPeriod(selectedPeriod, i18n.language)}
       </Text>
       {periodStatisticsReady && left > 0 && daysLeft ? (
         <Text style={styles.muted}>
@@ -151,32 +94,116 @@ function LeftToSpend({ workspace }: { workspace: BudgetWorkspaceState }) {
   );
 }
 
-function PeriodBalances({ workspace }: { workspace: BudgetWorkspaceState }) {
+/** Debts and the shared budget's balances together, one card for each side. */
+export function OwedCards({ workspace }: { workspace: BudgetWorkspaceState }) {
+  const { t, i18n } = useTranslation();
+  const debts = useDebtList(workspace.accessToken);
+  const { currency, members, myMemberId } = workspace.settlement;
+  const balance =
+    members.find((member) => member.member_id === myMemberId)?.balance ?? 0;
+
+  const cards = (["OWED_TO_ME", "I_OWE"] as DebtDirection[]).flatMap(
+    (direction) => {
+      const shared = direction === "OWED_TO_ME" ? balance : -balance;
+      const personal = debts?.available
+        ? totalsByCurrency(debts.debts, direction)
+        : [];
+      if (shared <= 0 && !personal.length) return [];
+      const totals = new Map(
+        personal.map((total) => [total.currency, total.amount]),
+      );
+      if (shared > 0)
+        totals.set(currency, (totals.get(currency) ?? 0) + shared);
+      const destination: Destination = !personal.length
+        ? "settlement"
+        : shared > 0
+          ? "more"
+          : "debts";
+      return [
+        {
+          direction,
+          destination,
+          amounts: [...totals].map(([code, amount]) =>
+            formatMoney(amount, code, i18n.language),
+          ),
+          sources: [
+            ...(shared > 0 ? [t("dashboard.owedInBudget")] : []),
+            ...(personal.length ? [t("more.debts")] : []),
+          ].join(" + "),
+        },
+      ];
+    },
+  );
+  if (!cards.length) return null;
+
+  return (
+    <View style={styles.owedCards}>
+      {cards.map((card) => (
+        <Pressable
+          key={card.direction}
+          accessibilityRole="button"
+          onPress={() => workspace.actions.openDestination(card.destination)}
+          style={styles.owedCard}
+        >
+          <Text style={styles.muted}>
+            {t(
+              card.direction === "OWED_TO_ME"
+                ? "settlement.youAreOwed"
+                : "settlement.youOwe",
+            )}
+          </Text>
+          {card.amounts.map((amount) => (
+            <Text key={amount} style={styles.summaryValue}>
+              {amount}
+            </Text>
+          ))}
+          <Text style={styles.muted}>{card.sources}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function PeriodCategories({ workspace }: { workspace: BudgetWorkspaceState }) {
   const { t } = useTranslation();
   const { formatAmount, percentageFormat } = workspace.format;
   const { setShowAllDashboardCategories, showAllDashboardCategories } =
     workspace.navigation;
-  const { activeAllocationPercentages, periods, selectedPeriodId } =
-    workspace.data;
+  const { activeAllocationPercentages } = workspace.data;
   const { categoryBalances, periodStatisticsReady } = workspace.movements;
-  const { openMovements } = workspace.actions;
+  const balances = periodStatisticsReady
+    ? byUrgency(categoryBalances)
+    : categoryBalances;
 
   return (
     <View style={styles.card}>
-      <Text style={styles.sectionTitle}>{t("dashboard.periodBalances")}</Text>
-      <Text style={styles.muted}>
-        {t("dashboard.periodLabel", {
-          start:
-            periods.find((period) => period.id === selectedPeriodId)
-              ?.starts_on ?? "",
-          end:
-            periods.find((period) => period.id === selectedPeriodId)?.ends_on ??
-            "",
-        })}
-      </Text>
+      <View style={styles.cardHeading}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>
+          {t("dashboard.categories")}
+        </Text>
+        {balances.length > shownCategories ? (
+          <Pressable
+            accessibilityRole="button"
+            aria-expanded={showAllDashboardCategories}
+            hitSlop={12}
+            onPress={() => setShowAllDashboardCategories((current) => !current)}
+          >
+            <Text style={styles.link}>
+              {t(
+                showAllDashboardCategories
+                  ? "dashboard.fewerCategories"
+                  : "dashboard.allCategories",
+              )}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
       <View style={styles.list}>
-        {categoryBalances
-          .slice(0, showAllDashboardCategories ? categoryBalances.length : 5)
+        {balances
+          .slice(
+            0,
+            showAllDashboardCategories ? balances.length : shownCategories,
+          )
           .map((item) => {
             const usage = categoryUsage(item);
             const spent = t("dashboard.spentOf", {
@@ -235,165 +262,49 @@ function PeriodBalances({ workspace }: { workspace: BudgetWorkspaceState }) {
             );
           })}
       </View>
-      {categoryBalances.length > 5 ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{
-            expanded: showAllDashboardCategories,
-          }}
-          onPress={() => setShowAllDashboardCategories((current) => !current)}
-          style={styles.inlineAction}
-        >
-          <Text style={styles.link}>
-            {showAllDashboardCategories
-              ? t("schedule.collapse")
-              : t("common.loadMore")}
-          </Text>
-        </Pressable>
-      ) : null}
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => openMovements("adjustment")}
-        style={styles.inlineAction}
-      >
-        <Text style={styles.link}>{t("movement.saveAdjustment")}</Text>
-      </Pressable>
     </View>
   );
 }
 
-function StatisticsPreview({ workspace }: { workspace: BudgetWorkspaceState }) {
-  const { t, i18n } = useTranslation();
-  const { setWorkspaceView } = workspace.navigation;
-  const {
-    annualDataReady,
-    annualHasActivity,
-    annualLoadFailed,
-    annualMonths,
-    isLoadingAnnual,
-    loadAnnualSummary,
-  } = workspace.annual;
-
-  const currentMonthLabel = new Intl.DateTimeFormat(i18n.language, {
-    month: "long",
-    year: "numeric",
-  }).format(new Date());
-  return (
-    <View style={styles.statisticsPreview}>
-      <View style={styles.statisticsHeading}>
-        <View style={styles.entryText}>
-          <Text style={styles.sectionTitle}>{t("dashboard.previewTitle")}</Text>
-          <Text style={styles.muted}>
-            {t("dashboard.monthSummary", {
-              month: currentMonthLabel,
-            })}
-          </Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setWorkspaceView("statistics")}
-          hitSlop={8}
-        >
-          <Text style={styles.link}>{t("dashboard.viewStatistics")}</Text>
-        </Pressable>
-      </View>
-      {annualLoadFailed ? (
-        <InlineLoadFailure
-          message={t("dashboard.loadError")}
-          retryLabel={t("common.retry")}
-          onRetry={() => void loadAnnualSummary()}
-        />
-      ) : isLoadingAnnual ? (
-        <Text style={styles.muted}>{t("common.loading")}</Text>
-      ) : annualDataReady && annualHasActivity ? (
-        <AnnualBarChart months={annualMonths} />
-      ) : (
-        <Text style={styles.muted}>{t("dashboard.noChartData")}</Text>
-      )}
-    </View>
-  );
-}
-
-function SavingsOverview({ workspace }: { workspace: BudgetWorkspaceState }) {
+function LatestMovements({ workspace }: { workspace: BudgetWorkspaceState }) {
   const { t } = useTranslation();
-  const { formatAmount } = workspace.format;
-  const { setWorkspaceView } = workspace.navigation;
-  const { savingsGoals } = workspace.data;
-  const {
-    currentGoalData,
-    currentGoalPeriod,
-    currentGoalPeriodId,
-    hasSavingsGoals,
-    savingsProgressByGoal,
-    setDashboardGoalRetry,
-    setSelectedSavingsGoalId,
-  } = workspace.savings;
+  const { expenses, hasMoreMovements, incomes, periodStatisticsReady } =
+    workspace.movements;
+  const latest = listMovements(
+    incomes,
+    expenses,
+    hasMoreMovements,
+    "all",
+  ).slice(0, shownMovements);
 
   return (
     <View style={styles.card}>
-      <Text style={styles.sectionTitle}>{t("savings.title")}</Text>
-      {currentGoalPeriodId && currentGoalData?.failed ? (
-        <InlineLoadFailure
-          message={t("savings.estimateError")}
-          retryLabel={t("common.retry")}
-          onRetry={() => setDashboardGoalRetry((value) => value + 1)}
-        />
-      ) : null}
-      {hasSavingsGoals && currentGoalPeriodId && !currentGoalData ? (
-        <Text style={styles.muted}>{t("common.loading")}</Text>
-      ) : null}
-      {!currentGoalPeriodId && savingsGoals.length > 0 ? (
-        <Text style={styles.muted}>{t("savings.noCurrentPeriod")}</Text>
-      ) : null}
-      <View style={styles.dashboardShortcuts}>
-        {savingsGoals.slice(0, 3).map((goal) => {
-          const confirmed = savingsProgressByGoal[goal.id] ?? 0;
-          const estimate =
-            currentGoalData &&
-            !currentGoalData.failed &&
-            (!goal.configuration_effective_on ||
-              goal.configuration_effective_on <=
-                new Date().toISOString().slice(0, 10))
-              ? estimateSavingsContribution(
-                  currentGoalData.remaining,
-                  currentGoalData.reserved,
-                  goal.automatic_percentage,
-                  goal.target_amount,
-                  confirmed,
-                )
-              : null;
-          return (
-            <SavingsGoalCard
-              key={goal.id}
-              goal={goal}
-              confirmed={confirmed}
-              estimate={estimate}
-              periodEnd={
-                currentGoalData && !currentGoalData.failed
-                  ? currentGoalPeriod?.ends_on
-                  : undefined
-              }
-              formatAmount={formatAmount}
-              onPress={() => {
-                setSelectedSavingsGoalId(goal.id);
-                setWorkspaceView("savings");
-              }}
-            />
-          );
-        })}
+      <View style={styles.cardHeading}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>
+          {t("movement.recent")}
+        </Text>
+        {latest.length ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("dashboard.allMovementsLabel")}
+            hitSlop={12}
+            onPress={() => workspace.actions.openDestination("movement")}
+          >
+            <Text style={styles.link}>{t("dashboard.allMovements")}</Text>
+          </Pressable>
+        ) : null}
       </View>
-      {!savingsGoals.length ? (
-        <Text style={styles.muted}>{t("savings.noGoals")}</Text>
-      ) : null}
-      <SecondaryActionButton
-        label={t("savings.openGoals", {
-          count: savingsGoals.length,
-        })}
-        onPress={() => {
-          setSelectedSavingsGoalId("");
-          setWorkspaceView("savings");
-        }}
-      />
+      {latest.length ? (
+        latest.map((movement) => (
+          <View key={movement.id} style={styles.movement}>
+            <MovementSummary movement={movement} workspace={workspace} />
+          </View>
+        ))
+      ) : (
+        <Text style={styles.muted}>
+          {t(periodStatisticsReady ? "movement.empty" : "common.loading")}
+        </Text>
+      )}
     </View>
   );
 }

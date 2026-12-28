@@ -3,7 +3,7 @@ import type { ModeColors } from "@/features/modes/mode-colors";
 import { TabIcon, type TabIconName } from "./TabIcon";
 import { styles } from "./styles";
 
-export type MobileTabItem<Key extends string> = {
+export type TabItem<Key extends string> = {
   key: Key;
   label: string;
   accessibilityLabel?: string;
@@ -20,7 +20,7 @@ export function MobileTabBar<Key extends string>({
   colors: ModeColors;
   current: Key;
   onSelect: (key: Key) => void;
-  tabs: MobileTabItem<Key>[];
+  tabs: TabItem<Key>[];
 }) {
   return (
     <View style={styles.mobileTabBar} accessibilityRole="tablist">
@@ -86,7 +86,7 @@ export function DesktopTabBar<Key extends string>({
   colors: ModeColors;
   current: Key;
   onSelect: (key: Key) => void;
-  tabs: { key: Key; label: string }[];
+  tabs: TabItem<Key>[];
 }) {
   return (
     <ScrollView
@@ -101,18 +101,32 @@ export function DesktopTabBar<Key extends string>({
             <Pressable
               key={tab.key}
               accessibilityRole="tab"
+              accessibilityLabel={tab.accessibilityLabel ?? tab.label}
               aria-selected={selected}
               onPress={() => onSelect(tab.key)}
               style={[
                 styles.desktopNavigationItem,
                 selected && { backgroundColor: colors.soft },
+                tab.isAdd && styles.desktopNavigationAdd,
+                tab.isAdd && { backgroundColor: colors.strong },
               ]}
             >
+              {tab.isAdd ? (
+                <View style={styles.desktopNavigationIcon}>
+                  <TabIcon
+                    name={tab.icon}
+                    color="#fff"
+                    size={16}
+                    strokeWidth={2.5}
+                  />
+                </View>
+              ) : null}
               <Text
                 style={[
                   styles.desktopNavigationText,
                   selected && styles.tabTextSelected,
                   selected && { color: colors.strong },
+                  tab.isAdd && styles.desktopNavigationAddText,
                 ]}
               >
                 {tab.label}

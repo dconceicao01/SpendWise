@@ -1,17 +1,19 @@
 import { useState } from "react";
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
-import { useTranslation } from "react-i18next";
 import {
   DesktopTabBar,
   MobileTabBar,
-  type MobileTabItem,
+  type TabItem,
 } from "@/features/budget/workspace/TabBars";
 import { useWorkspaceLayout } from "@/features/budget/workspace/useWorkspaceLayout";
 import { styles as budgetStyles } from "@/features/budget/workspace/styles";
+import { setAppMode } from "@/features/modes/app-mode";
 import { ModeHeader } from "@/features/modes/ModeHeader";
 import { modeColors } from "@/features/modes/mode-colors";
 import { AccountSettings } from "@/features/profile/AccountSettings";
+import { getStartingPlace, startAt } from "@/lib/app-place";
 import { useAndroidBack } from "@/lib/use-android-back";
+import { useBrowserHistory } from "@/lib/use-browser-history";
 import type { TripExpense } from "./trip-api";
 import { useTripCopy } from "./trip-copy";
 import { useTripMoney } from "./trip-money-format";
@@ -27,6 +29,13 @@ import {
 import { useTrips } from "./useTrips";
 
 type Tab = "overview" | "expenses" | "balances" | "stats";
+/** What identifies a screen, to be able to go back to it. */
+type TripPlace = {
+  tab: Tab;
+  tripId: string;
+  profile: boolean;
+  isForm: boolean;
+};
 const colors = modeColors.trips;
 
 export function TripsWorkspace({
@@ -40,16 +49,18 @@ export function TripsWorkspace({
   onSignOut: () => void;
   userEmail?: string;
 }) {
-  const { t } = useTranslation();
   const c = useTripCopy();
   const money = useTripMoney();
   const { hasBottomMenu, isCompact } = useWorkspaceLayout();
-  const trips = useTrips(accessToken);
+  const [start] = useState(
+    () => getStartingPlace("trips")?.place as Partial<TripPlace> | undefined,
+  );
+  const trips = useTrips(accessToken, start?.tripId);
   const { busy, failure, loaded, trip, tripId } = trips;
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>(start?.tab ?? "overview");
   const [editing, setEditing] = useState<TripExpense | "new" | null>(null);
   const [creating, setCreating] = useState(false);
-  const [showProfile, setShowProfile] = useState(false);
+  const [showProfile, setShowProfile] = useState(start?.profile ?? false);
 
   function selectTab(next: Tab | "add") {
     setShowProfile(false);
@@ -66,6 +77,27 @@ export function TripsWorkspace({
     setEditing(null);
     trips.closeTrip();
   }
+  const place: TripPlace = {
+    tab,
+    tripId,
+    profile: showProfile,
+    isForm: Boolean(editing) || creating,
+  };
+  useBrowserHistory(loaded ? { mode: "trips", place } : null, (saved) => {
+    if (saved.mode !== "trips") {
+      startAt(saved);
+      setAppMode("budget");
+      return;
+    }
+    const next = saved.place as TripPlace;
+    setEditing(null);
+    setCreating(false);
+    setShowProfile(next.profile);
+    setTab(next.tab);
+    if (next.tripId === tripId) return;
+    if (next.tripId) void trips.openTrip(next.tripId);
+    else trips.closeTrip();
+  });
   useAndroidBack(() => {
     if (showProfile) closeProfile();
     else if (editing) setEditing(null);
@@ -76,7 +108,7 @@ export function TripsWorkspace({
     return true;
   });
 
-  const tabs: MobileTabItem<Tab | "add">[] = [
+  const tabs: TabItem<Tab | "add">[] = [
     { key: "overview", label: c.overview, icon: "trip" },
     { key: "expenses", label: c.expenses, icon: "receipt" },
     {
@@ -104,27 +136,34 @@ export function TripsWorkspace({
       languageColor={colors.strong}
       onBack={closeProfile}
       onSignOut={onSignOut}
+      showBack={!hasBottomMenu || !trip}
     />
   );
+  const mobileNavigation =
+    trip && hasBottomMenu ? (
+      <MobileTabBar<Tab | "add" | "profile">
+        colors={colors}
+        current={showProfile ? "profile" : currentTab}
+        onSelect={(next) => {
+          if (next !== "profile") selectTab(next);
+        }}
+        tabs={tabs}
+      />
+    ) : null;
   // Wide screens go back to the list of trips from here, as they do to budgets.
   const desktopNavigation = hasBottomMenu ? null : (
     <DesktopTabBar<Tab | "add" | "trips" | "profile">
       colors={colors}
-      current={showProfile ? "profile" : tripId ? tab : "trips"}
+      current={showProfile ? "profile" : tripId ? currentTab : "trips"}
       onSelect={(next) => {
-        if (next === "profile") {
-          setShowProfile(true);
-        } else {
-          if (showProfile) closeProfile();
-          if (next !== "trips") selectTab(next);
-          else if (tripId) backToList();
-        }
+        if (next === "profile") return;
+        if (showProfile) closeProfile();
+        if (next !== "trips") selectTab(next);
+        else if (tripId) backToList();
       }}
       tabs={[
-        { key: "trips", label: c.tripsTab },
-        // The button to add is in the expenses.
-        ...(trip ? tabs.filter((item) => !item.isAdd) : []),
-        { key: "profile", label: t("mobileNav.profile") },
+        { key: "trips", label: c.tripsTab, icon: "trip" },
+        ...(trip ? tabs : []),
       ]}
     />
   );
@@ -141,7 +180,10 @@ export function TripsWorkspace({
             {profile}
           </ScrollView>
         ) : (
-          profile
+          <>
+            {profile}
+            {mobileNavigation}
+          </>
         )}
       </View>
     );
@@ -156,13 +198,7 @@ export function TripsWorkspace({
         <ModeHeader
           mode="trips"
           title={trip?.name ?? c.list}
-          create={
-            trips.list.length > 0 && !tripId && !creating
-              ? { label: c.create, onPress: () => setCreating(true) }
-              : undefined
-          }
           isForm={Boolean(editing) || creating}
-          showNotice={!editing}
           showProfile={!editing && !creating}
           onChangeMode={onOpenBudgets}
           onOpenProfile={() => setShowProfile(true)}
@@ -234,14 +270,7 @@ export function TripsWorkspace({
           <TripStatistics trip={trip} />
         ) : null}
       </ScrollView>
-      {trip && hasBottomMenu ? (
-        <MobileTabBar
-          colors={colors}
-          current={currentTab}
-          onSelect={selectTab}
-          tabs={tabs}
-        />
-      ) : null}
+      {mobileNavigation}
     </View>
   );
 }
