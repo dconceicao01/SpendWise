@@ -781,6 +781,14 @@
         "invoices": "The “Requested” status means you have received the invoice. SpendWise stores the status and the company's NIPC, but not the invoice file. You can view expenses by year or month."
       }
     },
+    "copy": {
+      "title": "My data",
+      "description": "Download a file with your account and the budgets and trips you take part in. It contains personal data, so keep it somewhere safe.",
+      "button": "Download my data",
+      "working": "Preparing the file...",
+      "done": "The file was downloaded.",
+      "error": "We couldn't prepare the file. Try again."
+    },
     "deleteTitle": "Delete account",
     "deleteDescription": "This action is permanent. Your personal budgets and related data will be deleted. In shared budgets, your history will remain pseudonymized while the budget exists. SpendWise stores virtual amounts and does not move real money.",
     "transferBudget": "Choose who receives ownership of “{{name}}”:",

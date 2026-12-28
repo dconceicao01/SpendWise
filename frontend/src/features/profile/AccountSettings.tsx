@@ -17,6 +17,7 @@ import {
   type AccountDeletionOption,
   type UserProfile,
 } from "@/lib/spendwise-api";
+import { AccountCopyCard } from "./AccountCopyCard";
 
 type Props = {
   accessToken: string;
@@ -347,6 +348,8 @@ export function AccountSettings({
           ]}
         />
       </View>
+
+      <AccountCopyCard />
 
       <View style={[styles.card, styles.dangerCard]}>
         <Pressable

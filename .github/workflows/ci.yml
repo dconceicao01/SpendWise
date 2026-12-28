@@ -242,4 +242,4 @@ jobs:
           node-version: 24
 
       - name: Verify monitoring logic
-        run: node --test scripts/backup-freshness.test.mjs scripts/staging-smoke.test.mjs scripts/supabase-backup/restore.test.mjs
+        run: node --test scripts/backup-freshness.test.mjs scripts/staging-smoke.test.mjs scripts/supabase-backup/restore.test.mjs scripts/account-copy/to-sql.test.mjs

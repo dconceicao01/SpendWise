@@ -781,6 +781,14 @@
         "invoices": "O estado “Pedida” indica que já recebeste a fatura. O SpendWise guarda o estado e o NIPC da empresa, mas não o ficheiro da fatura. Podes consultar as despesas por ano ou mês."
       }
     },
+    "copy": {
+      "title": "Os meus dados",
+      "description": "Descarrega um ficheiro com a tua conta, os orçamentos e as viagens em que participas. Tem dados pessoais, por isso guarda-o num local seguro.",
+      "button": "Descarregar os meus dados",
+      "working": "A preparar o ficheiro...",
+      "done": "O ficheiro foi descarregado.",
+      "error": "Não foi possível preparar o ficheiro. Tenta novamente."
+    },
     "deleteTitle": "Apagar conta",
     "deleteDescription": "Esta ação é permanente. Os orçamentos pessoais e os dados associados serão eliminados. Nos orçamentos partilhados, o teu histórico ficará pseudonimizado enquanto o orçamento existir. O SpendWise guarda valores virtuais e não movimenta dinheiro real.",
     "transferBudget": "Escolhe quem recebe a propriedade de «{{name}}»:",
