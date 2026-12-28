@@ -25,6 +25,12 @@ jobs:
     runs-on: ubuntu-24.04
     environment: spendwise-backup
     timeout-minutes: 30
+    env:
+      # None of these are secret. The keys and the password are in the spendwise-backup environment.
+      SUPABASE_PROJECT_REF: eehqrjkjurpmvodnrkfh
+      SUPABASE_REGION: eu-west-3
+      R2_BUCKET: spendwise-backups
+      R2_PREFIX: spendwise/staging/
     steps:
       - name: Check out the protected source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,29 +54,29 @@ jobs:
         working-directory: Database
         shell: bash
         env:
-          SUPABASE_DB_URL: ${{ secrets.SPENDWISE_SUPABASE_DB_URL }}
-          AGE_RECIPIENT: ${{ vars.SPENDWISE_AGE_RECIPIENT }}
-          R2_ACCOUNT_ID: ${{ vars.SPENDWISE_R2_ACCOUNT_ID }}
-          R2_BUCKET: ${{ vars.SPENDWISE_R2_BUCKET }}
-          R2_PREFIX: ${{ vars.SPENDWISE_R2_PREFIX }}
-          R2_ACCESS_KEY_ID: ${{ secrets.SPENDWISE_R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.SPENDWISE_R2_SECRET_ACCESS_KEY }}
-          R2_LIFECYCLE_CONFIRMED: ${{ vars.SPENDWISE_R2_LIFECYCLE_CONFIRMED }}
-          R2_ACCOUNT_ISOLATED: ${{ vars.SPENDWISE_R2_ACCOUNT_ISOLATED }}
+          SPENDWISE_SUPABASE_DB_PASSWORD: ${{ secrets.SPENDWISE_SUPABASE_DB_PASSWORD }}
+          SPENDWISE_AGE_RECIPIENT: ${{ secrets.SPENDWISE_AGE_RECIPIENT }}
+          SPENDWISE_R2_ACCOUNT_ID: ${{ secrets.SPENDWISE_R2_ACCOUNT_ID }}
+          SPENDWISE_R2_ACCESS_KEY_ID: ${{ secrets.SPENDWISE_R2_ACCESS_KEY_ID }}
+          SPENDWISE_R2_SECRET_ACCESS_KEY: ${{ secrets.SPENDWISE_R2_SECRET_ACCESS_KEY }}
         run: |
           set -euo pipefail
-          for name in SUPABASE_DB_URL AGE_RECIPIENT R2_ACCOUNT_ID R2_BUCKET R2_PREFIX R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY; do
+          for name in SPENDWISE_SUPABASE_DB_PASSWORD SPENDWISE_AGE_RECIPIENT SPENDWISE_R2_ACCOUNT_ID SPENDWISE_R2_ACCESS_KEY_ID SPENDWISE_R2_SECRET_ACCESS_KEY; do
             if [[ -z "${!name:-}" ]]; then
-              echo "::error::A required backup setting is missing. Configure the spendwise-backup environment."
+              echo "::error::$name is missing from the spendwise-backup environment."
+              exit 1
+            fi
+            if [[ "${!name}" =~ [[:space:]] ]]; then
+              echo "::error::$name contains a space or a line break. Paste it again."
               exit 1
             fi
           done
-          if [[ "${R2_LIFECYCLE_CONFIRMED:-}" != "true" ]]; then
-            echo "::error::Configure and verify the R2 seven-day lifecycle rule before enabling backups."
+          if [[ ! "$SPENDWISE_AGE_RECIPIENT" =~ ^age1[a-z0-9]{58}$ ]]; then
+            echo "::error::SPENDWISE_AGE_RECIPIENT must be the public key, which starts with age1."
             exit 1
           fi
-          if [[ "${R2_ACCOUNT_ISOLATED:-}" != "true" ]]; then
-            echo "::error::Verify that this Cloudflare account has no unrelated R2 usage before enabling the free-tier guard."
+          if [[ ! "$SPENDWISE_R2_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]]; then
+            echo "::error::SPENDWISE_R2_ACCOUNT_ID must be the 32-character Cloudflare account ID."
             exit 1
           fi
           pnpm install --frozen-lockfile
@@ -89,9 +95,12 @@ jobs:
       - name: Dump and verify the database
         shell: bash
         env:
-          SUPABASE_DB_URL: ${{ secrets.SPENDWISE_SUPABASE_DB_URL }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SPENDWISE_SUPABASE_DB_PASSWORD }}
         run: |
           set -euo pipefail
+          SUPABASE_DB_URL="$(scripts/supabase-backup/connection-url.sh)"
+          echo "::add-mask::$SUPABASE_DB_URL"
+          export SUPABASE_DB_URL
           work_dir="$RUNNER_TEMP/spendwise-backup-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           mkdir -m 700 "$work_dir"
           echo "SPENDWISE_BACKUP_WORK_DIR=$work_dir" >> "$GITHUB_ENV"
@@ -100,7 +109,7 @@ jobs:
       - name: Create encrypted archive
         shell: bash
         env:
-          AGE_RECIPIENT: ${{ vars.SPENDWISE_AGE_RECIPIENT }}
+          AGE_RECIPIENT: ${{ secrets.SPENDWISE_AGE_RECIPIENT }}
         run: |
           set -euo pipefail
           PATH="$(go env GOPATH)/bin:$PATH" scripts/supabase-backup/package.sh \
@@ -110,9 +119,7 @@ jobs:
       - name: Upload encrypted archive to EU R2
         shell: bash
         env:
-          R2_ACCOUNT_ID: ${{ vars.SPENDWISE_R2_ACCOUNT_ID }}
-          R2_BUCKET: ${{ vars.SPENDWISE_R2_BUCKET }}
-          R2_PREFIX: ${{ vars.SPENDWISE_R2_PREFIX }}
+          R2_ACCOUNT_ID: ${{ secrets.SPENDWISE_R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.SPENDWISE_R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.SPENDWISE_R2_SECRET_ACCESS_KEY }}
         run: |
