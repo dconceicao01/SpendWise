@@ -4,14 +4,11 @@ import { DateInput } from "@/components/DateInput";
 import { splitEqually } from "@/features/budget/expense-split";
 import { ExpenseDestination } from "@/features/modes/ExpenseDestination";
 import { useTripCopy } from "./trip-copy";
+import { today } from "./trip-dates";
 import { TripButton, TripField, tripStyles as s } from "./TripUi";
 import type { TripExpense, TripMember } from "./trip-api";
 import { units } from "./trip-money";
 
-function today() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 function equalShares(
   members: TripMember[],
   amount: string,

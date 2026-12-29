@@ -239,38 +239,3 @@ export function TripBalances({ trip, trips }: Omit<Props, "token">) {
     </View>
   );
 }
-
-export function TripStatistics({ trip }: { trip: TripDetail }) {
-  const { c, money } = useTripText(trip);
-  return (
-    <View style={s.card}>
-      <Text style={s.heading}>{c.byCategory}</Text>
-      {!trip.statistics.categories.length && (
-        <Text style={s.muted}>{c.noData}</Text>
-      )}
-      {trip.statistics.categories.map((x) => (
-        <View key={x.name} style={s.line}>
-          <Text style={s.text}>
-            {x.name} · {money(x.amount)}
-          </Text>
-          <View style={s.track}>
-            <View
-              style={[
-                s.bar,
-                {
-                  width: `${trip.statistics.total ? Math.min(100, (x.amount / trip.statistics.total) * 100) : 0}%`,
-                },
-              ]}
-            />
-          </View>
-        </View>
-      ))}
-      <Text style={s.heading}>{c.byDay}</Text>
-      {trip.statistics.days.map((x) => (
-        <Text key={x.date} style={s.text}>
-          {x.date} · {money(x.amount)}
-        </Text>
-      ))}
-    </View>
-  );
-}

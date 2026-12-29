@@ -1531,6 +1531,109 @@ test("switches between budgets and trips and reopens in the last mode", async ({
   await expect(page.getByRole("radio", { name: "Budget" })).toBeChecked();
 });
 
+test("shows what a trip cost, by day and against other trips", async ({
+  page,
+}) => {
+  await enableEnglish(page);
+  await mockSignIn(page);
+  await mockBudgetApi(page);
+  const trip = { id: "t1", name: "Lisbon", currency: "EUR", role: "OWNER" };
+  let dates: Record<string, unknown> = { startsOn: null, endsOn: null };
+  const expense = (
+    id: string,
+    date: string,
+    category: string,
+    description: string,
+    amount: number,
+    mine: number,
+  ) => ({ id, date, category, description, amount, mine });
+  await page.route("**/api/v1/trips/operations", async (route) => {
+    const { action, payload } = route.request().postDataJSON() as {
+      action: string;
+      payload: Record<string, unknown>;
+    };
+    if (action === "setDates")
+      dates = { startsOn: payload.startsOn, endsOn: payload.endsOn };
+    const results: Record<string, unknown> = {
+      list: [{ ...trip, total: 260, memberCount: 2 }],
+      get: {
+        ...trip,
+        ...dates,
+        myMemberId: "m1",
+        syncMode: null,
+        members: [
+          { id: "m1", name: "Pilot", role: "OWNER", active: true },
+          { id: "m2", name: "Alex", role: "MEMBER", active: true },
+        ],
+        expenses: [],
+        hasMore: false,
+        statistics: {
+          total: 260,
+          categories: [],
+          days: [],
+          participants: [
+            { memberId: "m1", paid: 260, share: 130, balance: 130 },
+            { memberId: "m2", paid: 0, share: 130, balance: -130 },
+          ],
+        },
+        settlements: [],
+        links: [],
+      },
+      statistics: {
+        expenses: [
+          expense("e1", "2026-06-02", "Transport", "Flights", 200, 100),
+          expense("e2", "2026-06-10", "Food", "Dinner", 40, 20),
+          expense("e3", "2026-06-11", "Museums", "Tiles", 20, 10),
+        ],
+        otherTrips: [
+          {
+            id: "t2",
+            name: "Porto",
+            startsOn: "2026-02-01",
+            endsOn: "2026-02-02",
+            mine: 65,
+            mineDuring: 50,
+            lastSpentOn: "2026-02-02",
+          },
+        ],
+      },
+    };
+    await route.fulfill({ json: results[action] ?? { id: "t1" } });
+  });
+  await page.goto("/trips");
+  await page.getByLabel("Email").fill("pilot@example.test");
+  await page.getByLabel("Password").fill("Spendwise-test-Password-1!");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  // The only trip opens by itself.
+  await page.getByRole("tab", { name: "Statistics" }).click();
+
+  await expect(page.getByText("of €260.00 spent by the group")).toBeVisible();
+  await expect(page.getByText("Before the trip")).toHaveCount(0);
+  await page.getByRole("button", { name: "Set trip dates" }).click();
+  await page.getByLabel("First day").fill("2026-06-10");
+  await page.getByLabel("Last day").fill("2026-06-09");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/can't end before it starts/)).toBeVisible();
+  await page.getByLabel("Last day").fill("2026-06-12");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Before the trip")).toBeVisible();
+  await expect(page.getByText("€10.00", { exact: true }).first()).toBeVisible();
+
+  await page.getByRole("button", { name: /10.*€20\.00/ }).click();
+  await expect(page.getByText("Dinner")).toHaveCount(2);
+  await expect(page.getByText("2 days · €25.00 per day")).toBeVisible();
+  const audit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    // Trip pages opened by address have no page title yet.
+    .disableRules(["document-title"])
+    .analyze();
+  expect(audit.violations).toEqual([]);
+
+  await page.getByRole("button", { name: "Group", exact: true }).click();
+  await expect(page.getByText("€260.00", { exact: true })).toBeVisible();
+  await expect(page.getByText(/€130\.00 per person/)).toBeVisible();
+});
+
 test("scrolls the profile to its end in both modes", async ({ page }) => {
   await enableEnglish(page);
   await mockSignIn(page);

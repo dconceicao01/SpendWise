@@ -20,12 +20,8 @@ import { useTripMoney } from "./trip-money-format";
 import { TripExpenseForm } from "./TripExpenseForm";
 import { TripList } from "./TripList";
 import { TripButton, tripStyles as s } from "./TripUi";
-import {
-  TripBalances,
-  TripExpenses,
-  TripOverview,
-  TripStatistics,
-} from "./TripViews";
+import { TripStatistics } from "./TripStatistics";
+import { TripBalances, TripExpenses, TripOverview } from "./TripViews";
 import { useTrips } from "./useTrips";
 
 type Tab = "overview" | "expenses" | "balances" | "stats";
@@ -268,7 +264,7 @@ export function TripsWorkspace({
           <TripBalances trip={trip} trips={trips} />
         ) : null}
         {trip && !editing && tab === "stats" ? (
-          <TripStatistics trip={trip} />
+          <TripStatistics token={accessToken} trip={trip} trips={trips} />
         ) : null}
       </ScrollView>
       {mobileNavigation}
