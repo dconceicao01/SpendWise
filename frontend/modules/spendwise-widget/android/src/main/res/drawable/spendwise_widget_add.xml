@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="40dp"
+  android:height="40dp"
+  android:viewportWidth="40"
+  android:viewportHeight="40">
+  <path
+    android:fillColor="@color/spendwise_widget_green"
+    android:pathData="M20,0a20,20 0,1 1,0 40a20,20 0,1 1,0 -40z" />
+  <path
+    android:pathData="M20,13v14M13,20h14"
+    android:strokeWidth="2.4"
+    android:strokeColor="@color/spendwise_widget_panel"
+    android:strokeLineCap="round" />
+</vector>

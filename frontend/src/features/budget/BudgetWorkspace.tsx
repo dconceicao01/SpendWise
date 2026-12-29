@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAndroidBack } from "@/lib/use-android-back";
 import { AccountSettings } from "@/features/profile/AccountSettings";
 import { DebtsWorkspace } from "@/features/debts/DebtsWorkspace";
+import { useWidget } from "@/features/widget/useWidget";
 import { ExpenseDestination } from "@/features/modes/ExpenseDestination";
 import { BudgetFormView } from "./workspace/BudgetFormView";
 import { BudgetListView, EmptyBudgets } from "./workspace/BudgetListView";
@@ -72,6 +73,7 @@ export function BudgetWorkspace({
   const { goBack, openDestination } = workspace.actions;
   const isBudgetFormOpen = isCreatingBudget || Boolean(editingBudgetId);
   useAndroidBack(goBack);
+  useWidget(workspace);
 
   if (isLoading) {
     return (

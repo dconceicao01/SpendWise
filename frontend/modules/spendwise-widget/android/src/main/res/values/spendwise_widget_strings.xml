@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The samples are only for the preview in the list of widgets. -->
+  <string name="spendwise_widget_small_name">SpendWise</string>
+  <string name="spendwise_widget_wide_name">SpendWise with categories</string>
+  <string name="spendwise_widget_small_description">How much you can still spend</string>
+  <string name="spendwise_widget_wide_description">How much you can still spend, in total and by category</string>
+  <string name="spendwise_widget_empty">Open SpendWise to see how much you can spend.</string>
+  <string name="spendwise_widget_open">Open</string>
+  <string name="spendwise_widget_sample_title">Left to spend</string>
+  <string name="spendwise_widget_sample_amount">€444.85</string>
+  <string name="spendwise_widget_sample_day">€148.28 a day\nfor the 3 days left</string>
+  <string name="spendwise_widget_sample_budget">Home</string>
+  <string name="spendwise_widget_sample_categories">Left by category</string>
+  <string name="spendwise_widget_sample_category_1">Leisure</string>
+  <string name="spendwise_widget_sample_category_2">Rent</string>
+  <string name="spendwise_widget_sample_category_3">Groceries</string>
+  <string name="spendwise_widget_sample_left_1">-€21.00</string>
+  <string name="spendwise_widget_sample_left_2">€55.00</string>
+  <string name="spendwise_widget_sample_left_3">€186.95</string>
+</resources>

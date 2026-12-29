@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <solid android:color="@color/spendwise_widget_panel" />
+  <corners
+    android:bottomRightRadius="@dimen/spendwise_widget_radius"
+    android:topRightRadius="@dimen/spendwise_widget_radius" />
+</shape>

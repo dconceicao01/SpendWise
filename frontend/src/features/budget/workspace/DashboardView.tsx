@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { formatPeriod } from "@/features/budget/format-date";
 import { listMovements } from "@/features/budget/movement-list";
 import {
+  amountPerDay,
   byUrgency,
   categoryUsage,
   daysLeftInPeriod,
@@ -72,9 +73,7 @@ function LeftToSpend({ workspace }: { workspace: BudgetWorkspaceState }) {
           {t(
             daysLeft === 1 ? "dashboard.leftLastDay" : "dashboard.leftPerDay",
             {
-              amount: formatAmount.format(
-                Math.floor((left / daysLeft) * 100) / 100,
-              ),
+              amount: formatAmount.format(amountPerDay(left, daysLeft)),
               days: daysLeft,
             },
           )}

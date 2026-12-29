@@ -1,5 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { BudgetWorkspace } from "@/features/budget/BudgetWorkspace";
+import {
+  isAddRequested,
+  subscribeAddRequest,
+} from "@/features/widget/add-request";
 import { TripsWorkspace } from "@/features/trips/TripsWorkspace";
 import { startAt, storePlace } from "@/lib/app-place";
 import { setAppMode, useAppMode } from "./app-mode";
@@ -17,6 +21,15 @@ export function AppModes({
   const mode = useAppMode();
   // Coming back from the trips opens the same budget again.
   const [budgetId, setBudgetId] = useState("");
+  const addRequested = useSyncExternalStore(
+    subscribeAddRequest,
+    isAddRequested,
+    () => false,
+  );
+  // The widget is about the budget, so its "+" leaves the trips.
+  useEffect(() => {
+    if (addRequested) setAppMode("budget");
+  }, [addRequested]);
 
   function signOut() {
     // The next person to sign in starts from the first screen.

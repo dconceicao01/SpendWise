@@ -31,6 +31,16 @@ A leitura do código QR das faturas acrescenta módulos nativos (`expo-camera`, 
 
 Dizer uma despesa acrescenta o módulo nativo `expo-speech-recognition` e as permissões de microfone (Android e iOS) e de reconhecimento de voz (iOS). Também precisa de builds novos. No Android depende de um serviço de reconhecimento de voz instalado, normalmente o da Google; um emulador sem serviços Google pode não o ter.
 
+## Widget Android
+
+O widget está em `frontend/modules/spendwise-widget`, um módulo Expo local em Kotlin que o `expo prebuild` inclui sozinho, sem configuração em `app.json`. Só existe em builds Android criados depois desta alteração.
+
+- **Tamanhos:** pequeno (2×2), com o que ainda se pode gastar, e largo (4×2), com mais três categorias, as mais perto do limite.
+- **Conteúdo:** a app escreve os textos já prontos (`frontend/src/features/widget/widget-content.ts`) quando mostra o período atual; o código nativo só escolhe o que mostrar. O widget não contacta a API, por isso uma despesa registada por outra pessoa só aparece depois de abrir a app.
+- **Mudança de dia:** a app escreve uma linha para cada dia até ao fim do período. Um alarme que não acorda o telemóvel muda a linha à meia-noite, e quando o período acaba o widget pede para abrir a app.
+- **Botão +:** abre `spendwise://widget/add`, que `frontend/src/app/+native-intent.ts` transforma num pedido para abrir "Adicionar", sem perder o ecrã onde a app estava.
+- **iOS:** não há widget; o módulo nativo não existe lá e a app ignora-o.
+
 ## Links de convite
 
 No Android, os links `https://spendwise-web-staging.vercel.app/invitations/accept` e `/trips/accept` abrem a aplicação quando está instalada; sem ela, abrem o site. Os restantes endereços abrem sempre o site. Quem não tiver sessão iniciada volta ao convite depois de entrar. O convite fica apenas em memória: se a aplicação for fechada entretanto, é preciso abrir o link outra vez.
