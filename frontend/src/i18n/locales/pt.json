@@ -889,5 +889,22 @@
     "adjustmentsHint": "Aumenta ou reduz o que resta numa categoria, com um motivo.",
     "budgetsHint": "Criar, alterar ou arquivar orçamentos",
     "backTo": "Voltar a {{title}}"
+  },
+  "widget": {
+    "categories": "Resta por categoria",
+    "perDay": "{{amount}} por dia\nnos {{days}} dias que faltam",
+    "lastDay": "Hoje é o último dia",
+    "noIncome": "Regista um rendimento para começar",
+    "hidden": "Valores escondidos",
+    "hide": "Esconder valores",
+    "show": "Mostrar valores",
+    "add": "Adicionar despesa",
+    "open": "Abrir",
+    "signIn": "Entrar",
+    "newMonth": "Começou um novo mês",
+    "newPeriod": "Começou um novo período",
+    "newPeriodText": "Abre o SpendWise para veres os valores novos.",
+    "signedOut": "Entra na tua conta para veres quanto podes gastar.",
+    "empty": "Abre o SpendWise para veres quanto podes gastar."
   }
 }

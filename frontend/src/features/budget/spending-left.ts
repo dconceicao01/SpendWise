@@ -10,6 +10,11 @@ export function daysLeftInPeriod(
   return day(period.ends_on) - day(date) + 1;
 }
 
+/** What can be spent on each of the days left, rounded down to the cent. */
+export function amountPerDay(left: number, daysLeft: number) {
+  return Math.floor((left / daysLeft) * 100) / 100;
+}
+
 /** How full a category's bar is, from 0 to 100, and whether it was overspent. */
 export function categoryUsage(
   item: Pick<CategoryBalance, "allocated" | "spent" | "adjusted" | "balance">,

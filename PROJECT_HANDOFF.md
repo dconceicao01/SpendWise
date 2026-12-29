@@ -95,6 +95,7 @@ Read `README.md`, `docs/architecture.md`, `docs/workflow.md`, `docs/privacy-secu
 - Home shows only what is left to spend, what is owed on each side, the three categories that need most attention and the latest movements. Statistics include category/label breakdowns, annual trends, comparisons and unspent rate. Use charts with clear periods and accessible text equivalents. Detail screens preserve the selected budget and navigation context.
 - The menu is the same on phones and computers: Home, Activity, Add, Statistics and More. Everything is recorded with Add; Activity is only the list. Less used screens (settling up, debts, members, savings, recurring payments, invoices, categories, balance corrections) are listed in More, and the budget is changed from its name at the top. Screens are not routes: `lib/use-browser-history` records them in the browser history so Back, Forward and refresh work.
 - UI uses mobile bottom navigation and responsive web layouts. Keep primary actions explicit, errors near fields, long lists paginated or progressively loaded, and explanatory text in the profile FAQ where appropriate. Avoid duplicating dashboard back buttons. Keep feature parity across web and mobile.
+- The Android home screen widget (`frontend/modules/spendwise-widget`, `frontend/src/features/widget`) shows only what the app last wrote for the current period. It never calls the API; see `docs/mobile-builds.md`.
 
 ### Savings goals
 

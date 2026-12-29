@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="spendwise_widget_background">#E6F0E7</color>
+  <color name="spendwise_widget_border">#BCD3C0</color>
+  <color name="spendwise_widget_panel">#FFFFFF</color>
+  <color name="spendwise_widget_ink">#18291F</color>
+  <color name="spendwise_widget_muted">#4C5D52</color>
+  <color name="spendwise_widget_green">#285C3C</color>
+  <color name="spendwise_widget_bar">#47805A</color>
+  <color name="spendwise_widget_track">#E3E9E3</color>
+  <color name="spendwise_widget_overspent">#A33024</color>
+</resources>

@@ -889,5 +889,22 @@
     "adjustmentsHint": "Increase or reduce what a category has left, with a reason.",
     "budgetsHint": "Create, change or archive budgets",
     "backTo": "Back to {{title}}"
+  },
+  "widget": {
+    "categories": "Left by category",
+    "perDay": "{{amount}} a day\nfor the {{days}} days left",
+    "lastDay": "Today is the last day",
+    "noIncome": "Add an income to start",
+    "hidden": "Amounts hidden",
+    "hide": "Hide amounts",
+    "show": "Show amounts",
+    "add": "Add expense",
+    "open": "Open",
+    "signIn": "Sign in",
+    "newMonth": "A new month started",
+    "newPeriod": "A new period started",
+    "newPeriodText": "Open SpendWise to see the new amounts.",
+    "signedOut": "Sign in to see how much you can spend.",
+    "empty": "Open SpendWise to see how much you can spend."
   }
 }
