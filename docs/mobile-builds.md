@@ -27,7 +27,9 @@ O argumento Gradle `-PreactNativeArchitectures=arm64-v8a` controla os ABIs inclu
 
 ## Câmara e fotos
 
-A leitura do código QR das faturas acrescenta módulos nativos (`expo-camera`, `expo-image-picker` e `expo-file-system`). Só funciona em builds Android/iOS criados depois desta alteração; as APK anteriores têm de ser substituídas. No Android é pedida a permissão de câmara e a de microfone está bloqueada.
+A leitura do código QR das faturas acrescenta módulos nativos (`expo-camera`, `expo-image-picker` e `expo-file-system`). Só funciona em builds Android/iOS criados depois desta alteração; as APK anteriores têm de ser substituídas. No Android é pedida a permissão de câmara.
+
+Dizer uma despesa acrescenta o módulo nativo `expo-speech-recognition` e as permissões de microfone (Android e iOS) e de reconhecimento de voz (iOS). Também precisa de builds novos. No Android depende de um serviço de reconhecimento de voz instalado, normalmente o da Google; um emulador sem serviços Google pode não o ter.
 
 ## Links de convite
 

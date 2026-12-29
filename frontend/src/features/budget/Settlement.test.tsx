@@ -40,6 +40,7 @@ jest.mock("@/features/profile/AccountSettings", () => ({
   AccountSettings: () => null,
 }));
 jest.mock("./ReceiptScanner", () => ({ ReceiptScanner: () => null }));
+jest.mock("./VoiceExpense", () => ({ VoiceExpense: () => null }));
 
 const settle = () => act(() => jest.advanceTimersByTimeAsync(600));
 async function press(name: string | RegExp, index = 0) {

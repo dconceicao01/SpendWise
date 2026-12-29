@@ -2,6 +2,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { DateInput } from "@/components/DateInput";
 import { ReceiptScanner } from "@/features/budget/ReceiptScanner";
+import { VoiceExpense } from "@/features/budget/VoiceExpense";
 import {
   ActionButton,
   Choice,
@@ -28,6 +29,7 @@ export function MovementEntryForm({
     canRepeatExpenses,
     changeMovementDate,
     fillFromReceipt,
+    fillFromSpeech,
     incomeDescription,
     incomeRecurring,
     isRecurring,
@@ -73,6 +75,13 @@ export function MovementEntryForm({
           key={selectedBudgetId}
           disabled={isSaving}
           onReceipt={fillFromReceipt}
+        />
+      ) : null}
+      {tab === "expense" ? (
+        <VoiceExpense
+          key={`voice:${selectedBudgetId}`}
+          disabled={isSaving}
+          onSpoken={fillFromSpeech}
         />
       ) : null}
       {tab === "expense" ? amountField : null}

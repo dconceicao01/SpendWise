@@ -72,7 +72,7 @@
         "expo-camera",
         {
           "cameraPermission": "O SpendWise usa a câmara para ler o código QR das faturas.",
-          "microphonePermission": false,
+          "microphonePermission": "O SpendWise usa o microfone quando escolhes dizer uma despesa.",
           "recordAudioAndroid": false
         }
       ],
@@ -81,7 +81,14 @@
         {
           "cameraPermission": "O SpendWise usa a câmara para ler o código QR das faturas.",
           "photosPermission": "O SpendWise lê o código QR da foto de fatura que escolheres.",
-          "microphonePermission": false
+          "microphonePermission": "O SpendWise usa o microfone quando escolhes dizer uma despesa."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "O SpendWise usa o microfone quando escolhes dizer uma despesa.",
+          "speechRecognitionPermission": "O SpendWise transforma em texto a despesa que dizes, para preencher o formulário."
         }
       ]
     ],
