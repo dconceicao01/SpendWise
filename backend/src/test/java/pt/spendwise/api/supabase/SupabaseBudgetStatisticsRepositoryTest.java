@@ -1,5 +1,6 @@
 package pt.spendwise.api.supabase;
 
+import java.time.LocalDate;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,6 +13,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
@@ -57,6 +59,32 @@ class SupabaseBudgetStatisticsRepositoryTest {
                     assertThat(correction.labelId()).isEqualTo(LABEL_ID);
                     assertThat(correction.amountDelta()).isEqualByComparingTo("150");
                 });
+        mockServer.verify();
+    }
+
+    @Test
+    void readsTheOverviewWithTheDayOfThePerson() {
+        mockServer.expect(requestTo("https://spendwise-test.supabase.co/rest/v1/rpc/budget_statistics_overview"))
+                .andExpect(content().json("{\"p_budget_id\":\"" + BUDGET_ID + "\",\"p_period_id\":\"" + PERIOD_ID
+                        + "\",\"p_today\":\"2026-12-18\"}"))
+                .andRespond(withSuccess(
+                        """
+                        {"elapsed_days":18,"periods":[{"period_id":"%s","starts_on":"2026-12-01",
+                         "ends_on":"2026-12-31","income":1850,"expense":700,"adjustment":0,
+                         "spending":[{"category_id":"%s","category_name":"Home","label_id":"%s",
+                          "label_name":"Rent","is_fixed":true,"amount":700,"amount_to_day":650}],
+                         "biggest":[]}]}
+                        """.formatted(PERIOD_ID, CATEGORY_ID, LABEL_ID),
+                        MediaType.APPLICATION_JSON));
+
+        var overview = repository.findOverview(BUDGET_ID, PERIOD_ID, LocalDate.of(2026, 12, 18));
+
+        assertThat(overview.elapsedDays()).isEqualTo(18);
+        assertThat(overview.periods()).singleElement().satisfies(period ->
+                assertThat(period.spending()).singleElement().satisfies(spending -> {
+                    assertThat(spending.isFixed()).isTrue();
+                    assertThat(spending.amountToDay()).isEqualByComparingTo("650");
+                }));
         mockServer.verify();
     }
 

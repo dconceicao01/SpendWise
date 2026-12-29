@@ -398,6 +398,37 @@ export function createFakeApi() {
         labels: labelTotals(expenses),
       };
     },
+    getStatisticsOverview: async (_token, budgetId, periodId, day) => {
+      const ordered = state.periods
+        .filter(inBudget(budgetId))
+        .sort((a, b) => a.starts_on.localeCompare(b.starts_on));
+      const last = ordered.findIndex((period) => period.id === periodId);
+      return {
+        elapsed_days: Number(day.slice(8)),
+        periods: ordered.slice(0, last + 1).map((period) => {
+          const expenses = state.expenses.filter(inPeriod(period.id));
+          return {
+            period_id: period.id,
+            starts_on: period.starts_on,
+            ends_on: period.ends_on,
+            ...withIncome(period.id),
+            spending: labelTotals(expenses).map((label) => ({
+              ...label,
+              category_name: state.categories.find(
+                (category) => category.id === label.category_id,
+              )!.name,
+              is_fixed: false,
+              amount_to_day: label.amount,
+            })),
+            biggest: expenses.map((expense) => ({
+              ...expense,
+              category_name: "",
+              label_name: expense.label.name,
+            })),
+          };
+        }),
+      };
+    },
     getAnnualStatistics: async (_token, budgetId, year) => {
       const periods = state.periods.filter(
         (item) =>

@@ -2,7 +2,6 @@ import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Circle, default as Svg } from "react-native-svg";
 import type {
-  CategoryBalance,
   ExpenseCategoryShare,
   ExpenseLabelShare,
   MonthlySummary,
@@ -139,65 +138,6 @@ export function ExpenseCategoryDonut({
           </View>
         ))}
       </View>
-    </View>
-  );
-}
-
-export function CategoryProgressList({
-  balances,
-  format,
-}: {
-  balances: CategoryBalance[];
-  format: Intl.NumberFormat;
-}) {
-  const { t } = useTranslation();
-  return (
-    <View style={styles.categoryProgressList}>
-      {balances.map((item) => {
-        const overAllocated = item.spent > item.allocated;
-        const progress =
-          item.allocated > 0
-            ? Math.min(100, (item.spent / item.allocated) * 100)
-            : item.spent > 0
-              ? 100
-              : 0;
-        const accessibilityLabel = t("dashboard.categoryProgressAccessible", {
-          category: item.category.name,
-          spent: format.format(item.spent),
-          allocated: format.format(item.allocated),
-          remaining: format.format(item.balance),
-        });
-        return (
-          <View
-            key={item.category.id}
-            accessible
-            accessibilityRole="progressbar"
-            accessibilityLabel={accessibilityLabel}
-            accessibilityValue={{ min: 0, max: 100, now: Math.round(progress) }}
-            style={styles.categoryProgressItem}
-          >
-            <View style={styles.categoryProgressHeading}>
-              <Text style={styles.entryTitle}>{item.category.name}</Text>
-              <Text style={styles.entryAmount}>
-                {t("dashboard.balance")}: {format.format(item.balance)}
-              </Text>
-            </View>
-            <View style={styles.progressTrack}>
-              <View
-                style={[
-                  styles.progressFill,
-                  overAllocated && styles.progressFillOver,
-                  { width: `${progress}%` },
-                ]}
-              />
-            </View>
-            <Text style={styles.muted}>
-              {t("dashboard.spent")}: {format.format(item.spent)} ·{" "}
-              {t("dashboard.allocated")}: {format.format(item.allocated)}
-            </Text>
-          </View>
-        );
-      })}
     </View>
   );
 }

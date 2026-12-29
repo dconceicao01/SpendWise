@@ -10,6 +10,33 @@ export function formatDay(value: string, language: string, today: string) {
   }).format(utcDate(value));
 }
 
+export function isCalendarMonth(period: {
+  starts_on: string;
+  ends_on: string;
+}) {
+  const start = utcDate(period.starts_on);
+  const lastDay = Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0);
+  return (
+    start.getUTCDate() === 1 && utcDate(period.ends_on).getTime() === lastDay
+  );
+}
+
+/** A month, such as "December", with the year only when it is not this one. */
+export function monthName(
+  value: string,
+  language: string,
+  today: string,
+  length: "long" | "short" = "long",
+) {
+  return new Intl.DateTimeFormat(language, {
+    month: length,
+    ...(value.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }),
+    timeZone: "UTC",
+  })
+    .format(utcDate(value))
+    .replace(".", "");
+}
+
 /** The month when the period is exactly one, or its first and last day. */
 export function formatPeriod(
   period: { starts_on: string; ends_on: string },
@@ -17,10 +44,7 @@ export function formatPeriod(
 ) {
   const start = utcDate(period.starts_on);
   const end = utcDate(period.ends_on);
-  const lastDay = new Date(
-    Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0),
-  );
-  if (start.getUTCDate() === 1 && end.getTime() === lastDay.getTime()) {
+  if (isCalendarMonth(period)) {
     const month = new Intl.DateTimeFormat(language, {
       month: "long",
       year: "numeric",

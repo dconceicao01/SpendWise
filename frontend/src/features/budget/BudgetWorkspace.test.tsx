@@ -729,10 +729,52 @@ it("goes back through the visited screens and then leaves the app", async () => 
   expect(await goBack()).toBe(true);
   expect(screen.getByLabelText("movement.amount")).toBeTruthy();
   expect(await goBack()).toBe(true);
-  expect(screen.getByText("comparison.title")).toBeTruthy();
+  expect(screen.getByText("statistics.byCategory")).toBeTruthy();
   expect(await goBack()).toBe(true);
   expect(screen.getByText("dashboard.leftTitle")).toBeTruthy();
   expect(await goBack()).toBe(false);
+});
+
+it("shows the statistics of a period and changes it from the chart", async () => {
+  seedHousehold(mockFake);
+  mockFake.state.expenses.push({
+    ...mockFake.state.expenses[0],
+    id: "cinema",
+    period_id: "nov",
+    category_id: "fun",
+    label_id: "fun-label",
+    label: { name: "Cinema", is_system: true },
+    amount: 50,
+    spent_on: "2026-11-05",
+    description: "Film night",
+  });
+  await open();
+  await press("mobileNav.statistics");
+  expect(screen.getAllByText("€200.00")).toHaveLength(2);
+  expect(screen.getByText("statistics.more")).toBeTruthy();
+  expect(screen.queryByText("Groceries")).toBeNull();
+  await fireEvent.press(screen.getByLabelText("Food: €200.00 · 100%"));
+  expect(screen.getByText("Groceries")).toBeTruthy();
+
+  await fireEvent.press(screen.getByLabelText("November: €50.00"));
+  await settle();
+  expect(screen.getByText("November 2026")).toBeTruthy();
+  expect(screen.getByText("Film night")).toBeTruthy();
+  expect(screen.queryByText("Market")).toBeNull();
+  expect(mockFake.callsTo("getStatisticsOverview")).toEqual([
+    ["home", "dec", "2026-12-15"],
+  ]);
+});
+
+it("offers to try again when the statistics do not load", async () => {
+  seedHousehold(mockFake);
+  mockFake.failures.set("getStatisticsOverview", 500);
+  await open();
+  await press("mobileNav.statistics");
+  expect(screen.getByText("statistics.loadError")).toBeTruthy();
+  mockFake.failures.clear();
+  await press("common.retry");
+  expect(screen.getByText("statistics.byCategory")).toBeTruthy();
 });
 
 it("manages the budgets from the name at the top", async () => {
