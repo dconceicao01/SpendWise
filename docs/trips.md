@@ -15,7 +15,9 @@ sempre a que orçamento ou viagem ela vai ser adicionada.
 2. O dono cria um link de uso único, válido durante sete dias, e partilha-o
    com cada participante. O destinatário inicia sessão e abre o link.
 3. Regista a despesa, a pessoa que pagou e as quotas. A soma das quotas deve
-   corresponder ao valor total. O autor e o dono podem corrigir a despesa.
+   corresponder ao valor total. **Dividir em partes iguais** preenche as quotas
+   de todos os participantes ativos e acompanha o valor até alguém alterar uma
+   quota. Se sobrar um cêntimo, fica primeiro para quem pagou. O autor e o dono podem corrigir a despesa.
 4. Consulta os saldos, regista acertos e consulta as estatísticas por
    categoria, data e participante.
 5. Cada participante pode ligar um orçamento pessoal, ou pode ser ligado um

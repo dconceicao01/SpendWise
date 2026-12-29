@@ -241,6 +241,7 @@ export function TripsWorkspace({
           <TripExpenseForm
             key={editing === "new" ? "new" : editing.id}
             tripName={trip.name}
+            currency={trip.currency}
             members={trip.members}
             initial={editing === "new" ? undefined : editing}
             busy={busy}
