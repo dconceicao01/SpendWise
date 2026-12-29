@@ -82,7 +82,14 @@ function tripRows(copies, closedAt) {
     // The copy has no creation time for these rows.
     const created_at = closedAt;
     // Links to budgets are left out, so the trip can be linked to either type again.
-    rows.trips.push({ id: trip_id, name: trip.name, currency: trip.currency, created_at });
+    rows.trips.push({
+      id: trip_id,
+      name: trip.name,
+      currency: trip.currency,
+      starts_on: trip.startsOn ?? null,
+      ends_on: trip.endsOn ?? null,
+      created_at,
+    });
     for (const member of trip.members) {
       const user_id = users.get(member.id) ?? null;
       if (member.role === "OWNER" && member.active && !user_id) {

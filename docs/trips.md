@@ -18,12 +18,18 @@ sempre a que orçamento ou viagem ela vai ser adicionada.
    corresponder ao valor total. **Dividir em partes iguais** preenche as quotas
    de todos os participantes ativos e acompanha o valor até alguém alterar uma
    quota. Se sobrar um cêntimo, fica primeiro para quem pagou. O autor e o dono podem corrigir a despesa.
-4. Consulta os saldos, regista acertos e consulta as estatísticas por
-   categoria, data e participante.
+4. Consulta os saldos, regista acertos e consulta as estatísticas: a tua parte
+   ou o grupo, média por dia, dia a dia, categorias, maiores despesas, parte de
+   cada pessoa e comparação com outras viagens na mesma moeda.
 5. Cada participante pode ligar um orçamento pessoal, ou pode ser ligado um
    orçamento partilhado. A moeda tem de coincidir. É necessário selecionar uma
    categoria e um tipo de despesa existente. O pessoal recebe a quota do
    participante e o partilhado recebe o total uma única vez.
+
+As datas da viagem são opcionais e qualquer participante pode alterá-las nas
+estatísticas. Com elas, o que foi pago antes ou depois fica fora da média por
+dia. Sem elas, conta-se da primeira à última despesa. Numa viagem a decorrer, a
+média conta só os dias até hoje.
 
 A ligação autoriza a sincronização automática das despesas. Se não existir
 um período correspondente à data, o registo fica pendente e pode ser tentado
@@ -48,7 +54,8 @@ e a pertença ao grupo. Apenas o dono gere convites e membros. Os convites
 guardam o hash do token, têm limite de dez por viagem e hora e são consumidos
 atomicamente. A ligação a um orçamento exige permissões de escrita nesse
 orçamento. Os dados privados do orçamento não são apresentados aos restantes
-membros da viagem.
+membros da viagem. A comparação entre viagens mostra a cada pessoa apenas a
+sua própria parte e as viagens a que pertence.
 
 Antes do deploy, aplica a migração Supabase e configura
 `SPENDWISE_INVITATION_BASE_URL` com o endereço HTTPS público da aplicação,

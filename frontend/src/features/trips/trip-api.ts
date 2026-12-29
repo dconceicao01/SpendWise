@@ -11,6 +11,8 @@ export type TripAction =
   | "sync"
   | "unlink"
   | "settle"
+  | "setDates"
+  | "statistics"
   | "transfer"
   | "removeMember";
 
@@ -40,6 +42,9 @@ export type TripExpense = {
 };
 export type TripDetail = Omit<TripSummary, "total" | "memberCount"> & {
   myMemberId: string;
+  /** Both or neither. Missing while the database has no trip dates yet. */
+  startsOn?: string | null;
+  endsOn?: string | null;
   syncMode: "PERSONAL" | "SHARED" | null;
   members: TripMember[];
   expenses: TripExpense[];
@@ -64,6 +69,32 @@ export type TripDetail = Omit<TripSummary, "total" | "memberCount"> & {
     active: boolean;
     pending: number;
   }[];
+};
+
+export type TripStatisticsExpense = {
+  id: string;
+  date: string;
+  category: string;
+  description: string;
+  amount: number;
+  /** The share of the person who is signed in. */
+  mine: number;
+};
+/** Without dates of its own, a trip goes from its first to its last expense. */
+export type OtherTrip = {
+  id: string;
+  name: string;
+  startsOn: string;
+  endsOn: string;
+  mine: number;
+  mineDuring: number;
+  lastSpentOn: string | null;
+};
+export type TripStatisticsData = {
+  /** All of them, unlike the ones in the trip, which come in pages. */
+  expenses: TripStatisticsExpense[];
+  /** The latest ones in the same currency. */
+  otherTrips: OtherTrip[];
 };
 
 export class TripRequestError extends Error {
