@@ -22,7 +22,6 @@ export function useWorkspaceNavigationState(initial?: Partial<Place>) {
   const [showAccountSettings, setShowAccountSettings] = useState(
     initial?.view === "profile",
   );
-  const [showPeriodBreakdown, setShowPeriodBreakdown] = useState(false);
   const [showAnnualBreakdown, setShowAnnualBreakdown] = useState(false);
   const [showAllDashboardCategories, setShowAllDashboardCategories] =
     useState(false);
@@ -49,8 +48,6 @@ export function useWorkspaceNavigationState(initial?: Partial<Place>) {
     setDebtPersonId,
     showAccountSettings,
     setShowAccountSettings,
-    showPeriodBreakdown,
-    setShowPeriodBreakdown,
     showAnnualBreakdown,
     setShowAnnualBreakdown,
     showAllDashboardCategories,

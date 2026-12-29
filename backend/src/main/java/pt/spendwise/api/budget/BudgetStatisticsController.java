@@ -1,5 +1,6 @@
 package pt.spendwise.api.budget;
 
+import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,5 +29,13 @@ public class BudgetStatisticsController {
             @PathVariable UUID budgetId,
             @RequestParam UUID periodId) {
         return service.period(budgetId, periodId);
+    }
+
+    @GetMapping("/overview")
+    public BudgetStatisticsOverview overview(
+            @PathVariable UUID budgetId,
+            @RequestParam UUID periodId,
+            @RequestParam LocalDate today) {
+        return service.overview(budgetId, periodId, today);
     }
 }

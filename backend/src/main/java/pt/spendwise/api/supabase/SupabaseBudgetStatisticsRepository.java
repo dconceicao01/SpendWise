@@ -15,6 +15,7 @@ import pt.spendwise.api.budget.BudgetCategoryExpenseStatisticResponse;
 import pt.spendwise.api.budget.BudgetLabelExpenseStatisticResponse;
 import pt.spendwise.api.budget.BudgetMonthlyStatisticResponse;
 import pt.spendwise.api.budget.BudgetPeriodCategoryStatisticResponse;
+import pt.spendwise.api.budget.BudgetStatisticsOverview;
 import pt.spendwise.api.budget.BudgetStatisticsRepository;
 
 @Repository
@@ -30,6 +31,8 @@ public class SupabaseBudgetStatisticsRepository implements BudgetStatisticsRepos
     private static final ParameterizedTypeReference<List<PeriodMovementRow>> PERIOD_MOVEMENT_ROWS =
             new ParameterizedTypeReference<>() {};
     private static final ParameterizedTypeReference<List<CorrectionRow>> CORRECTION_ROWS =
+            new ParameterizedTypeReference<>() {};
+    private static final ParameterizedTypeReference<BudgetStatisticsOverview> OVERVIEW =
             new ParameterizedTypeReference<>() {};
     private static final int CORRECTION_PAGE_SIZE = 500;
 
@@ -92,6 +95,14 @@ public class SupabaseBudgetStatisticsRepository implements BudgetStatisticsRepos
         query.put("period_id", "eq." + periodId);
         query.put("order", "spent_amount.desc,label_name.asc");
         return rows(dataApiClient.request(HttpMethod.GET, "budget_period_label_statistics", query, null, LABEL_ROWS));
+    }
+
+    @Override
+    public BudgetStatisticsOverview findOverview(UUID budgetId, UUID periodId, LocalDate today) {
+        return dataApiClient.callFunction(
+                "budget_statistics_overview",
+                Map.of("p_budget_id", budgetId, "p_period_id", periodId, "p_today", today.toString()),
+                OVERVIEW);
     }
 
     @Override

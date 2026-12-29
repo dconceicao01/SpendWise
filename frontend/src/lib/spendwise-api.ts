@@ -308,6 +308,40 @@ export type PeriodStatisticsResponse = {
   }[];
 };
 
+export type StatisticsOverviewPeriod = {
+  period_id: string;
+  starts_on: string;
+  ends_on: string;
+  income: number;
+  expense: number;
+  adjustment: number;
+  spending: {
+    category_id: string;
+    category_name: string;
+    label_id: string;
+    label_name: string;
+    /** Recorded by a recurring expense, such as rent. */
+    is_fixed: boolean;
+    amount: number;
+    /** Only up to the same day of the period as today. */
+    amount_to_day: number;
+  }[];
+  /** The three biggest expenses, without fixed costs. */
+  biggest: {
+    id: string;
+    spent_on: string;
+    description: string | null;
+    category_name: string;
+    label_name: string;
+    amount: number;
+  }[];
+};
+/** A period and up to six before it, oldest first. */
+export type StatisticsOverview = {
+  elapsed_days: number | null;
+  periods: StatisticsOverviewPeriod[];
+};
+
 export type SavingsGoalTotal = { goal_id: string; reserved_amount: number };
 
 export class SpendWiseApiError extends Error {
@@ -501,6 +535,16 @@ export const spendwiseApi = {
     request<PeriodStatisticsResponse>(
       token,
       `/budgets/${budgetId}/statistics/period?periodId=${encodeURIComponent(periodId)}`,
+    ),
+  getStatisticsOverview: (
+    token: string,
+    budgetId: string,
+    periodId: string,
+    today: string,
+  ) =>
+    request<StatisticsOverview>(
+      token,
+      `/budgets/${budgetId}/statistics/overview?${new URLSearchParams({ periodId, today })}`,
     ),
   createSavingsGoal: (
     token: string,

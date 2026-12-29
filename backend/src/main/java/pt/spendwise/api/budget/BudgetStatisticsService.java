@@ -91,6 +91,12 @@ public class BudgetStatisticsService {
                 correctLabels(repository.findPeriodLabels(budgetId, periodId), corrections));
     }
 
+    /** The day comes from the person's device, since the server is in another time zone. */
+    public BudgetStatisticsOverview overview(UUID budgetId, UUID periodId, LocalDate today) {
+        authorizationService.requireAllowed(budgetId, BudgetAction.READ);
+        return repository.findOverview(budgetId, periodId, today);
+    }
+
     /**
      * The database views count a corrected expense at its first amount and the
      * correction as an adjustment. Here the correction moves into the expense, so

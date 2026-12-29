@@ -385,6 +385,51 @@ async function mockBudgetApi(page: Page) {
         })),
       });
     }
+    if (/^\/budgets\/[^/]+\/statistics\/overview$/.test(path)) {
+      const selected = state.periods.find(
+        (period) => period.id === url.searchParams.get("periodId"),
+      )!;
+      return respond({
+        elapsed_days: null,
+        periods: [
+          {
+            period_id: selected.id,
+            starts_on: selected.starts_on,
+            ends_on: selected.ends_on,
+            income: state.movements.incomes.reduce(
+              (total, item) => total + item.amount,
+              0,
+            ),
+            expense: state.movements.expenses.reduce(
+              (total, item) => total + item.amount,
+              0,
+            ),
+            adjustment: 0,
+            spending: state.movements.expenses.map((item) => ({
+              category_id: item.category_id,
+              category_name: state.categories.find(
+                (category) => category.id === item.category_id,
+              )?.name,
+              label_id: item.label_id,
+              label_name: item.label.name,
+              is_fixed: false,
+              amount: item.amount,
+              amount_to_day: item.amount,
+            })),
+            biggest: state.movements.expenses.map((item) => ({
+              id: item.id,
+              spent_on: item.spent_on,
+              description: item.description,
+              category_name: state.categories.find(
+                (category) => category.id === item.category_id,
+              )?.name,
+              label_name: item.label.name,
+              amount: item.amount,
+            })),
+          },
+        ],
+      });
+    }
     if (/^\/budgets\/[^/]+\/statistics\/annual$/.test(path)) {
       const requestUrl = new URL(request.url());
       const year = Number(requestUrl.searchParams.get("year"));
@@ -1043,17 +1088,11 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await page.getByRole("button", { name: "View summary" }).click();
   await expect(page.getByText(/1,000\.00/).last()).toBeVisible();
   await expect(page.getByText(/200\.00/).last()).toBeVisible();
-  await page.getByRole("button", { name: /Expenses by category/ }).click();
-  await expect(page.getByText("Expenses by category")).toBeVisible();
-  await expect(
-    page.getByText("Expenses by type within each category"),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Allocation and balance by category"),
-  ).toBeVisible();
-  await expect(
-    page.getByLabel("Expense distribution by category"),
-  ).toBeVisible();
+  await expect(page.getByText("Biggest expenses")).toBeVisible();
+  const categoryRow = page.getByRole("button", { name: /: €200\.00 · 100%/ });
+  await expect(categoryRow).toHaveAttribute("aria-expanded", "false");
+  await categoryRow.click();
+  await expect(categoryRow).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByText("Monthly breakdown")).toHaveCount(0);
   expect(state.budgets).toHaveLength(1);
   expect(state.periods).toHaveLength(1);
@@ -1686,6 +1725,110 @@ test("shows goal progress, a period estimate and the goal's reservation history"
   await expect(page.getByText("One-off reservation")).toBeVisible();
   await page.getByRole("button", { name: "Back to Savings goals" }).click();
   await expect(page.getByText("Reserve in this period")).toBeVisible();
+});
+
+test("compares the month with the one before it", async ({ page }) => {
+  await enableEnglish(page);
+  await mockSignIn(page);
+  const state = await mockBudgetApi(page);
+  const now = new Date();
+  const dates = (offset: number) => {
+    const day = (monthOffset: number, date: number) =>
+      new Date(Date.UTC(now.getFullYear(), now.getMonth() + monthOffset, date))
+        .toISOString()
+        .slice(0, 10);
+    return { starts_on: day(offset, 1), ends_on: day(offset + 1, 0) };
+  };
+  const months = [
+    { id: "previous", ...dates(-1), food: 150, foodToDay: 90 },
+    { id: periodId, ...dates(0), food: 60, foodToDay: 60 },
+  ];
+  state.budgets.push({
+    id: budgetId,
+    name: "Household pilot",
+    budget_type: "PERSONAL",
+    currency_code: "EUR",
+    archived_at: null,
+    period_frequency: "MONTHLY",
+    period_anchor_start: months[0].starts_on,
+    period_end_on: null,
+  });
+  state.categories.push({
+    id: categoryId,
+    budget_id: budgetId,
+    name: "General",
+    archived_at: null,
+  });
+  state.periods.push(
+    ...months.map(({ id, starts_on, ends_on }) => ({
+      id,
+      budget_id: budgetId,
+      starts_on,
+      ends_on,
+    })),
+  );
+  const row = (label: string, amount: number, toDay: number) => ({
+    category_id: `${label}-category`,
+    category_name: label,
+    label_id: label,
+    label_name: `${label} type`,
+    is_fixed: label === "Rent",
+    amount,
+    amount_to_day: toDay,
+  });
+  await page.route("**/statistics/overview?**", async (route) => {
+    await route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      json: {
+        elapsed_days: now.getDate(),
+        periods: months.map((month) => ({
+          period_id: month.id,
+          starts_on: month.starts_on,
+          ends_on: month.ends_on,
+          income: 1000,
+          expense: 500 + month.food,
+          adjustment: 0,
+          spending: [
+            row("Rent", 500, 500),
+            row("Food", month.food, month.foodToDay),
+          ],
+          biggest: [
+            {
+              id: `${month.id}-dinner`,
+              spent_on: month.starts_on,
+              description: `Dinner ${month.food}`,
+              category_name: "Food",
+              label_name: "Food type",
+              amount: 30,
+            },
+          ],
+        })),
+      },
+    });
+  });
+  await page.goto("/");
+  await page.getByLabel("Email").fill("pilot@example.test");
+  await page.getByLabel("Password").fill("Spendwise-test-Password-1!");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("tab", { name: "Statistics" }).click();
+
+  await expect(
+    page.getByText(/^€30\.00 less than in .* up to day/),
+  ).toBeVisible();
+  await expect(page.getByText("€60.00, before €90.00")).toBeVisible();
+  await expect(page.getByText("Dinner 60")).toBeVisible();
+  await page.getByRole("button", { name: /^Food: €60\.00/ }).click();
+  await expect(page.getByText("Food type")).toBeVisible();
+  const audit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(audit.violations).toEqual([]);
+
+  // The whole page changes to the month that was tapped.
+  await page.getByRole("button", { name: /: €650\.00$/ }).click();
+  await expect(page.getByText("Dinner 150")).toBeVisible();
+  await expect(page.getByText("€650.00", { exact: true })).toBeVisible();
+  await expect(page.getByText(/less than/)).toHaveCount(0);
 });
 
 test("adds an expense from the bottom menu on a phone-sized screen", async ({

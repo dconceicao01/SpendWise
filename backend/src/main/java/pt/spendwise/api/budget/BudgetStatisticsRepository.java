@@ -1,5 +1,6 @@
 package pt.spendwise.api.budget;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -15,6 +16,8 @@ public interface BudgetStatisticsRepository {
     List<BudgetPeriodCategoryStatisticResponse> findPeriodCategories(UUID budgetId, UUID periodId);
 
     List<BudgetLabelExpenseStatisticResponse> findPeriodLabels(UUID budgetId, UUID periodId);
+
+    BudgetStatisticsOverview findOverview(UUID budgetId, UUID periodId, LocalDate today);
 
     /** Adjustments that correct an expense, dated on that expense. */
     List<ExpenseCorrectionRow> findAnnualExpenseCorrections(UUID budgetId, int year);

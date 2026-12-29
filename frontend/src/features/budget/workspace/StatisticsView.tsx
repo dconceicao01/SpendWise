@@ -1,10 +1,8 @@
 import { Pressable, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { PeriodComparison } from "@/features/budget/PeriodComparison";
-import { PeriodTrends } from "@/features/budget/PeriodTrends";
+import { PeriodOverview } from "./PeriodOverview";
 import {
   AnnualBarChart,
-  CategoryProgressList,
   ExpenseCategoryDonut,
   ExpenseLabelBreakdown,
   StatisticsMetric,
@@ -19,125 +17,11 @@ export function StatisticsView({
 }: {
   workspace: BudgetWorkspaceState;
 }) {
-  const { accessToken } = workspace;
-  const { formatAmount } = workspace.format;
-  const { categories, periods, selectedBudgetId, selectedPeriodId } =
-    workspace.data;
-
   return (
     <>
-      {selectedBudgetId && selectedPeriodId ? (
-        <PeriodComparison
-          key={selectedBudgetId + ":" + selectedPeriodId}
-          token={accessToken}
-          budgetId={selectedBudgetId}
-          currentPeriodId={selectedPeriodId}
-          periods={periods}
-          categories={categories}
-          format={formatAmount}
-        />
-      ) : null}
-      {selectedBudgetId && selectedPeriodId ? (
-        <PeriodTrends
-          key={"trends:" + selectedBudgetId + ":" + selectedPeriodId}
-          token={accessToken}
-          budgetId={selectedBudgetId}
-          currentPeriodId={selectedPeriodId}
-          periods={periods}
-          categories={categories}
-          format={formatAmount}
-        />
-      ) : null}
-      <PeriodStatistics workspace={workspace} />
+      <PeriodOverview workspace={workspace} />
       <AnnualStatisticsCard workspace={workspace} />
     </>
-  );
-}
-
-function PeriodStatistics({ workspace }: { workspace: BudgetWorkspaceState }) {
-  const { t } = useTranslation();
-  const { formatAmount } = workspace.format;
-  const { setShowPeriodBreakdown, showPeriodBreakdown } = workspace.navigation;
-  const {
-    categoryBalances,
-    expenseCategoryShares,
-    expenseLabelShares,
-    periodAdjustmentTotal,
-    periodExpenseTotal,
-    periodIncomeTotal,
-    periodRemaining,
-  } = workspace.movements;
-
-  return (
-    <View style={styles.card}>
-      <Text style={styles.sectionTitle}>{t("dashboard.periodStatistics")}</Text>
-      <View style={styles.statisticsMetrics}>
-        <StatisticsMetric
-          label={t("movement.income")}
-          value={formatAmount.format(periodIncomeTotal)}
-        />
-        <StatisticsMetric
-          label={t("movement.expense")}
-          value={formatAmount.format(periodExpenseTotal)}
-        />
-        <StatisticsMetric
-          label={t("dashboard.remainingTitle")}
-          value={formatAmount.format(periodRemaining)}
-        />
-        <StatisticsMetric
-          label={t("movement.adjustment")}
-          value={formatAmount.format(periodAdjustmentTotal)}
-        />
-      </View>
-      <Text style={styles.sectionTitle}>
-        {t("dashboard.expenseByCategory")}
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("dashboard.expenseByCategory")}
-        accessibilityState={{ expanded: showPeriodBreakdown }}
-        onPress={() => setShowPeriodBreakdown((current) => !current)}
-        style={styles.disclosureButton}
-      >
-        <Text style={styles.link}>
-          {showPeriodBreakdown ? t("schedule.collapse") : t("schedule.expand")}
-        </Text>
-      </Pressable>
-      {showPeriodBreakdown ? (
-        <>
-          {expenseCategoryShares.length ? (
-            <ExpenseCategoryDonut
-              items={expenseCategoryShares}
-              accessibilityLabel={t("dashboard.categoryChartAccessible")}
-              total={periodExpenseTotal}
-              format={formatAmount}
-            />
-          ) : (
-            <Text style={styles.muted}>
-              {t("dashboard.noCategoryExpenses")}
-            </Text>
-          )}
-          <Text style={styles.sectionTitle}>
-            {t("dashboard.expenseByLabel")}
-          </Text>
-          {expenseLabelShares.length ? (
-            <ExpenseLabelBreakdown
-              items={expenseLabelShares}
-              format={formatAmount}
-            />
-          ) : (
-            <Text style={styles.muted}>{t("dashboard.noLabelExpenses")}</Text>
-          )}
-          <Text style={styles.sectionTitle}>
-            {t("dashboard.categoryProgress")}
-          </Text>
-          <CategoryProgressList
-            balances={categoryBalances}
-            format={formatAmount}
-          />
-        </>
-      ) : null}
-    </View>
   );
 }
 

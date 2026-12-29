@@ -6,12 +6,16 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import pt.spendwise.api.authorization.BudgetAction;
 import pt.spendwise.api.authorization.BudgetAuthorizationService;
 import pt.spendwise.api.budget.BudgetStatisticsRepository.BudgetMovementTotalsRow;
 import pt.spendwise.api.budget.BudgetStatisticsRepository.ExpenseCorrectionRow;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class BudgetStatisticsServiceTest {
@@ -84,6 +88,17 @@ class BudgetStatisticsServiceTest {
                 .containsExactly(225, 30);
         assertThat(statistics.labels()).extracting(label -> label.amount().intValue())
                 .containsExactly(225, 30);
+    }
+
+    @Test
+    void checksTheMembershipBeforeReadingTheOverview() {
+        BudgetAuthorizationService authorization = mock(BudgetAuthorizationService.class);
+        doThrow(new IllegalStateException("denied")).when(authorization).requireAllowed(BUDGET_ID, BudgetAction.READ);
+
+        assertThatThrownBy(() -> new BudgetStatisticsService(repository, authorization)
+                        .overview(BUDGET_ID, PERIOD_ID, LocalDate.of(2026, 12, 18)))
+                .hasMessage("denied");
+        verifyNoInteractions(repository);
     }
 
     private static ExpenseCorrectionRow correction(String date, UUID category, UUID label, String delta) {

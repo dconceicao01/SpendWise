@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { calculateExpenseCategoryShares } from "@/features/budget/budget-summary";
 import {
   spendwiseApi,
   type BudgetAdjustment,
@@ -15,10 +14,7 @@ import type { MovementTab } from "./types";
 import type { Feedback } from "./useFeedback";
 import type { WorkspaceNavigationState } from "./useWorkspaceNavigationState";
 import { loadErrorMessage } from "./workspace-rules";
-import {
-  buildCategoryBalances,
-  buildLabelShares,
-} from "./workspace-statistics";
+import { buildCategoryBalances } from "./workspace-statistics";
 
 export function useMovementData({
   accessToken,
@@ -69,15 +65,9 @@ export function useMovementData({
   const periodStatisticsReady = periodStatistics?.periodId === selectedPeriodId;
   const currentStatistics = periodStatisticsReady ? periodStatistics : null;
   const categoryBalances = buildCategoryBalances(categories, currentStatistics);
-  const expenseLabelShares = buildLabelShares(
-    categories,
-    currentStatistics?.labels ?? [],
-  );
   const periodIncomeTotal = currentStatistics?.income ?? 0;
   const periodExpenseTotal = currentStatistics?.expense ?? 0;
   const periodAdjustmentTotal = currentStatistics?.adjustment ?? 0;
-  const expenseCategoryShares =
-    calculateExpenseCategoryShares(categoryBalances);
   const periodRemaining =
     periodIncomeTotal - periodExpenseTotal + periodAdjustmentTotal;
   const selectedPeriodReservations = savingsReservations.filter(
@@ -326,11 +316,7 @@ export function useMovementData({
     correctionEntryId,
     setCorrectionEntryId,
     categoryBalances,
-    expenseCategoryShares,
-    expenseLabelShares,
     periodIncomeTotal,
-    periodExpenseTotal,
-    periodAdjustmentTotal,
     periodRemaining,
     periodStatisticsReady,
     savingsPeriodReservedTotal,
