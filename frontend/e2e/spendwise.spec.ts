@@ -1427,8 +1427,9 @@ test("switches between budgets and trips and reopens in the last mode", async ({
   await page.getByLabel("Description").fill("Dinner");
   await page.getByLabel("Category").fill("Food");
   await page.getByLabel("Amount").fill("40");
-  await page.getByLabel("Pilot").fill("20");
-  await page.getByLabel("Alex").fill("20");
+  await page.getByRole("button", { name: "Split equally" }).click();
+  await expect(page.getByLabel("Pilot")).toHaveValue("20");
+  await expect(page.getByLabel("Alex")).toHaveValue("20");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(/Dinner/)).toBeVisible();
   await page.getByRole("tab", { name: "Overview" }).click();

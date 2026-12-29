@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { DateInput } from "@/components/DateInput";
+import { splitEqually } from "@/features/budget/expense-split";
 import { ExpenseDestination } from "@/features/modes/ExpenseDestination";
 import { useTripCopy } from "./trip-copy";
 import { TripButton, TripField, tripStyles as s } from "./TripUi";
@@ -11,8 +12,31 @@ function today() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+function equalShares(
+  members: TripMember[],
+  amount: string,
+  payer: string,
+  currency: string,
+) {
+  const total = units(amount);
+  const parts = total
+    ? splitEqually(
+        total / 10000,
+        members.map((m) => m.id),
+        payer,
+        currency,
+      )
+    : [];
+  return Object.fromEntries(
+    members.map((m) => [
+      m.id,
+      total ? String(parts.find((x) => x.member_id === m.id)?.amount ?? 0) : "",
+    ]),
+  );
+}
 export function TripExpenseForm({
   tripName,
+  currency,
   members,
   initial,
   busy,
@@ -20,6 +44,7 @@ export function TripExpenseForm({
   onSave,
 }: {
   tripName: string;
+  currency: string;
   members: TripMember[];
   initial?: TripExpense;
   busy: boolean;
@@ -33,7 +58,7 @@ export function TripExpenseForm({
   const [date, setDate] = useState(initial?.date ?? today());
   const [amount, setAmount] = useState(initial ? String(initial.amount) : "");
   const [payer, setPayer] = useState(initial?.paidBy ?? active[0]?.id ?? "");
-  const [shares, setShares] = useState<Record<string, string>>(() =>
+  const [typedShares, setTypedShares] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       active.map((m) => [
         m.id,
@@ -41,6 +66,22 @@ export function TripExpenseForm({
       ]),
     ),
   );
+  // While true, the shares follow the amount and the payer.
+  const [equal, setEqual] = useState(() => {
+    if (!initial) return false;
+    const parts = equalShares(
+      active,
+      String(initial.amount),
+      initial.paidBy,
+      currency,
+    );
+    return active.every(
+      (m) => units(parts[m.id]) === units(typedShares[m.id] || "0"),
+    );
+  });
+  const shares = equal
+    ? equalShares(active, amount, payer, currency)
+    : typedShares;
   const [invalid, setInvalid] = useState(false);
   function submit() {
     const total = units(amount);
@@ -113,13 +154,20 @@ export function TripExpenseForm({
         ))}
       </View>
       <Text style={s.text}>{c.shares}</Text>
+      <TripButton selected={equal} onPress={() => setEqual(true)}>
+        {c.splitEqually}
+      </TripButton>
+      {equal ? <Text style={s.muted}>{c.splitEquallyHint}</Text> : null}
       {active.map((m) => (
         <TripField
           key={m.id}
           label={m.name}
           value={shares[m.id] ?? ""}
           numeric
-          onChange={(v) => setShares((old) => ({ ...old, [m.id]: v }))}
+          onChange={(v) => {
+            setTypedShares({ ...shares, [m.id]: v });
+            setEqual(false);
+          }}
         />
       ))}
       {invalid && (

@@ -49,6 +49,9 @@ const en = {
   amount: "Amount",
   paidBy: "Paid by",
   shares: "Each person's share",
+  splitEqually: "Split equally",
+  splitEquallyHint:
+    "Divided between everyone on the trip. Change a share to set your own amounts.",
   total: "Total expenses",
   paid: "Paid",
   owed: "Share",
@@ -131,6 +134,9 @@ const pt: Record<keyof typeof en, string> = {
   amount: "Valor",
   paidBy: "Pago por",
   shares: "Quota de cada pessoa",
+  splitEqually: "Dividir em partes iguais",
+  splitEquallyHint:
+    "Dividido por todos os participantes. Altera uma quota para definires outros valores.",
   total: "Total de despesas",
   paid: "Pago",
   owed: "Quota",
