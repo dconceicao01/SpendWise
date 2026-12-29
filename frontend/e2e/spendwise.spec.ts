@@ -1163,6 +1163,80 @@ test("fills in an expense from the QR code of a Portuguese invoice", async ({
   expect(externalRequests).toEqual([]);
 });
 
+test("fills in an expense from what the person says", async ({ page }) => {
+  // A stand-in for the browser's own speech recognition.
+  await page.addInitScript(() => {
+    class FakeRecognition extends EventTarget {
+      lang = "";
+      start() {
+        Object.assign(window, { fakeRecognition: this });
+        setTimeout(() => this.dispatchEvent(new Event("start")));
+      }
+      say(transcript: string) {
+        const result = Object.assign([{ transcript, confidence: 0.9 }], {
+          isFinal: true,
+        });
+        this.dispatchEvent(
+          Object.assign(new Event("result"), {
+            resultIndex: 0,
+            results: [result],
+          }),
+        );
+      }
+      stop() {
+        this.dispatchEvent(new Event("end"));
+      }
+      abort() {
+        this.dispatchEvent(new Event("end"));
+      }
+    }
+    Object.assign(window, { webkitSpeechRecognition: FakeRecognition });
+  });
+  await enableEnglish(page);
+  await mockSignIn(page);
+  const state = await mockBudgetApi(page);
+  await page.goto("/");
+  await signIn(page);
+  await page.getByLabel("Budget name").fill("Household pilot");
+  await page.getByLabel("Currency (ISO code, e.g. EUR)").fill("EUR");
+  await page.getByLabel("Start date").fill("2026-01-01");
+  await page.getByRole("button", { name: "Yearly" }).click();
+  await page.getByRole("button", { name: "Set an end date" }).click();
+  await page.getByLabel("End date (optional)").fill("2026-12-31");
+  await page.getByLabel("Category name").fill("Food");
+  await page.getByRole("button", { name: "Save budget" }).click();
+  await expect(page.getByText("Budget configured.")).toBeVisible();
+  await page.getByRole("tab", { name: "Add an expense or income" }).click();
+
+  await page.getByRole("button", { name: "Say expense" }).click();
+  await expect(page.getByText("1. the amount")).toBeVisible();
+  const audit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(audit.violations).toEqual([]);
+  await page.evaluate(() =>
+    (
+      window as unknown as { fakeRecognition: { say(text: string): void } }
+    ).fakeRecognition.say("twelve fifty, lunch, 10 June 2026"),
+  );
+  await expect(page.getByText(/We heard: “twelve fifty/)).toBeVisible();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+
+  await expect(page.getByLabel("Amount")).toHaveValue("12.50");
+  await expect(page.getByLabel("Date (YYYY-MM-DD)")).toHaveValue("2026-06-10");
+  await expect(page.getByLabel("Description (optional)")).toHaveValue("Lunch");
+  expect(state.movements.expenses).toHaveLength(0);
+
+  await page.getByRole("button", { name: "Groceries" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Expense recorded.")).toBeVisible();
+  expect(state.movements.expenses[0]).toMatchObject({
+    amount: 12.5,
+    spent_on: "2026-06-10",
+    description: "Lunch",
+  });
+});
+
 test("accepts a one-time shared-budget invitation", async ({ page }) => {
   await enableEnglish(page);
   await mockSignIn(page);

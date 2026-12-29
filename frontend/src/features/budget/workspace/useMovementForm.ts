@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ReceiptOutcome } from "@/features/budget/ReceiptScanner";
+import type { VoiceOutcome } from "@/features/budget/VoiceExpense";
+import { classifySpokenExpense } from "@/features/budget/voice-classification";
+import { parseSpokenExpense } from "@/features/budget/voice-expense";
 import { suggestPeriodDate } from "@/features/budget/period-dates";
 import {
   isLikelyDuplicate,
@@ -89,6 +92,10 @@ export function useMovementForm({
   >("NOT_REQUESTED");
   const [supplierNipc, setSupplierNipc] = useState("");
   const [showExpenseDetails, setShowExpenseDetails] = useState(false);
+  // True once an expense is saved, while its day and category are still shown.
+  const [isCarriedOver, setIsCarriedOver] = useState(false);
+  // Speech that names no known category must not fall back to the latest one's.
+  const [isCategoryUnclear, setIsCategoryUnclear] = useState(false);
   const [adjustmentSign, setAdjustmentSign] = useState<1 | -1>(1);
   const [reason, setReason] = useState("");
   const canRepeatExpenses = expenseSchedules !== null;
@@ -109,7 +116,7 @@ export function useMovementForm({
     (category) => category.id === pickedCategoryId,
   );
   const latestExpense =
-    tab === "expense" && !hasPickedCategory
+    tab === "expense" && !hasPickedCategory && !isCategoryUnclear
       ? expenses
           .filter((expense) =>
             activeCategories.some(
@@ -206,19 +213,80 @@ export function useMovementForm({
       setMovementCategoryId(suggestion.categoryId);
       setMovementLabelId(suggestion.labelId);
     }
+    setIsCarriedOver(false);
+    setIsCategoryUnclear(false);
     setFieldErrors({});
     return isLikelyDuplicate(pastExpenses, receipt) ? "duplicate" : "filled";
+  }
+
+  /**
+   * Fills in the expense form from what was said. Saying an amount describes a
+   * new expense; without one, only what was said is added to the form.
+   */
+  function fillFromSpeech(transcript: string): VoiceOutcome {
+    const isPt = i18n.language.startsWith("pt");
+    const spoken = parseSpokenExpense(transcript, isPt ? "pt" : "en", today());
+    if (!spoken.amount && !spoken.date && !spoken.description)
+      return "notUnderstood";
+
+    const errors: Record<string, string> = {};
+    if (spoken.amount) {
+      setAmount(isPt ? spoken.amount.replace(".", ",") : spoken.amount);
+      setInvoiceStatus("NOT_REQUESTED");
+      setSupplierNipc("");
+    } else if (!numberValue(amount)) {
+      errors.movementAmount = t("voice.missingAmount");
+    }
+
+    // The day of the expense saved before this one is not this one's.
+    const date = spoken.date ?? (isCarriedOver ? today() : movementDate);
+    const period = findPeriod(date);
+    if (period && period.id !== selectedPeriodId) selectPeriod(period.id);
+    setMovementDateInput({
+      key: `${selectedBudgetId}:${period?.id ?? selectedPeriodId}:expense`,
+      value: date,
+    });
+    if (!period) errors.movementDate = t("voice.noPeriod");
+
+    let categoryId =
+      hasPickedCategory && !isCarriedOver ? pickedCategoryId : "";
+    let labelId = categoryId ? movementLabelId : "";
+    if (spoken.description) {
+      setDescription(spoken.description);
+      setSuggestedDescription("");
+      setShowExpenseDetails(true);
+      const found = classifySpokenExpense(
+        spoken.description,
+        activeCategories,
+        expenseLabelsByCategory,
+        expenses,
+      );
+      categoryId = found?.categoryId ?? "";
+      labelId = found?.labelId ?? "";
+    }
+    setMovementCategoryId(categoryId);
+    setMovementLabelId(labelId);
+    setIsCategoryUnclear(!categoryId);
+    if (!categoryId) errors.movementCategory = t("voice.missingCategory");
+    else if (!labelId) errors.movementLabel = t("voice.missingLabel");
+
+    setIsCarriedOver(false);
+    setMovementNotice(null);
+    setFieldErrors(errors);
+    return Object.keys(errors).length ? "incomplete" : "filled";
   }
 
   /** Starts from today, even if an earlier period was being looked at. */
   function startNewMovement() {
     setMovementDateInput(null);
+    setIsCategoryUnclear(false);
     const period = findPeriod(today());
     if (period && period.id !== selectedPeriodId) selectPeriod(period.id);
   }
 
   /** The quick form has no period picker, so the date chooses the period. */
   function changeMovementDate(value: string) {
+    setIsCarriedOver(false);
     const period =
       workspaceView === "add" && isValidDate(value)
         ? findPeriod(value)
@@ -372,6 +440,7 @@ export function useMovementForm({
         });
       }
       setAmount("");
+      setIsCarriedOver(true);
       setDescription("");
       setInvoiceStatus("NOT_REQUESTED");
       setSupplierNipc("");
@@ -522,6 +591,7 @@ export function useMovementForm({
     setReason,
     movementDate,
     fillFromReceipt,
+    fillFromSpeech,
     submitMovement,
     addExpenseLabel,
     setIncomeScheduleStatus,

@@ -8,6 +8,7 @@ import { BackHandler } from "react-native";
 import { BudgetWorkspace } from "./BudgetWorkspace";
 import type { ReceiptOutcome } from "./ReceiptScanner";
 import type { ReceiptExpense } from "./receipt-qr";
+import type { VoiceOutcome } from "./VoiceExpense";
 import {
   budget,
   createFakeApi,
@@ -16,6 +17,7 @@ import {
 
 let mockFake: ReturnType<typeof createFakeApi>;
 let mockOnReceipt: (receipt: ReceiptExpense) => Promise<ReceiptOutcome>;
+let mockOnSpoken: (transcript: string) => VoiceOutcome;
 let screen: RenderResult;
 const mockOpenTrips = jest.fn();
 
@@ -48,6 +50,12 @@ jest.mock("@/features/profile/AccountSettings", () => ({
 jest.mock("./ReceiptScanner", () => ({
   ReceiptScanner: (props: { onReceipt: typeof mockOnReceipt }) => {
     mockOnReceipt = props.onReceipt;
+    return null;
+  },
+}));
+jest.mock("./VoiceExpense", () => ({
+  VoiceExpense: (props: { onSpoken: typeof mockOnSpoken }) => {
+    mockOnSpoken = props.onSpoken;
     return null;
   },
 }));
@@ -292,6 +300,77 @@ it("fills in the form from a receipt and points out duplicates", async () => {
   expect(await scan({ ...receipt, amount: "200.00", date: "2026-12-10" })).toBe(
     "duplicate",
   );
+});
+
+describe("an expense said out loud", () => {
+  const value = (label: string) => screen.getByLabelText(label).props.value;
+  async function say(transcript: string) {
+    let outcome: VoiceOutcome | undefined;
+    await act(async () => {
+      outcome = mockOnSpoken(transcript);
+    });
+    await settle();
+    return outcome;
+  }
+  async function openForm() {
+    seedHousehold(mockFake);
+    for (const label of mockFake.state.labels) label.is_system = false;
+    await open();
+    await press("mobileNav.add");
+  }
+
+  it("fills in the form, and saves only when the person does", async () => {
+    await openForm();
+    expect(await say("twelve fifty, cinema, 28 November")).toBe("filled");
+    expect(value("movement.amount")).toBe("12.50");
+    expect(value("movement.date")).toBe("2026-11-28");
+    expect(value("movement.description")).toBe("Cinema");
+    expect(mockFake.callsTo("createExpense")).toEqual([]);
+
+    await press("common.save");
+    expect(mockFake.state.expenses).toHaveLength(2);
+    expect(mockFake.state.expenses).toContainEqual(
+      expect.objectContaining({
+        period_id: "nov",
+        category_id: "fun",
+        label_id: "fun-label",
+        amount: 12.5,
+        spent_on: "2026-11-28",
+        description: "Cinema",
+      }),
+    );
+
+    // The next one is from today unless another day is said.
+    expect(await say("bread two euros")).toBe("filled");
+    expect(value("movement.date")).toBe("2026-12-15");
+  });
+
+  it("marks what is missing and lets the person say it afterwards", async () => {
+    await openForm();
+    expect(await say("bread yesterday")).toBe("incomplete");
+    expect(screen.getByText("voice.missingAmount")).toBeTruthy();
+    expect(await say("three euros")).toBe("filled");
+    expect(value("movement.amount")).toBe("3.00");
+    expect(value("movement.date")).toBe("2026-12-14");
+    expect(value("movement.description")).toBe("Bread");
+    expect(await say("um")).toBe("notUnderstood");
+    expect(value("movement.amount")).toBe("3.00");
+  });
+
+  it("does not guess a category that was not clear", async () => {
+    await openForm();
+    expect(await say("present for Ana ten euros")).toBe("incomplete");
+    expect(screen.getByText("voice.missingCategory")).toBeTruthy();
+    await press("common.save");
+    expect(screen.getByText("movement.categoryRequired")).toBeTruthy();
+    expect(mockFake.callsTo("createExpense")).toEqual([]);
+  });
+
+  it("points out a day outside the budget's periods", async () => {
+    await openForm();
+    expect(await say("bread two euros 3 January 2020")).toBe("incomplete");
+    expect(screen.getByText("voice.noPeriod")).toBeTruthy();
+  });
 });
 
 it("corrects an expense without losing its first amount", async () => {
