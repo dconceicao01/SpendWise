@@ -356,7 +356,8 @@ function requireApiUrl() {
   return apiUrl;
 }
 
-async function request<T>(
+/** Also used by the features that keep their own list of requests. */
+export async function request<T>(
   accessToken: string,
   path: string,
   init?: RequestInit,

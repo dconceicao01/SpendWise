@@ -26,6 +26,11 @@
               "scheme": "spendwise",
               "host": "auth",
               "pathPrefix": "/callback"
+            },
+            {
+              "scheme": "spendwise",
+              "host": "bank",
+              "pathPrefix": "/callback"
             }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
@@ -65,6 +70,8 @@
         }
       ],
       "expo-secure-store",
+      "expo-background-task",
+      ["expo-notifications", { "color": "#285c3c" }],
       "@react-native-community/datetimepicker",
       [
         "expo-camera",

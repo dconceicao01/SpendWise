@@ -12,6 +12,8 @@ export type WorkspaceView =
   | "add"
   | "statistics"
   | "more"
+  // Opened from "Home".
+  | "bank"
   // Opened from "More".
   | "settlement"
   | "debts"
