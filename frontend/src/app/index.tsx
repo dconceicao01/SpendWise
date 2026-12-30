@@ -19,6 +19,7 @@ import { MfaChallenge } from "@/features/mfa/MfaPanel";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useTranslation } from "react-i18next";
 import Svg, { Path } from "react-native-svg";
+import { BrandMark } from "@/components/BrandMark";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { AppModes } from "@/features/modes/AppModes";
 import {
@@ -265,9 +266,7 @@ export default function HomeScreen() {
       return (
         <SafeAreaView style={styles.safeArea}>
           <View style={styles.nameGate}>
-            <View style={styles.brandMark}>
-              <Text style={styles.brandMarkText}>S</Text>
-            </View>
+            <BrandMark />
             <Text style={styles.eyebrow}>{t("auth.eyebrow")}</Text>
             <Text style={styles.title}>{t("auth.profileNameTitle")}</Text>
             <Text style={styles.description}>
@@ -551,14 +550,19 @@ export default function HomeScreen() {
 
 function Brand({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
   return (
-    <View style={styles.brandLockup}>
-      <Text style={[styles.eyebrow, compact && styles.eyebrowCompact]}>
-        {t("auth.eyebrow")}
-      </Text>
-      <Text style={[styles.brand, compact && styles.brandCompact]}>
-        SpendWise
-      </Text>
+    <View style={styles.brandRow}>
+      {/* On the narrowest phones the name needs all the space. */}
+      {width >= 360 ? <BrandMark size={compact ? 36 : 56} /> : null}
+      <View style={styles.brandLockup}>
+        <Text style={[styles.eyebrow, compact && styles.eyebrowCompact]}>
+          {t("auth.eyebrow")}
+        </Text>
+        <Text style={[styles.brand, compact && styles.brandCompact]}>
+          SpendWise
+        </Text>
+      </View>
     </View>
   );
 }
@@ -761,6 +765,12 @@ const styles = StyleSheet.create({
     gap: 12,
     minHeight: 40,
   },
+  brandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexShrink: 1,
+    gap: 10,
+  },
   brandLockup: { alignItems: "flex-start", flexShrink: 1 },
   eyebrowCompact: { fontSize: 10, letterSpacing: 1.2 },
   brandCompact: { fontSize: 29, letterSpacing: -0.8 },
@@ -821,15 +831,6 @@ const styles = StyleSheet.create({
     padding: 28,
     gap: 12,
   },
-  brandMark: {
-    width: 48,
-    height: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 16,
-    backgroundColor: "#285c3c",
-  },
-  brandMarkText: { color: "#fff", fontSize: 26, fontWeight: "700" },
   topActions: {
     flexDirection: "row",
     alignItems: "center",
