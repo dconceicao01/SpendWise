@@ -546,6 +546,18 @@ export const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: "#f4f7f4",
   },
+  quickEntry: { gap: 8 },
+  expenseDetails: {
+    minHeight: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    marginTop: 14,
+    padding: 12,
+    borderRadius: 10,
+    backgroundColor: "#f5f7f2",
+  },
   inlineAction: { alignSelf: "flex-start", paddingTop: 12 },
   donutLayout: {
     flexDirection: "row",

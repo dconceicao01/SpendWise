@@ -195,9 +195,6 @@ export function AccountSettings({
       {profile ? (
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>{t("account.profileTitle")}</Text>
-          <Text style={styles.description}>
-            {t("account.profileDescription")}
-          </Text>
           <Text style={styles.label}>{t("account.email")}</Text>
           <Text accessibilityLabel={t("account.email")} style={styles.readOnly}>
             {profile.email ?? "—"}
@@ -270,7 +267,6 @@ export function AccountSettings({
         <Text accessibilityRole="header" style={styles.sectionTitle}>
           {t("account.faq.title")}
         </Text>
-        <Text style={styles.description}>{t("account.faq.description")}</Text>
         <FaqGroup
           title={t("account.faq.groups.budget")}
           expandedFaqItem={expandedFaqItem}
