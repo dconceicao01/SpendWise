@@ -32,9 +32,10 @@ No ambiente server-side do projeto API, configurar `PORT=8080` e valores própri
 - `SUPABASE_ISSUER_URI`
 - `SUPABASE_URL`
 - `SUPABASE_PUBLISHABLE_KEY`
-- `SUPABASE_SECRET_KEY` — chave `sb_secret_...`, estritamente server-side; usada apenas pelo fluxo Auth Admin de eliminação já previsto. Contorna RLS e nunca deve ser exposta ao frontend, logs ou pedidos normais.
+- `SUPABASE_SECRET_KEY` — chave `sb_secret_...`, estritamente server-side; usada apenas pelo fluxo Auth Admin de eliminação já previsto e para guardar o que o banco comunica. Contorna RLS e nunca deve ser exposta ao frontend, logs ou pedidos normais.
 - `SPENDWISE_CORS_ALLOWED_ORIGINS` — origem HTTPS exata do projeto web, sem `*`
 - `SPENDWISE_INVITATION_BASE_URL` — rota HTTPS de aceitação de convites no domínio web
+- `ENABLE_BANKING_APPLICATION_ID` e `ENABLE_BANKING_PRIVATE_KEY` — opcionais, para a [ligação a bancos](bank-connection.md). A chave privada é estritamente server-side.
 
 No projeto web, definir como variáveis de build:
 

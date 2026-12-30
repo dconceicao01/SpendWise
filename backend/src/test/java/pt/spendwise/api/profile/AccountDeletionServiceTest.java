@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.server.ResponseStatusException;
+import pt.spendwise.api.bank.BankService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -24,7 +25,7 @@ class AccountDeletionServiceTest {
     @BeforeEach
     void setUp() {
         repository = mock(AccountDeletionRepository.class);
-        service = new AccountDeletionService(repository);
+        service = new AccountDeletionService(repository, mock(BankService.class));
         request = new DeleteAccountRequest(List.of(new DeleteAccountRequest.OwnerTransfer(
                 UUID.randomUUID(), UUID.randomUUID())));
     }

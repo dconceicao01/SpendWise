@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.IntFunction;
 import org.springframework.stereotype.Service;
+import pt.spendwise.api.bank.BankService;
 import pt.spendwise.api.budget.AllocationSetService;
 import pt.spendwise.api.budget.BudgetCategoryService;
 import pt.spendwise.api.budget.BudgetMovementService;
@@ -41,6 +42,7 @@ public class PersonalDataExportService {
     private final SavingsGoalService savingsGoalService;
     private final BudgetSettlementService settlementService;
     private final DebtService debtService;
+    private final BankService bankService;
 
     public PersonalDataExportService(
             PrivacyExportRepository exportRepository,
@@ -54,7 +56,8 @@ public class PersonalDataExportService {
             ExpenseLabelService expenseLabelService,
             SavingsGoalService savingsGoalService,
             BudgetSettlementService settlementService,
-            DebtService debtService) {
+            DebtService debtService,
+            BankService bankService) {
         this.exportRepository = exportRepository;
         this.budgetService = budgetService;
         this.periodService = periodService;
@@ -67,6 +70,7 @@ public class PersonalDataExportService {
         this.savingsGoalService = savingsGoalService;
         this.settlementService = settlementService;
         this.debtService = debtService;
+        this.bankService = bankService;
     }
 
     public PersonalDataExport exportForCurrentUser() {
@@ -75,7 +79,8 @@ public class PersonalDataExportService {
                 .map(this::exportBudget)
                 .toList();
         DebtListResponse debts = debtService.list();
-        return new PersonalDataExport(Instant.now(), profile, budgets, debts.people(), debts.debts());
+        return new PersonalDataExport(Instant.now(), profile, budgets, debts.people(), debts.debts(),
+                bankService.export());
     }
 
     private BudgetDataExport exportBudget(BudgetResponse budget) {

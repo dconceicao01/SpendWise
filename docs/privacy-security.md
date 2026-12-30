@@ -2,18 +2,20 @@
 
 ## Princípio de implementação
 
-O SpendWise trata dados de conta e informação sobre hábitos de orçamento e valores registados. Tratar estes dados como confidenciais, mesmo sem integração bancária. Aplicar minimização, finalidade explícita, privacidade por defeito, controlo de acesso e segurança desde a conceção.
+O SpendWise trata dados de conta e informação sobre hábitos de orçamento e valores registados. Tratar estes dados como confidenciais, com ou sem ligação a um banco. Aplicar minimização, finalidade explícita, privacidade por defeito, controlo de acesso e segurança desde a conceção.
 
 Esta página traduz requisitos em controlos de produto e engenharia; não certifica conformidade. A entidade que operar o serviço tem de identificar o responsável pelo tratamento, finalidades e bases legais, informar as pessoas, estabelecer contratos, atender direitos e avaliar riscos reais. Obter revisão jurídica/DPO antes de produção.
 
 Metas e reservas de poupança são dados pessoais sobre hábitos de orçamento, mesmo sendo valores virtuais. São visíveis apenas aos membros ativos do orçamento, incluídas na exportação de dados e preservadas com o histórico partilhado enquanto o orçamento existir; não devem ser incluídas em analytics, notificações ou logs operacionais.
+
+A [ligação a contas bancárias](bank-connection.md) lê movimentos reais, que podem revelar saúde, crenças ou relações. São visíveis apenas à própria pessoa até ela os confirmar, e o IBAN não é guardado. Está limitada às contas de quem opera o projeto: abrir a outras pessoas exige primeiro contrato com o fornecedor, base legal, aviso de privacidade e AIPD.
 
 ## Matriz de controlo
 
 | Área | Requisito de produto/engenharia | Evidência antes de produção |
 |---|---|---|
 | Finalidade e base legal | Registar finalidade e base legal para cada operação. Consentimento é usado quando essa é a base adequada e deve ser específico, informado e revogável; não marcar todo o tratamento como “consentimento”. | Registo de atividades, mapa de dados, avisos e consentimentos versionados. |
-| Minimização e privacidade por defeito | Recolher e-mail e nome obrigatório; telefone é opcional e apenas necessário se for usado para MFA por SMS. Orçamentos são privados por defeito; partilha só após convite aceite; email do destinatário de convite é removido após aceitação/revogação e convites expirados são apagados 30 dias depois; não pedir morada, dados bancários ou cartões no MVP sem finalidade aprovada. | Inventário de campos, definições de privacidade, rotina `pg_cron` e revisão dos ecrãs/formulários. |
+| Minimização e privacidade por defeito | Recolher e-mail e nome obrigatório; telefone é opcional e apenas necessário se for usado para MFA por SMS. Orçamentos são privados por defeito; partilha só após convite aceite; email do destinatário de convite é removido após aceitação/revogação e convites expirados são apagados 30 dias depois; não pedir morada ou cartões no MVP sem finalidade aprovada; dados bancários só na ligação a contas próprias, aprovada pelo dono do projeto. | Inventário de campos, definições de privacidade, rotina `pg_cron` e revisão dos ecrãs/formulários. |
 | Transparência | Informar identidade/contacto do responsável, finalidades, bases legais, destinatários/subprocessadores, transferências, prazos de retenção, direitos e como reclamar junto da autoridade competente. | Aviso de privacidade revisto juridicamente e acessível no registo e na aplicação. |
 | Direitos das pessoas | Fluxo autenticado para acesso/exportação, retificação, apagamento, limitação/oposição quando aplicáveis e retirada de consentimento; verificar identidade de modo proporcional e registar atendimento. Ao apagar conta, eliminar orçamento pessoal em transação ordenada; nos partilhados, transferir propriedade quando necessário, retirar membership e pseudonimizar autoria, preservando o histórico comum acordado. Só depois remover a identidade Auth. Dados pseudonimizados continuam sujeitos a avaliação de finalidade e retenção. | Testes de exportação/eliminação, procedimento operacional, SLA interno e registo de pedidos. |
 | Retenção | Definir prazo por categoria de dados e finalidade. Eliminar ou anonimizar quando já não necessário; documentar exceções legais. Definir quando cópias de segurança expiram e o que significa eliminação nelas. | Tabela de retenção aprovada, tarefas de limpeza e teste de restauro/expiração. |

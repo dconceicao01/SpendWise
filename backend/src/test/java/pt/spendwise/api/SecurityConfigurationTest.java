@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -62,6 +63,16 @@ class SecurityConfigurationTest {
     @Test
     void rejectsRequestsWithoutBearerToken() throws Exception {
         mockMvc.perform(get("/api/v1/protected-resource"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void letsOnlyTheScheduledBankUpdateInWithoutAPerson() throws Exception {
+        // It reaches the service, which has no bank keys in this test.
+        mockMvc.perform(post("/api/v1/bank/scheduled-update")
+                        .contentType("application/json").content("{\"token\":\"x\"}"))
+                .andExpect(status().isServiceUnavailable());
+        mockMvc.perform(post("/api/v1/bank/refresh"))
                 .andExpect(status().isUnauthorized());
     }
 

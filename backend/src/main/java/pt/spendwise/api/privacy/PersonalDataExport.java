@@ -11,7 +11,9 @@ public record PersonalDataExport(
         ExportProfile profile,
         List<BudgetDataExport> budgets,
         @JsonProperty("debt_people") List<DebtPerson> debtPeople,
-        List<Debt> debts) {
+        List<Debt> debts,
+        /** Null while bank connections are not available. */
+        @JsonProperty("bank_data") Object bankData) {
 
     public PersonalDataExport {
         budgets = List.copyOf(budgets);
