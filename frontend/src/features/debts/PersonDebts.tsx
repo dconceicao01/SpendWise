@@ -10,6 +10,7 @@ import {
 } from "@/features/budget/workspace/WorkspaceUi";
 import { styles } from "@/features/budget/workspace/styles";
 import { today } from "@/features/budget/workspace/workspace-rules";
+import { MbWayPayment } from "@/features/mbway/MbWayPayment";
 import {
   spendwiseApi,
   type Debt,
@@ -221,9 +222,10 @@ function BalanceCard({
 }) {
   const { t } = useTranslation();
   const balanceText = useBalanceText();
+  const iOwe = balance.amount < 0;
   const pay = (token: string, payment: { amount: number; paid_on: string }) =>
     spendwiseApi.recordDebtPersonPayment(token, person.id, {
-      direction: balance.amount < 0 ? "I_OWE" : "OWED_TO_ME",
+      direction: iOwe ? "I_OWE" : "OWED_TO_ME",
       currency_code: balance.currency,
       ...payment,
     });
@@ -249,13 +251,29 @@ function BalanceCard({
           <PaymentForm
             currency={balance.currency}
             debts={debts}
+            payTo={iOwe ? person.name : undefined}
             remaining={Math.abs(balance.amount)}
             onClose={onClose}
             onSave={pay}
           />
         </>
       ) : (
-        <SecondaryActionButton label={t("debts.settleUp")} onPress={onPay} />
+        <>
+          {iOwe ? (
+            <MbWayPayment
+              amount={-balance.amount}
+              currency={balance.currency}
+              disabled={debts.isSaving}
+              name={person.name}
+              onPaid={(amount) =>
+                void debts.change((token) =>
+                  pay(token, { amount, paid_on: today() }),
+                )
+              }
+            />
+          ) : null}
+          <SecondaryActionButton label={t("debts.settleUp")} onPress={onPay} />
+        </>
       )}
     </View>
   );

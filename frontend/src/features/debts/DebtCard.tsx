@@ -123,6 +123,7 @@ export function DebtCard({
         <PaymentForm
           currency={debt.currency_code}
           debts={debts}
+          payTo={debt.direction === "I_OWE" ? debt.person_name : undefined}
           remaining={debt.remaining}
           onClose={close}
           onSave={(token, payment) =>
