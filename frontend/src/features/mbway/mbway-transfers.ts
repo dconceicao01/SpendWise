@@ -11,10 +11,10 @@ export function typedAmount(amount: number, language: string) {
 }
 
 /**
- * What one person has to pay, and to whom, for everybody's balance to reach
- * zero: whoever owes the most pays whoever is owed the most.
+ * What one person has to pay or receive for everybody's balance to reach zero:
+ * whoever owes the most pays whoever is owed the most.
  */
-export function transfersFrom(
+export function transfersOf(
   memberId: string,
   balances: { memberId: string; balance: number }[],
 ) {
@@ -29,15 +29,19 @@ export function transfersFrom(
     Math.abs(b.left) - Math.abs(a.left) || (a.memberId < b.memberId ? -1 : 1);
   const debtors = inUnits.filter((item) => item.left < 0).sort(bySize);
   const creditors = inUnits.filter((item) => item.left > 0).sort(bySize);
-  const transfers: { to: string; amount: number }[] = [];
+  const transfers: { from: string; to: string; amount: number }[] = [];
   for (const debtor of debtors) {
     for (const creditor of creditors) {
       const units = Math.min(-debtor.left, creditor.left);
       if (units <= 0) continue;
       debtor.left += units;
       creditor.left -= units;
-      if (debtor.memberId === memberId)
-        transfers.push({ to: creditor.memberId, amount: units / 10_000 });
+      if ([debtor.memberId, creditor.memberId].includes(memberId))
+        transfers.push({
+          from: debtor.memberId,
+          to: creditor.memberId,
+          amount: units / 10_000,
+        });
     }
   }
   return transfers;

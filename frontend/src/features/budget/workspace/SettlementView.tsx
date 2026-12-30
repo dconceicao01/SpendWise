@@ -102,9 +102,9 @@ function Suggestions({ workspace }: Props) {
     settlement,
   } = workspace.settlement;
   const suggestions = settlement?.suggestions ?? [];
-  // Only who has to pay can do it, and a viewer can't record it afterwards.
+  // Only who pays or receives uses MB WAY, and a viewer can't record it after.
   const isMine = (item: SettlementTransfer) =>
-    item.from_member_id === myMemberId &&
+    [item.from_member_id, item.to_member_id].includes(myMemberId) &&
     canSettle(item.from_member_id, item.to_member_id);
   return (
     <View style={styles.card}>
@@ -140,10 +140,16 @@ function Suggestions({ workspace }: Props) {
           </View>
           {isMine(item) ? (
             <MbWayPayment
+              key={item.amount}
               amount={item.amount}
               currency={currency}
               disabled={workspace.feedback.isSaving}
-              name={memberName(item.to_member_id)}
+              isRequest={item.to_member_id === myMemberId}
+              name={memberName(
+                item.to_member_id === myMemberId
+                  ? item.from_member_id
+                  : item.to_member_id,
+              )}
               onPaid={(amount) => void recordPaid({ ...item, amount })}
             />
           ) : null}

@@ -132,10 +132,12 @@
   },
   "mbway": {
     "open": "Copiar valor e abrir MB WAY",
+    "request": "Copiar valor e pedir no MB WAY",
     "copied": "{{amount}} copiado.",
     "copyError": "Não foi possível copiar. O valor é {{amount}}.",
     "openError": "Não foi possível abrir o MB WAY. O valor é {{amount}}.",
     "paid": "Já pagaste {{amount}} a {{name}}?",
+    "received": "Já recebeste {{amount}} de {{name}}?",
     "yes": "Sim, registar",
     "notYet": "Ainda não"
   },

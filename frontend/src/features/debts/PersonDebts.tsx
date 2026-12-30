@@ -251,7 +251,8 @@ function BalanceCard({
           <PaymentForm
             currency={balance.currency}
             debts={debts}
-            payTo={iOwe ? person.name : undefined}
+            isReceiving={!iOwe}
+            name={person.name}
             remaining={Math.abs(balance.amount)}
             onClose={onClose}
             onSave={pay}
@@ -259,19 +260,19 @@ function BalanceCard({
         </>
       ) : (
         <>
-          {iOwe ? (
-            <MbWayPayment
-              amount={-balance.amount}
-              currency={balance.currency}
-              disabled={debts.isSaving}
-              name={person.name}
-              onPaid={(amount) =>
-                void debts.change((token) =>
-                  pay(token, { amount, paid_on: today() }),
-                )
-              }
-            />
-          ) : null}
+          <MbWayPayment
+            key={balance.amount}
+            amount={Math.abs(balance.amount)}
+            currency={balance.currency}
+            disabled={debts.isSaving}
+            isRequest={!iOwe}
+            name={person.name}
+            onPaid={(amount) =>
+              void debts.change((token) =>
+                pay(token, { amount, paid_on: today() }),
+              )
+            }
+          />
           <SecondaryActionButton label={t("debts.settleUp")} onPress={onPay} />
         </>
       )}

@@ -262,20 +262,39 @@ it("keeps the payment in the form when it could not be recorded", async () => {
   expect(screen.getByLabelText("settlement.amount").props.value).toBe("40");
 });
 
-it("offers MB WAY only to who has to pay, in euros", async () => {
+it("asks for the money in MB WAY when somebody else has to pay", async () => {
+  mockCopy.mockResolvedValue(true);
+  shareHousehold(mockFake);
+  await open();
+  await press("mobileNav.more");
+  await press("settlement.title");
+  expect(screen.queryByText("mbway.open")).toBeNull();
+  await press("mbway.request");
+  expect(mockCopy).toHaveBeenLastCalledWith("40.00");
+  expect(screen.getByText("mbway.received")).toBeTruthy();
+  await press("mbway.yes");
+  expect(mockFake.callsTo("recordSettlement")).toEqual([
+    ["home", { from_member_id: "rui", to_member_id: "me", amount: 40 }],
+  ]);
+});
+
+it("offers MB WAY only in euros, and not for payments between others", async () => {
   await openWithDebt("GBP");
   expect(screen.getByText("settlement.useSuggestion")).toBeTruthy();
-  expect(screen.queryByText("mbway.open")).toBeNull();
+  expect(screen.queryByText(/^mbway/)).toBeNull();
   await screen.unmount();
 
   mockFake = createFakeApi();
   seedHousehold(mockFake);
   shareHousehold(mockFake);
+  mockFake.state.settlement!.suggestions = [
+    { from_member_id: "rui", to_member_id: "eva", amount: 40 },
+  ];
   await open();
   await press("mobileNav.more");
   await press("settlement.title");
   expect(screen.getByText("settlement.useSuggestion")).toBeTruthy();
-  expect(screen.queryByText("mbway.open")).toBeNull();
+  expect(screen.queryByText(/^mbway/)).toBeNull();
 });
 
 it("changes who paid a recorded expense", async () => {

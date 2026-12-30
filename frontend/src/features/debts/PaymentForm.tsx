@@ -21,15 +21,18 @@ import type { Debts } from "./useDebts";
 export function PaymentForm({
   currency,
   debts,
-  payTo,
+  isReceiving,
+  name,
   remaining,
   onClose,
   onSave,
 }: {
   currency: string;
   debts: Debts;
-  /** Who receives it, when the person is the one who pays. */
-  payTo?: string;
+  /** The other person is the one who pays. */
+  isReceiving: boolean;
+  /** The other person. */
+  name: string;
   /** The most that can be paid. */
   remaining: number;
   onClose: () => void;
@@ -77,14 +80,14 @@ export function PaymentForm({
         style={[styles.input, error ? styles.inputInvalid : null]}
         value={amount}
       />
-      {payTo && typed <= remaining ? (
-        // Another amount has to be copied again.
+      {typed <= remaining ? (
         <MbWayPayment
           key={typed}
           amount={typed}
           currency={currency}
           disabled={debts.isSaving}
-          name={payTo}
+          isRequest={isReceiving}
+          name={name}
           onPaid={save}
         />
       ) : null}
