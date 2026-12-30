@@ -39,9 +39,13 @@ export function WorkspaceNavigation({
   return (
     <TabBar
       colors={modeColors.budget}
-      // Every other screen is opened from "More".
       current={
-        current === "profile" || mainViews.includes(current) ? current : "more"
+        current === "profile" || mainViews.includes(current)
+          ? current
+          : // Opened from "Home". Every other screen is opened from "More".
+            current === "bank"
+            ? "dashboard"
+            : "more"
       }
       onSelect={onSelect}
       tabs={tabs}

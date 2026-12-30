@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { BankSettings } from "@/features/bank/BankSettings";
 import { MfaSettings } from "@/features/mfa/MfaPanel";
 import {
   spendwiseApi,
@@ -191,6 +192,8 @@ export function AccountSettings({
           {notice}
         </Text>
       ) : null}
+
+      <BankSettings accessToken={accessToken} />
 
       {profile ? (
         <View style={styles.card}>

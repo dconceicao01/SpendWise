@@ -63,6 +63,7 @@ const titles = {
   add: "mobileNav.add",
   statistics: "dashboard.statisticsTitle",
   more: "mobileNav.more",
+  bank: "bank.toConfirm",
   settlement: "settlement.title",
   debts: "debts.title",
   members: "more.members",
@@ -97,10 +98,15 @@ export function ViewTitle({ workspace }: { workspace: BudgetWorkspaceState }) {
         }
       : mainViews.includes(view)
         ? null
-        : {
-            title: t("mobileNav.more"),
-            onPress: () => workspace.actions.openDestination("more"),
-          };
+        : view === "bank"
+          ? {
+              title: t("mobileNav.home"),
+              onPress: () => workspace.actions.openDestination("dashboard"),
+            }
+          : {
+              title: t("mobileNav.more"),
+              onPress: () => workspace.actions.openDestination("more"),
+            };
   return (
     <>
       {back ? (

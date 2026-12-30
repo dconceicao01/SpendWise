@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { LeftAfterConfirming, WaitingCard } from "@/features/bank/WaitingCard";
 import { formatPeriod } from "@/features/budget/format-date";
 import { listMovements } from "@/features/budget/movement-list";
 import {
@@ -28,6 +29,7 @@ export function DashboardView({
 }) {
   return (
     <>
+      <WaitingCard onOpen={() => workspace.actions.openDestination("bank")} />
       <LeftToSpend workspace={workspace} />
       <OwedCards workspace={workspace} />
       <PeriodCategories workspace={workspace} />
@@ -39,7 +41,7 @@ export function DashboardView({
 function LeftToSpend({ workspace }: { workspace: BudgetWorkspaceState }) {
   const { t, i18n } = useTranslation();
   const { formatAmount } = workspace.format;
-  const { selectedPeriod } = workspace.data;
+  const { selectedBudget, selectedPeriod } = workspace.data;
   const {
     periodIncomeTotal,
     periodRemaining,
@@ -88,6 +90,14 @@ function LeftToSpend({ workspace }: { workspace: BudgetWorkspaceState }) {
             amount: formatAmount.format(savingsPeriodReservedTotal),
           })}
         </Text>
+      ) : null}
+      {periodStatisticsReady && selectedBudget ? (
+        <LeftAfterConfirming
+          budgetId={selectedBudget.id}
+          currency={selectedBudget.currency_code}
+          left={left}
+          period={selectedPeriod}
+        />
       ) : null}
     </View>
   );

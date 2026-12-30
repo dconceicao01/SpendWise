@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useAndroidBack } from "@/lib/use-android-back";
 import { AccountSettings } from "@/features/profile/AccountSettings";
+import { ToConfirm } from "@/features/bank/ToConfirm";
+import { useBankRequest } from "@/features/bank/useBankRequest";
 import { DebtsWorkspace } from "@/features/debts/DebtsWorkspace";
 import { useWidget } from "@/features/widget/useWidget";
 import { ExpenseDestination } from "@/features/modes/ExpenseDestination";
@@ -74,6 +77,8 @@ export function BudgetWorkspace({
   const isBudgetFormOpen = isCreatingBudget || Boolean(editingBudgetId);
   useAndroidBack(goBack);
   useWidget(workspace);
+  useBankRequest(workspace);
+  const [isBankDetailOpen, setIsBankDetailOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -146,7 +151,9 @@ export function BudgetWorkspace({
           userEmail={userEmail}
         />
         {!hasBottomMenu && !isBudgetFormOpen ? navigation : null}
-        {!isBudgetFormOpen ? <ViewTitle workspace={workspace} /> : null}
+        {!isBudgetFormOpen && !isBankDetailOpen ? (
+          <ViewTitle workspace={workspace} />
+        ) : null}
         {notice && !budgetLoadFailed ? (
           <Text
             accessibilityLiveRegion="polite"
@@ -167,6 +174,13 @@ export function BudgetWorkspace({
           <BudgetFormView workspace={workspace} />
         ) : workspaceView === "more" ? (
           <MoreView workspace={workspace} />
+        ) : workspaceView === "bank" ? (
+          // The list can have transactions of every budget.
+          <ToConfirm
+            accessToken={accessToken}
+            onOpenDetails={setIsBankDetailOpen}
+            registerCloseForm={registerCloseForm}
+          />
         ) : workspaceView === "debts" ? (
           // Debts do not belong to a budget, so they need none.
           <DebtsWorkspace
