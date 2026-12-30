@@ -130,6 +130,15 @@
     "recurringFromPot": "Cada despesa recorrente começa como paga do fundo comum. Podes mudar quem pagou depois de ficar registada.",
     "recordOther": "Registar outro pagamento"
   },
+  "mbway": {
+    "open": "Copiar valor e abrir MB WAY",
+    "copied": "{{amount}} copiado.",
+    "copyError": "Não foi possível copiar. O valor é {{amount}}.",
+    "openError": "Não foi possível abrir o MB WAY. O valor é {{amount}}.",
+    "paid": "Já pagaste {{amount}} a {{name}}?",
+    "yes": "Sim, registar",
+    "notYet": "Ainda não"
+  },
   "debts": {
     "title": "Dívidas",
     "intro": "Só tu vês esta lista.",

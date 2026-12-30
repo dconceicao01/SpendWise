@@ -18,6 +18,13 @@ pagamentos são feitos fora do SpendWise.
    Pode ser anulado, e fica no histórico como anulado.
 5. Nas despesas já registadas, o autor ou o dono pode alterar quem pagou.
 
+Quem tem a pagar, em euros e no telemóvel, vê também **Copiar valor e abrir MB
+WAY**. O valor fica copiado; a pessoa escolhe a quem paga e cola-o no MB WAY. O
+SpendWise não envia nada ao MB WAY nem sabe se o pagamento foi feito, por isso
+pergunta antes de o registar. Na aplicação Android o MB WAY abre diretamente; no
+site e em iPhone abre a página do MB WAY na loja, que tem o botão para o abrir,
+porque o MB WAY não publica uma ligação para isso.
+
 Os saldos somam todos os períodos. Uma correção ligada à despesa altera as partes
 em proporção. As despesas sincronizadas de uma viagem ficam de fora, porque são
 acertadas na viagem. Quem sai do orçamento mantém o saldo até ser acertado.

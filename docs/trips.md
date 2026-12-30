@@ -21,6 +21,8 @@ sempre a que orçamento ou viagem ela vai ser adicionada.
 4. Consulta os saldos, regista acertos e consulta as estatísticas: a tua parte
    ou o grupo, média por dia, dia a dia, categorias, maiores despesas, parte de
    cada pessoa e comparação com outras viagens na mesma moeda.
+   Nos saldos, quem tem a pagar pode copiar o valor e abrir o MB WAY (ver
+   [contas de um orçamento partilhado](shared-balances.md)).
 5. Cada participante pode ligar um orçamento pessoal, ou pode ser ligado um
    orçamento partilhado. A moeda tem de coincidir. É necessário selecionar uma
    categoria e um tipo de despesa existente. O pessoal recebe a quota do

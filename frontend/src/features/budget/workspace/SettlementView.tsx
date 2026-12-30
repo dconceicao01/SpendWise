@@ -8,7 +8,9 @@ import {
   InlineLoadFailure,
   SecondaryActionButton,
 } from "./WorkspaceUi";
+import { MbWayPayment } from "@/features/mbway/MbWayPayment";
 import { styles } from "./styles";
+import type { SettlementTransfer } from "@/lib/spendwise-api";
 import type { BudgetWorkspaceState } from "./useBudgetWorkspace";
 
 type Props = { workspace: BudgetWorkspaceState };
@@ -89,9 +91,21 @@ function Balances({ workspace }: Props) {
 
 function Suggestions({ workspace }: Props) {
   const { t } = useTranslation();
-  const { canSettle, chooseSuggestion, formatAmount, memberName, settlement } =
-    workspace.settlement;
+  const {
+    canSettle,
+    chooseSuggestion,
+    currency,
+    formatAmount,
+    memberName,
+    myMemberId,
+    recordPaid,
+    settlement,
+  } = workspace.settlement;
   const suggestions = settlement?.suggestions ?? [];
+  // Only who has to pay can do it, and a viewer can't record it afterwards.
+  const isMine = (item: SettlementTransfer) =>
+    item.from_member_id === myMemberId &&
+    canSettle(item.from_member_id, item.to_member_id);
   return (
     <View style={styles.card}>
       <Text style={styles.sectionTitle}>{t("settlement.suggestions")}</Text>
@@ -101,25 +115,38 @@ function Suggestions({ workspace }: Props) {
       {suggestions.map((item) => (
         <View
           key={`${item.from_member_id}-${item.to_member_id}`}
-          style={styles.entry}
+          style={isMine(item) ? styles.entryGroup : null}
         >
-          <View style={styles.entryText}>
-            <Text style={styles.entryTitle}>
-              {t("settlement.transfer", {
-                from: memberName(item.from_member_id),
-                to: memberName(item.to_member_id),
-              })}
-            </Text>
-            {canSettle(item.from_member_id, item.to_member_id) ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => chooseSuggestion(item)}
-              >
-                <Text style={styles.link}>{t("settlement.useSuggestion")}</Text>
-              </Pressable>
-            ) : null}
+          <View style={[styles.entry, isMine(item) && styles.entryOpen]}>
+            <View style={styles.entryText}>
+              <Text style={styles.entryTitle}>
+                {t("settlement.transfer", {
+                  from: memberName(item.from_member_id),
+                  to: memberName(item.to_member_id),
+                })}
+              </Text>
+              {canSettle(item.from_member_id, item.to_member_id) ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => chooseSuggestion(item)}
+                >
+                  <Text style={styles.link}>
+                    {t("settlement.useSuggestion")}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+            <Text style={styles.entryAmount}>{formatAmount(item.amount)}</Text>
           </View>
-          <Text style={styles.entryAmount}>{formatAmount(item.amount)}</Text>
+          {isMine(item) ? (
+            <MbWayPayment
+              amount={item.amount}
+              currency={currency}
+              disabled={workspace.feedback.isSaving}
+              name={memberName(item.to_member_id)}
+              onPaid={(amount) => void recordPaid({ ...item, amount })}
+            />
+          ) : null}
         </View>
       ))}
     </View>

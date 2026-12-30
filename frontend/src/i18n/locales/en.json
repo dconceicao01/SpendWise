@@ -130,6 +130,15 @@
     "recurringFromPot": "Each recurring expense starts as paid from the shared pot. You can change who paid it once it is recorded.",
     "recordOther": "Record another payment"
   },
+  "mbway": {
+    "open": "Copy amount and open MB WAY",
+    "copied": "{{amount}} copied.",
+    "copyError": "Could not copy. The amount is {{amount}}.",
+    "openError": "Could not open MB WAY. The amount is {{amount}}.",
+    "paid": "Have you paid {{amount}} to {{name}}?",
+    "yes": "Yes, record it",
+    "notYet": "Not yet"
+  },
   "debts": {
     "title": "Debts",
     "intro": "Only you can see this list.",
