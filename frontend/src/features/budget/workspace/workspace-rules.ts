@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { amountUnits } from "@/lib/money";
 import {
   SpendWiseApiError,
   type AllocationSet,
@@ -36,11 +37,11 @@ export const today = () => {
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 export const initialListLimit = 10;
 
-export function numberValue(value: string) {
-  const normalized = value.trim().replace(",", ".");
-  if (!/^\d{1,15}(\.\d{1,4})?$/.test(normalized)) return null;
-  const parsed = Number(normalized);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+/** A typed amount above zero, or null when the currency has no such amount. */
+export function numberValue(value: string, currency: string) {
+  return amountUnits(value, currency)
+    ? Number(value.trim().replace(",", "."))
+    : null;
 }
 
 export function isValidDate(value: string) {

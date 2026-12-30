@@ -29,7 +29,7 @@ export function SavingsGoalsView({
     isSaving,
     notice,
   } = workspace.feedback;
-  const { archivedSavingsGoals, savingsGoals } = workspace.data;
+  const { archivedSavingsGoals, savingsGoals, selectedBudget } = workspace.data;
   const {
     availableToReserve,
     hasMoreSavingsReservations,
@@ -73,6 +73,7 @@ export function SavingsGoalsView({
       goal.automatic_percentage,
       goal.target_amount,
       confirmed,
+      selectedBudget?.currency_code ?? "EUR",
     );
   }
 

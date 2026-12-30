@@ -48,6 +48,7 @@ it("checks custom amounts without rounding errors", () => {
     },
   });
   expect(custom("0.1", "0.1")).toEqual({ error: "sum" });
+  expect(custom("0.105", "0.195")).toEqual({ error: "sum" });
   expect(custom("0.1", "0.2", "x")).toEqual({ error: "sum" });
   expect(toPayment({ ...split, participantIds: [] }, 1, "EUR")).toEqual({
     error: "participants",

@@ -1,3 +1,4 @@
+import { amountUnits, currencyDecimals } from "@/lib/money";
 import type { ExpensePayment, ExpensePaymentInput } from "@/lib/spendwise-api";
 
 // Integer ten-thousandths match the database's numeric(19,4) scale.
@@ -15,11 +16,7 @@ export type SplitError = "participants" | "sum";
 
 /** The smallest amount of a currency, in ten-thousandths. */
 function smallestUnit(currency: string) {
-  const { maximumFractionDigits = 2 } = new Intl.NumberFormat("en", {
-    style: "currency",
-    currency,
-  }).resolvedOptions();
-  return Math.max(1, scale / 10 ** maximumFractionDigits);
+  return Math.max(1, scale / 10 ** currencyDecimals(currency));
 }
 
 /** Splits to the cent. The payer is the first to take a cent that is left over. */
@@ -43,12 +40,8 @@ export function splitEqually(
     .filter((share) => share.amount > 0);
 }
 
-function shareUnits(value: string | undefined) {
-  const normalized = (value ?? "").trim().replace(",", ".");
-  if (!normalized) return 0;
-  return /^\d{1,10}(\.\d{1,4})?$/.test(normalized)
-    ? toUnits(Number(normalized))
-    : null;
+function shareUnits(value: string | undefined, currency: string) {
+  return value?.trim() ? amountUnits(value, currency) : 0;
 }
 
 /** What to send to the API, null for the shared pot, or why it is not valid. */
@@ -66,7 +59,7 @@ export function toPayment(
   }
   const values = participantIds.map((memberId) => ({
     memberId,
-    units: shareUnits(customAmounts[memberId]),
+    units: shareUnits(customAmounts[memberId], currency),
   }));
   const total = values.reduce(
     (sum, value) => sum + (value.units ?? Number.NaN),

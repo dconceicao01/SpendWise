@@ -304,7 +304,7 @@ function NewExpenseSplit({
   if (!isAvailable) return null;
   return (
     <ExpenseSplitFields
-      amount={numberValue(amount)}
+      amount={numberValue(amount, workspace.settlement.currency)}
       error={fieldErrors.expenseSplit}
       split={newSplit}
       workspace={workspace}

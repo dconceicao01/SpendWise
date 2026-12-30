@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { currencyDecimals } from "@/lib/money";
 import { spendwiseApi, type SavingsGoal } from "@/lib/spendwise-api";
 import type { AnnualStatistics } from "./useAnnualStatistics";
 import type { BudgetData } from "./useBudgetData";
@@ -42,7 +43,9 @@ export function useSavings({
     selectedBudgetId,
     selectedPeriodId,
     setSavingsGoalTotals,
+    selectedBudget,
   } = data;
+  const currency = selectedBudget?.currency_code ?? "EUR";
   const {
     availableToReserve,
     setHasMoreSavingsReservations,
@@ -147,7 +150,7 @@ export function useSavings({
 
   async function submitSavingsGoal() {
     if (!selectedBudgetId) return;
-    const parsedTarget = numberValue(savingsGoalTarget);
+    const parsedTarget = numberValue(savingsGoalTarget, currency);
     const parsedPercent = savingsGoalAutoPercent.trim()
       ? Number(savingsGoalAutoPercent.replace(",", "."))
       : null;
@@ -156,7 +159,9 @@ export function useSavings({
       errors.savingsGoalName = t("savings.goalNameRequired");
     }
     if (savingsGoalTarget.trim() && parsedTarget === null) {
-      errors.savingsGoalTarget = t("savings.targetAmountInvalid");
+      errors.savingsGoalTarget = t("savings.targetAmountInvalid", {
+        decimals: currencyDecimals(currency),
+      });
     }
     if (
       parsedPercent === null ||
@@ -289,11 +294,13 @@ export function useSavings({
   async function submitSavingsReservation() {
     if (!selectedBudgetId || !selectedPeriodId || !savingsReservationGoalId)
       return;
-    const parsedAmount = numberValue(savingsReservationAmount);
+    const parsedAmount = numberValue(savingsReservationAmount, currency);
     if (!parsedAmount) {
       setFieldErrors((current) => ({
         ...current,
-        savingsReservationAmount: t("savings.reservationAmountInvalid"),
+        savingsReservationAmount: t("savings.reservationAmountInvalid", {
+          decimals: currencyDecimals(currency),
+        }),
       }));
       setIsError(false);
       setNotice("");
