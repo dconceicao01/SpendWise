@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import pt.spendwise.api.bank.BankService;
 import pt.spendwise.api.budget.AllocationSetService;
 import pt.spendwise.api.budget.BudgetCategoryService;
 import pt.spendwise.api.budget.BudgetMovementService;
@@ -77,7 +78,7 @@ class PersonalDataExportServiceTest {
         when(debtService.list()).thenReturn(new DebtListResponse(false, List.of(), List.of()));
         service = new PersonalDataExportService(exportRepository, budgetService, periodService, categoryService,
                 allocationService, movementService, scheduleService, expenseScheduleService, expenseLabelService,
-                savingsGoalService, settlementService, debtService);
+                savingsGoalService, settlementService, debtService, mock(BankService.class));
     }
 
     @Test
