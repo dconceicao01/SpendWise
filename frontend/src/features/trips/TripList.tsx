@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { TabIcon } from "@/features/budget/workspace/TabIcon";
 import { modeColors } from "@/features/modes/mode-colors";
+import type { TripSummary } from "./trip-api";
 import { useTripCopy } from "./trip-copy";
 import type { useTripMoney } from "./trip-money-format";
 import { TripButton, TripField, tripStyles as s } from "./TripUi";
@@ -20,47 +21,65 @@ export function TripList({
 }) {
   const c = useTripCopy();
   const { busy, list, openTrip } = trips;
+  const [showArchived, setShowArchived] = useState(false);
   if (creating)
     return (
       <TripCreateForm trips={trips} onClose={() => onCreatingChange(false)} />
     );
-  if (!list.length)
-    return (
-      <View style={[s.card, { alignItems: "flex-start", padding: 24 }]}>
-        <View style={s.emptyIcon}>
-          <TabIcon name="trip" color={modeColors.trips.strong} size={28} />
-        </View>
-        <Text style={s.heading}>{c.empty}</Text>
-        <Text style={s.text}>{c.emptyHint}</Text>
-        <TripButton selected onPress={() => onCreatingChange(true)}>
-          {c.create}
-        </TripButton>
+  const active = list.filter((trip) => !trip.archivedAt);
+  const archived = list.filter((trip) => trip.archivedAt);
+  const renderTrip = (trip: TripSummary) => (
+    <Pressable
+      key={trip.id}
+      accessibilityRole="button"
+      disabled={busy}
+      onPress={() => void openTrip(trip.id)}
+      style={s.tripItem}
+    >
+      <View style={s.tripItemText}>
+        <Text style={s.heading}>{trip.name}</Text>
+        <Text style={s.muted}>
+          {trip.memberCount} {trip.memberCount === 1 ? c.person : c.people}
+        </Text>
       </View>
-    );
+      <Text style={s.heading}>{money(trip.total, trip.currency)}</Text>
+    </Pressable>
+  );
   return (
     <>
-      {list.map((trip) => (
-        <Pressable
-          key={trip.id}
-          accessibilityRole="button"
-          disabled={busy}
-          onPress={() => void openTrip(trip.id)}
-          style={s.tripItem}
-        >
-          <View style={s.tripItemText}>
-            <Text style={s.heading}>{trip.name}</Text>
-            <Text style={s.muted}>
-              {trip.memberCount} {trip.memberCount === 1 ? c.person : c.people}
-            </Text>
+      {active.length ? (
+        <>
+          {active.map(renderTrip)}
+          <View style={s.row}>
+            <TripButton selected onPress={() => onCreatingChange(true)}>
+              {c.create}
+            </TripButton>
           </View>
-          <Text style={s.heading}>{money(trip.total, trip.currency)}</Text>
-        </Pressable>
-      ))}
-      <View style={s.row}>
-        <TripButton selected onPress={() => onCreatingChange(true)}>
-          {c.create}
-        </TripButton>
-      </View>
+        </>
+      ) : (
+        <View style={[s.card, { alignItems: "flex-start", padding: 24 }]}>
+          <View style={s.emptyIcon}>
+            <TabIcon name="trip" color={modeColors.trips.strong} size={28} />
+          </View>
+          <Text style={s.heading}>{c.empty}</Text>
+          <Text style={s.text}>{c.emptyHint}</Text>
+          <TripButton selected onPress={() => onCreatingChange(true)}>
+            {c.create}
+          </TripButton>
+        </View>
+      )}
+      {archived.length ? (
+        <>
+          <View style={s.row}>
+            <TripButton onPress={() => setShowArchived((shown) => !shown)}>
+              {showArchived
+                ? c.hideArchived
+                : `${c.archivedTrips} (${archived.length})`}
+            </TripButton>
+          </View>
+          {showArchived ? archived.map(renderTrip) : null}
+        </>
+      ) : null}
     </>
   );
 }

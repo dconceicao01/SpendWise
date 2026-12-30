@@ -1447,6 +1447,176 @@ test("shows a trip invitation as a QR code only when asked", async ({
   await expect.poll(() => copiedText(page)).toContain("#token=trip-2");
 });
 
+test("deletes, archives, restores and leaves trips", async ({ page }) => {
+  await enableEnglish(page);
+  await mockSignIn(page);
+  await mockBudgetApi(page);
+  type Trip = {
+    id: string;
+    name: string;
+    role: string;
+    archivedAt: string | null;
+    canDelete: boolean;
+    balance: number;
+    expenses: { id: string; description: string; shares: unknown[] }[];
+  };
+  const expense = (id: string, description: string, otherId: string) => ({
+    id,
+    description,
+    authorId: "me",
+    paidBy: "me",
+    date: "2026-08-02",
+    category: "Hotel",
+    amount: 100,
+    shares: [
+      { memberId: "me", amount: 50 },
+      { memberId: otherId, amount: 50 },
+    ],
+  });
+  const newTrip = (id: string, name: string, more: Partial<Trip>): Trip => ({
+    id,
+    name,
+    role: "OWNER",
+    archivedAt: null,
+    canDelete: false,
+    balance: 0,
+    expenses: [],
+    ...more,
+  });
+  let trips = [
+    newTrip("t1", "Lisbon", {
+      balance: 50,
+      expenses: [
+        expense("e1", "Old hotel", "gone"),
+        expense("e2", "Wrong hotel", "ana"),
+      ],
+    }),
+    newTrip("t2", "Try-out", { canDelete: true }),
+    newTrip("t3", "Porto", { role: "MEMBER", balance: -20 }),
+  ];
+  const requests: string[] = [];
+  await page.route("**/api/v1/trips/operations", async (route) => {
+    const { action, payload } = route.request().postDataJSON() as {
+      action: string;
+      payload: { tripId?: string; expenseId?: string };
+    };
+    const trip = trips.find((item) => item.id === payload.tripId);
+    if (action !== "list" && !trip) return route.fulfill({ status: 403 });
+    if (!["list", "get"].includes(action)) requests.push(action);
+    if (action === "delete" || action === "leave")
+      trips = trips.filter((item) => item !== trip);
+    if (action === "archive") trip!.archivedAt = "2026-12-30T12:00:00Z";
+    if (action === "restore") trip!.archivedAt = null;
+    if (action === "deleteExpense")
+      trip!.expenses = trip!.expenses.filter((e) => e.id !== payload.expenseId);
+    if (action === "list")
+      return route.fulfill({
+        json: trips.map((item) => ({
+          ...item,
+          currency: "EUR",
+          total: 100,
+          memberCount: 2,
+        })),
+      });
+    return route.fulfill({
+      json: {
+        ...trip,
+        currency: "EUR",
+        myMemberId: "me",
+        syncMode: "PERSONAL",
+        members: [
+          { id: "me", name: "Pilot", role: trip!.role, active: true },
+          { id: "ana", name: "Ana", role: "MEMBER", active: true },
+          { id: "gone", name: "Rui", role: "MEMBER", active: false },
+        ],
+        hasMore: false,
+        statistics: {
+          total: 100,
+          categories: [],
+          days: [],
+          participants: [
+            { memberId: "me", paid: 100, share: 50, balance: trip!.balance },
+          ],
+        },
+        settlements: [],
+        links: [],
+      },
+    });
+  });
+  const audit = async () =>
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          // Trip pages opened by address have no page title yet.
+          .disableRules(["document-title"])
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+  const button = (name: string | RegExp) => page.getByRole("button", { name });
+
+  await page.goto("/");
+  await signIn(page);
+  await page.goto("/trips");
+
+  // Nobody else has records in this one.
+  await button(/Try-out/).click();
+  await button("Delete trip").click();
+  await expect(page.getByText(/copied to a budget stays there/)).toBeVisible();
+  await audit();
+  await button("Cancel").click();
+  expect(requests).toEqual([]);
+  await button("Delete trip").click();
+  await button("Delete trip").click();
+  await expect(button(/Lisbon/)).toBeVisible();
+  await expect(button(/Try-out/)).toHaveCount(0);
+
+  // A member leaves once the balance is settled.
+  await button(/Porto/).click();
+  await expect(button("Leave trip")).toBeDisabled();
+  await expect(page.getByText("To leave, settle up first.")).toBeVisible();
+  await expect(button("Archive trip")).toHaveCount(0);
+  trips.find((item) => item.id === "t3")!.balance = 0;
+  await page.reload();
+  await button("Leave trip").click();
+  await button("Leave trip").click();
+  await expect(button(/Porto/)).toHaveCount(0);
+
+  await button(/Lisbon/).click();
+  await expect(button("Delete trip")).toHaveCount(0);
+  await expect(page.getByText(/can't be deleted/)).toBeVisible();
+  await expect(page.getByText("Rui · left the trip")).toBeVisible();
+  await page.getByRole("tab", { name: "Expenses", exact: true }).click();
+  // The other expense includes someone who left.
+  await expect(page.getByText(/Can't be changed/)).toHaveCount(1);
+  await expect(button("Delete")).toHaveCount(1);
+  await button("Delete").click();
+  await button("Delete expense").click();
+  await expect(page.getByText(/Wrong hotel/)).toHaveCount(0);
+
+  await page.getByRole("tab", { name: "Overview" }).click();
+  await button("Archive trip").click();
+  await button("Archive trip").click();
+  await expect(page.getByText("No trips yet.")).toBeVisible();
+  await button("Archived (1)").click();
+  await button(/Lisbon/).click();
+  await expect(page.getByText("Archived trip")).toBeVisible();
+  await audit();
+  await expect(page.getByRole("tab", { name: "Add trip expense" })).toHaveCount(
+    0,
+  );
+  await expect(button("Create invitation")).toHaveCount(0);
+  await button("Restore").click();
+  await expect(button("Create invitation")).toBeVisible();
+  expect(requests).toEqual([
+    "delete",
+    "leave",
+    "deleteExpense",
+    "archive",
+    "restore",
+  ]);
+});
+
 test("switches between budgets and trips and reopens in the last mode", async ({
   page,
 }, testInfo) => {

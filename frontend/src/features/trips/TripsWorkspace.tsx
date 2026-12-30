@@ -104,7 +104,7 @@ export function TripsWorkspace({
     return true;
   });
 
-  const tabs: TabItem<Tab | "add">[] = [
+  const allTabs: TabItem<Tab | "add">[] = [
     { key: "overview", label: c.overview, icon: "trip" },
     { key: "expenses", label: c.expenses, icon: "receipt" },
     {
@@ -117,6 +117,9 @@ export function TripsWorkspace({
     { key: "balances", label: c.balances, icon: "activity" },
     { key: "stats", label: c.stats, icon: "statistics" },
   ];
+  const tabs = trip?.archivedAt
+    ? allTabs.filter((item) => item.key !== "add")
+    : allTabs;
   const failureText = {
     account: c.accountError,
     forbidden: c.forbiddenError,
