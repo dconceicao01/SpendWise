@@ -16,7 +16,6 @@ export function MembersView({
         key={selectedBudget.id}
         accessToken={accessToken}
         budgetId={selectedBudget.id}
-        budgetName={selectedBudget.name}
         isOwner={selectedBudget.current_user_role === "OWNER"}
       />
       <BudgetInvitations

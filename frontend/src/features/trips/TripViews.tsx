@@ -27,10 +27,13 @@ function useTripText(trip: TripDetail) {
 export function TripOverview({ token, trip, trips }: Props) {
   const { c, memberName, money } = useTripText(trip);
   const { busy, inviteUrl, run } = trips;
+  const [isManaging, setIsManaging] = useState(false);
   const [confirm, setConfirm] = useState<{
     action: "transfer" | "removeMember";
     id: string;
   } | null>(null);
+  const canManage = (member: TripDetail["members"][number]) =>
+    trip.role === "OWNER" && member.active && member.id !== trip.myMemberId;
   const balance =
     trip.statistics.participants.find(
       (participant) => participant.memberId === trip.myMemberId,
@@ -51,9 +54,9 @@ export function TripOverview({ token, trip, trips }: Props) {
         {trip.members.map((m) => (
           <View key={m.id} style={s.line}>
             <Text style={s.text}>
-              {m.name} · {m.role === "OWNER" ? c.owner : c.member}
+              {m.role === "OWNER" ? `${m.name} · ${c.owner}` : m.name}
             </Text>
-            {trip.role === "OWNER" && m.active && m.id !== trip.myMemberId && (
+            {isManaging && canManage(m) && (
               <View style={s.row}>
                 <TripButton
                   onPress={() => setConfirm({ action: "transfer", id: m.id })}
@@ -93,9 +96,21 @@ export function TripOverview({ token, trip, trips }: Props) {
           </View>
         )}
         {trip.role === "OWNER" && (
-          <TripButton disabled={busy} onPress={() => void run("invite")}>
-            {c.invite}
-          </TripButton>
+          <View style={s.row}>
+            <TripButton disabled={busy} onPress={() => void run("invite")}>
+              {c.invite}
+            </TripButton>
+            {trip.members.some(canManage) && (
+              <TripButton
+                onPress={() => {
+                  setConfirm(null);
+                  setIsManaging((current) => !current);
+                }}
+              >
+                {isManaging ? c.close : c.manageMembers}
+              </TripButton>
+            )}
+          </View>
         )}
         {!!inviteUrl && (
           <>

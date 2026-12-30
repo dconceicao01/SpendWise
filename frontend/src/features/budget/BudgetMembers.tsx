@@ -20,12 +20,10 @@ const roles: BudgetInvitationRole[] = ["CONTRIBUTOR", "VIEWER"];
 export function BudgetMembers({
   accessToken,
   budgetId,
-  budgetName,
   isOwner,
 }: {
   accessToken: string;
   budgetId: string;
-  budgetName: string;
   isOwner: boolean;
 }) {
   const { t, i18n } = useTranslation();
@@ -125,9 +123,6 @@ export function BudgetMembers({
   return (
     <View style={styles.card}>
       <Text style={styles.sectionTitle}>{t("members.title")}</Text>
-      <Text style={styles.muted}>
-        {t("members.description", { budget: budgetName })}
-      </Text>
       {notice ? (
         <Text
           accessibilityLiveRegion="polite"
@@ -153,7 +148,8 @@ export function BudgetMembers({
             <View key={member.member_id} style={styles.memberRow}>
               <Text style={styles.entryTitle}>{name}</Text>
               <Text style={styles.muted}>
-                {t(`members.roles.${member.role}`)} ·{" "}
+                {/* The choices below already show the access. */}
+                {canManage ? "" : `${t(`members.roles.${member.role}`)} · `}
                 {t("members.joined", {
                   date: joinedOn.format(new Date(member.joined_at)),
                 })}

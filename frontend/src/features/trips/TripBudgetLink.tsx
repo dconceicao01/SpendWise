@@ -104,7 +104,6 @@ export function TripBudgetLink({
   return (
     <View style={s.card}>
       <Text style={s.heading}>{c.budget}</Text>
-      <Text style={s.muted}>{c.connectHint}</Text>
       {trip.links.map((link) => (
         <View key={link.id} style={s.line}>
           <Text style={s.text}>
@@ -133,6 +132,7 @@ export function TripBudgetLink({
       )}
       {choosing && (
         <>
+          <Text style={s.muted}>{c.connectHint}</Text>
           {loading && <Text style={s.muted}>{c.loading}</Text>}
           {failed && (
             <Text accessibilityRole="alert" style={s.error}>

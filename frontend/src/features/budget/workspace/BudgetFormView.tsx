@@ -166,32 +166,41 @@ function BudgetEndDateField({
 
   return (
     <>
-      <Text style={styles.label}>{t("budget.budgetEndOptional")}</Text>
       {budgetEndOn ? (
-        <DateInput
-          accessibilityLabel={t("budget.budgetEndOptional")}
-          onChangeText={(value) => {
-            setBudgetEndOn(value);
-            clearFieldError("budgetEndOn");
-          }}
-          style={[styles.input, fieldErrors.budgetEndOn && styles.inputInvalid]}
-          value={budgetEndOn}
-        />
+        <>
+          <Text style={styles.label}>{t("budget.budgetEndOptional")}</Text>
+          <DateInput
+            accessibilityLabel={t("budget.budgetEndOptional")}
+            onChangeText={(value) => {
+              setBudgetEndOn(value);
+              clearFieldError("budgetEndOn");
+            }}
+            style={[
+              styles.input,
+              fieldErrors.budgetEndOn && styles.inputInvalid,
+            ]}
+            value={budgetEndOn}
+          />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setBudgetEndOn("");
+              clearFieldError("budgetEndOn");
+            }}
+            style={styles.inlineAction}
+          >
+            <Text style={styles.link}>{t("budget.noEndDate")}</Text>
+          </Pressable>
+        </>
       ) : (
-        <Choice
-          label={t("budget.selectEndDate")}
-          selected={false}
+        <Pressable
+          accessibilityRole="button"
           onPress={() => setBudgetEndOn(today())}
-        />
+          style={styles.inlineAction}
+        >
+          <Text style={styles.link}>{t("budget.selectEndDate")}</Text>
+        </Pressable>
       )}
-      <Choice
-        label={t("budget.noEndDate")}
-        selected={!budgetEndOn}
-        onPress={() => {
-          setBudgetEndOn("");
-          clearFieldError("budgetEndOn");
-        }}
-      />
       <FieldError message={fieldErrors.budgetEndOn} />
     </>
   );
@@ -285,11 +294,7 @@ function CategoryAllocationFields({
             ) : null}
           </View>
           {category.expenseTypes?.length ? (
-            <Text style={styles.muted}>
-              {t("budget.templates.types", {
-                types: category.expenseTypes.join(", "),
-              })}
-            </Text>
+            <Text style={styles.muted}>{category.expenseTypes.join(", ")}</Text>
           ) : null}
           {categoryNameErrors.includes(index) ? (
             <Text accessibilityLiveRegion="polite" style={styles.fieldError}>

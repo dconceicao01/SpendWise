@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { SavingsGoal } from "@/lib/spendwise-api";
+import { formatDay } from "./format-date";
 import { nextCalendarDate, savingsProgressPercent } from "./savings-progress";
 
 export function formatSavingsDate(date: string, language: string) {
@@ -35,38 +36,49 @@ export function SavingsGoalCard({
   const pendingConfiguration =
     goal.configuration_effective_on != null &&
     goal.configuration_effective_on > new Date().toISOString().slice(0, 10);
+  const isEstimated =
+    estimate !== null &&
+    !pendingConfiguration &&
+    periodEnd !== undefined &&
+    goal.automatic_percentage !== null;
   const content = (
     <>
       <Text style={styles.title}>{goal.name}</Text>
+      {progress !== null ? (
+        <View
+          style={styles.track}
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: 100, now: Math.round(progress) }}
+        >
+          <View
+            style={[styles.fill, { width: (progress + "%") as `${number}%` }]}
+          />
+        </View>
+      ) : null}
       <Text style={styles.text}>
-        {goal.target_amount === null
+        {goal.target_amount === null || progress === null
           ? t("savings.confirmedOpen", {
               amount: formatAmount.format(confirmed),
             })
           : t("savings.confirmedTarget", {
               amount: formatAmount.format(confirmed),
               target: formatAmount.format(goal.target_amount),
+              percent: Math.floor(progress),
             })}
       </Text>
-      {progress !== null ? (
-        <View>
-          <View
-            style={styles.track}
-            accessibilityRole="progressbar"
-            accessibilityValue={{ min: 0, max: 100, now: Math.round(progress) }}
-          >
-            <View
-              style={[styles.fill, { width: (progress + "%") as `${number}%` }]}
-            />
-          </View>
-          <Text style={styles.text}>
-            {t("savings.progressPercent", {
-              percent: percent.format(progress),
-            })}
-          </Text>
-        </View>
-      ) : null}
-      {goal.automatic_percentage !== null ? (
+      {isEstimated ? (
+        <Text style={styles.estimate}>
+          {t("savings.periodEstimate", {
+            amount: formatAmount.format(estimate),
+            date: formatDay(
+              nextCalendarDate(periodEnd),
+              i18n.language,
+              periodEnd,
+            ),
+            percent: percent.format(goal.automatic_percentage!),
+          })}
+        </Text>
+      ) : goal.automatic_percentage !== null ? (
         <Text style={styles.text}>
           {t("savings.automaticPercentage", {
             percent: percent.format(goal.automatic_percentage),
@@ -80,20 +92,6 @@ export function SavingsGoalCard({
               goal.configuration_effective_on,
               i18n.language,
             ),
-          })}
-        </Text>
-      ) : null}
-      {estimate !== null && !pendingConfiguration ? (
-        <Text style={styles.estimate}>
-          {t("savings.periodEstimate", {
-            amount: formatAmount.format(estimate),
-          })}
-        </Text>
-      ) : null}
-      {periodEnd && goal.automatic_percentage !== null ? (
-        <Text style={styles.text}>
-          {t("savings.nextConsolidation", {
-            date: formatSavingsDate(nextCalendarDate(periodEnd), i18n.language),
           })}
         </Text>
       ) : null}

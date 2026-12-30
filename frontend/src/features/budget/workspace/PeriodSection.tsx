@@ -5,6 +5,7 @@ import { formatPeriod } from "@/features/budget/format-date";
 import { ActionButton, FieldError } from "./WorkspaceUi";
 import { styles } from "./styles";
 import type { BudgetWorkspaceState } from "./useBudgetWorkspace";
+import { today } from "./workspace-rules";
 
 export function PeriodSection({
   workspace,
@@ -24,6 +25,12 @@ export function PeriodSection({
     workspaceLoadFailed,
   } = workspace.data;
   const { selectPeriod } = workspace.movements;
+
+  const now = today();
+  const isCurrentPeriod =
+    selectedPeriod !== undefined &&
+    selectedPeriod.starts_on <= now &&
+    now <= selectedPeriod.ends_on;
 
   return (
     <>
@@ -50,10 +57,12 @@ export function PeriodSection({
         workspaceView === "recurring" ? null : !periods.length ? (
         <FirstPeriodForm workspace={workspace} />
       ) : workspaceView === "add" ? (
-        <Text style={styles.muted}>
-          {t("budget.period")}:{" "}
-          {selectedPeriod ? formatPeriod(selectedPeriod, i18n.language) : ""}
-        </Text>
+        isCurrentPeriod ? null : (
+          <Text style={styles.muted}>
+            {t("budget.period")}:{" "}
+            {selectedPeriod ? formatPeriod(selectedPeriod, i18n.language) : ""}
+          </Text>
+        )
       ) : workspaceView === "dashboard" ? null : (
         <View style={styles.periodNavigation}>
           <Pressable

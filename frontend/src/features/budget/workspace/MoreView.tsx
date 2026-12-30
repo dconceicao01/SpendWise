@@ -5,13 +5,14 @@ import { styles } from "./styles";
 import type { Destination } from "./types";
 import type { BudgetWorkspaceState } from "./useBudgetWorkspace";
 
-type Row = { title: string; description: string; onPress: () => void };
+/** The description is only for what the person has there, such as amounts. */
+type Row = { title: string; description?: string; onPress: () => void };
 
 /** Everything that is used less often, in one place. */
 export function MoreView({ workspace }: { workspace: BudgetWorkspaceState }) {
   const { t, i18n } = useTranslation();
   const debts = useDebtList(workspace.accessToken);
-  const { activeCategories, savingsGoals, selectedBudget } = workspace.data;
+  const { savingsGoals, selectedBudget } = workspace.data;
   const { settlement } = workspace;
   const { openDestination } = workspace.actions;
   const { startEditingBudget } = workspace.budgetForm;
@@ -28,14 +29,12 @@ export function MoreView({ workspace }: { workspace: BudgetWorkspaceState }) {
   if (debts?.available)
     people.push({
       title: t("more.debts"),
-      description:
-        debtSummary(debts, t, i18n.language) || t("debts.shortcutHint"),
+      description: debtSummary(debts, t, i18n.language),
       onPress: open("debts"),
     });
   if (selectedBudget?.budget_type === "SHARED")
     people.push({
       title: t("more.members"),
-      description: t("more.membersHint"),
       onPress: open("members"),
     });
 
@@ -43,19 +42,15 @@ export function MoreView({ workspace }: { workspace: BudgetWorkspaceState }) {
     ? [
         {
           title: t("savings.title"),
-          description: savingsGoals.length
-            ? savingsGoals.map((goal) => goal.name).join(", ")
-            : t("savings.noGoals"),
+          description: savingsGoals.map((goal) => goal.name).join(", "),
           onPress: open("savings"),
         },
         {
           title: t("more.recurring"),
-          description: t("more.recurringHint"),
           onPress: open("recurring"),
         },
         {
           title: t("movement.invoiceListTitle"),
-          description: t("more.invoicesHint"),
           onPress: open("invoices"),
         },
       ]
@@ -65,18 +60,15 @@ export function MoreView({ workspace }: { workspace: BudgetWorkspaceState }) {
   if (selectedBudget && role === "OWNER")
     budget.push({
       title: t("more.categories"),
-      description: activeCategories.map((category) => category.name).join(", "),
       onPress: () => void startEditingBudget(selectedBudget),
     });
   if (selectedBudget)
     budget.push({
       title: t("more.adjustments"),
-      description: t("more.adjustmentsHint"),
       onPress: open("adjustments"),
     });
   budget.push({
     title: t("budget.title"),
-    description: t("more.budgetsHint"),
     onPress: open("budgets"),
   });
 

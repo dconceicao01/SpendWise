@@ -78,7 +78,6 @@ export function SavingsGoalsView({
 
   return (
     <View style={styles.card}>
-      <Text style={styles.muted}>{t("savings.description")}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: showSavingsGoalForm }}

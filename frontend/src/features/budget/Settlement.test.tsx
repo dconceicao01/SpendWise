@@ -105,10 +105,15 @@ it("asks for different amounts to add up to the expense", async () => {
   shareHousehold(mockFake);
   await open();
   await fillInExpense("30");
+  // Closed, the choices in use are still written.
+  expect(screen.queryByText("settlement.custom")).toBeNull();
+  expect(screen.getByText(/settlement.paidByYou/)).toBeTruthy();
+  await press("movement.moreDetails");
   await press("Rui");
   await press("settlement.custom");
   await type("settlement.shareOf", "10");
   await type("settlement.shareOf", "15", 1);
+  await press("movement.closeDetails");
   await press("common.save");
   expect(screen.getByText("settlement.customInvalid")).toBeTruthy();
   expect(mockFake.callsTo("createSharedExpense")).toEqual([]);
@@ -164,6 +169,16 @@ it("never asks for balances in a personal budget", async () => {
   await fillInExpense("30");
   expect(mockFake.callsTo("getSettlement")).toEqual([]);
   expect(screen.queryByText("settlement.paidBy")).toBeNull();
+});
+
+it("opens the form for another payment only when asked", async () => {
+  shareHousehold(mockFake);
+  await open();
+  await press("mobileNav.more");
+  await press("settlement.title");
+  expect(screen.queryByLabelText("settlement.amount")).toBeNull();
+  await press("settlement.recordOther");
+  expect(screen.getByLabelText("settlement.amount")).toBeTruthy();
 });
 
 it("records a payment, never above the debt", async () => {
@@ -249,6 +264,7 @@ it("starts repeated expenses in the shared pot", async () => {
   shareHousehold(mockFake);
   await open();
   await fillInExpense("650");
+  await press("movement.moreDetails");
   await press("schedule.recurring");
   expect(screen.queryByLabelText("settlement.paidBy")).toBeNull();
   expect(screen.getByText("settlement.recurringFromPot")).toBeTruthy();
