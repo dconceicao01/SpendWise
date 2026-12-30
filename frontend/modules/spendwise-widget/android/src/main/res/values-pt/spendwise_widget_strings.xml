@@ -8,14 +8,14 @@
   <string name="spendwise_widget_empty">Abre o SpendWise para veres quanto podes gastar.</string>
   <string name="spendwise_widget_open">Abrir</string>
   <string name="spendwise_widget_sample_title">Ainda podes gastar</string>
-  <string name="spendwise_widget_sample_amount">€ 444,85</string>
-  <string name="spendwise_widget_sample_day">€ 148,28 por dia\nnos 3 dias que faltam</string>
+  <string name="spendwise_widget_sample_amount">444,85 €</string>
+  <string name="spendwise_widget_sample_day">148,28 € por dia\nnos 3 dias que faltam</string>
   <string name="spendwise_widget_sample_budget">Casa</string>
   <string name="spendwise_widget_sample_categories">Resta por categoria</string>
   <string name="spendwise_widget_sample_category_1">Lazer</string>
   <string name="spendwise_widget_sample_category_2">Renda</string>
   <string name="spendwise_widget_sample_category_3">Supermercado</string>
-  <string name="spendwise_widget_sample_left_1">-€ 21,00</string>
-  <string name="spendwise_widget_sample_left_2">€ 55,00</string>
-  <string name="spendwise_widget_sample_left_3">€ 186,95</string>
+  <string name="spendwise_widget_sample_left_1">-21,00 €</string>
+  <string name="spendwise_widget_sample_left_2">55,00 €</string>
+  <string name="spendwise_widget_sample_left_3">186,95 €</string>
 </resources>

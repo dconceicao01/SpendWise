@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import * as Clipboard from "expo-clipboard";
 import { modeColors, type ModeColors } from "@/features/modes/mode-colors";
+import { moneyFormat } from "@/lib/money";
 import { canOpenMbWay, openMbWay } from "./mbway-app";
 import { mbWayAmount, typedAmount } from "./mbway-transfers";
 
@@ -39,10 +40,7 @@ export function MbWayPayment({
   const amount = mbWayAmount(owed, currency);
   if (!amount || !canOpenMbWay()) return null;
 
-  const money = new Intl.NumberFormat(i18n.language, {
-    style: "currency",
-    currency,
-  }).format(amount);
+  const money = moneyFormat(i18n.language, currency).format(amount);
 
   async function start() {
     let next: Notice = "mbway.copied";

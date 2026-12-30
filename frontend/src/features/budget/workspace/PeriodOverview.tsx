@@ -18,6 +18,7 @@ import {
   type OverviewSummary,
 } from "@/features/budget/statistics-overview";
 import { modeColors } from "@/features/modes/mode-colors";
+import { moneyFormat } from "@/lib/money";
 import { InlineLoadFailure } from "./WorkspaceUi";
 import { styles as shared } from "./styles";
 import type { BudgetWorkspaceState } from "./useBudgetWorkspace";
@@ -41,14 +42,8 @@ function useTexts(
 ) {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
-  const { currency } = format.resolvedOptions();
-  const decimals = new Intl.NumberFormat(language, {
-    style: "currency",
-    currency,
-  });
-  const whole = new Intl.NumberFormat(language, {
-    style: "currency",
-    currency,
+  const { currency = "EUR" } = format.resolvedOptions();
+  const whole = moneyFormat(language, currency, {
     maximumFractionDigits: 0,
   });
   const capitalized = (text: string) =>
@@ -75,7 +70,7 @@ function useTexts(
   return {
     t,
     day,
-    money: (amount: number) => decimals.format(amount),
+    money: (amount: number) => format.format(amount),
     wholeMoney: (amount: number) => whole.format(amount),
     title: !period
       ? ""

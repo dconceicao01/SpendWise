@@ -2,6 +2,7 @@ import {
   isValidDate,
   numberValue,
 } from "@/features/budget/workspace/workspace-rules";
+import { moneyFormat } from "@/lib/money";
 import type { Debt, DebtDirection, DebtInput } from "@/lib/spendwise-api";
 
 // The database keeps four decimals, so whole ten-thousandths add up exactly.
@@ -104,10 +105,7 @@ export function formatMoney(
   currency: string,
   language: string,
 ) {
-  return new Intl.NumberFormat(language, {
-    style: "currency",
-    currency,
-  }).format(amount);
+  return moneyFormat(language, currency).format(amount);
 }
 
 export function formatDate(date: string, language: string) {

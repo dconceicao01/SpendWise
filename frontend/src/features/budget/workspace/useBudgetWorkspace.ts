@@ -18,6 +18,7 @@ import {
   type Place,
 } from "./useWorkspaceNavigationState";
 import { getStartingPlace } from "@/lib/app-place";
+import { moneyFormat } from "@/lib/money";
 
 /** Puts together the state and actions behind every view of the workspace. */
 export function useBudgetWorkspace(accessToken: string, initialBudgetId = "") {
@@ -105,11 +106,11 @@ export function useBudgetWorkspace(accessToken: string, initialBudgetId = "") {
   );
   const formatAmount = useMemo(
     () =>
-      new Intl.NumberFormat(i18n.language, {
-        style: "currency",
+      moneyFormat(
+        i18n.language,
         // Not the code being typed in the budget form: an incomplete one throws.
-        currency: selectedBudget?.currency_code ?? "EUR",
-      }),
+        selectedBudget?.currency_code ?? "EUR",
+      ),
     [i18n.language, selectedBudget?.currency_code],
   );
 
