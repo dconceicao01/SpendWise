@@ -40,6 +40,22 @@ histórico já registado. Correções de valores criam ajustes no período origi
 sem duplicar a despesa. A data de uma despesa já sincronizada não pode ser
 alterada.
 
+## Apagar, arquivar e sair
+
+- **Apagar viagem**: só o dono, e só quando mais ninguém, incluindo quem já saiu,
+  tem despesas, quotas acima de zero ou acertos nela. É definitivo.
+- **Arquivar viagem**: o dono arquiva-a para todos e pode restaurá-la. Arquivada,
+  não aceita despesas, convites, datas nem sincronizações, mas ainda permite
+  acertar contas, sair e transferir.
+- **Sair da viagem**: qualquer membro com o saldo a zero. O dono transfere-a
+  primeiro. Depois disso, as despesas que incluem quem saiu não podem ser
+  alteradas nem apagadas, para não mudar contas que essa pessoa já não vê.
+- **Apagar despesa**: o autor ou o dono.
+
+O que já foi copiado para um orçamento fica lá, tanto ao apagar a viagem como ao
+apagar uma despesa. Sem a migração `20261230160000`, a aplicação esconde estas
+opções.
+
 ## Segurança e operação
 
 Quem ainda não guardou as definições da conta não tem linha em `profiles`. Se a

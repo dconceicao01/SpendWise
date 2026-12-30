@@ -13,6 +13,11 @@ export type TripAction =
   | "settle"
   | "setDates"
   | "statistics"
+  | "archive"
+  | "restore"
+  | "delete"
+  | "leave"
+  | "deleteExpense"
   | "transfer"
   | "removeMember";
 
@@ -23,6 +28,8 @@ export type TripSummary = {
   role: "OWNER" | "MEMBER";
   total: number;
   memberCount: number;
+  /** Missing while the database can't archive trips yet. */
+  archivedAt?: string | null;
 };
 export type TripMember = {
   id: string;
@@ -42,6 +49,8 @@ export type TripExpense = {
 };
 export type TripDetail = Omit<TripSummary, "total" | "memberCount"> & {
   myMemberId: string;
+  /** Only the owner, when nobody else has records in the trip. */
+  canDelete?: boolean;
   /** Both or neither. Missing while the database has no trip dates yet. */
   startsOn?: string | null;
   endsOn?: string | null;

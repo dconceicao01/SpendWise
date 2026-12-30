@@ -9,6 +9,6 @@ public record TripOperationRequest(
         @NotNull @Size(max = 12) Map<String, Object> payload) {
     public enum Action {
         list, get, create, invite, accept, saveExpense, link, sync, unlink, settle, transfer, removeMember,
-        setDates, statistics
+        setDates, statistics, archive, restore, delete, leave, deleteExpense
     }
 }

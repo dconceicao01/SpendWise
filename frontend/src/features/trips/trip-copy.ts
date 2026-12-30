@@ -121,6 +121,30 @@ const en = {
   amountPerDay: "{{amount}} per day",
   selectTrip: "Select trip",
   record: "Record",
+  archive: "Archive trip",
+  archiveConfirm:
+    "Archive this trip? You can't add expenses until you restore it.",
+  archiveConfirmGroup:
+    "Archive this trip for everyone? Nobody can add expenses until you restore it, but you can still settle up.",
+  archivedTrip: "Archived trip",
+  archivedHint: "No new expenses. What is owed can still be settled.",
+  archivedTrips: "Archived",
+  hideArchived: "Hide archived",
+  restore: "Restore",
+  delete: "Delete",
+  deleteTrip: "Delete trip",
+  deleteTripConfirm: "Delete this trip and its expenses for good?",
+  budgetCopiesStay: "What was already copied to a budget stays there.",
+  cannotDelete: "Other people have records here, so it can't be deleted.",
+  transferToLeave: "To leave, transfer the trip to someone else first.",
+  leave: "Leave trip",
+  leftTrip: "left the trip",
+  leaveConfirm: "Leave this trip? You will need a new invitation to come back.",
+  settleToLeave: "To leave, settle up first.",
+  deleteExpense: "Delete expense",
+  deleteExpenseConfirm: "Delete this expense for good?",
+  formerMemberExpense:
+    "Can't be changed: it includes someone who left the trip.",
 } as const;
 const pt: Record<keyof typeof en, string> = {
   title: "Viagens",
@@ -243,6 +267,30 @@ const pt: Record<keyof typeof en, string> = {
   amountPerDay: "{{amount}} por dia",
   selectTrip: "Selecionar viagem",
   record: "Registar",
+  archive: "Arquivar viagem",
+  archiveConfirm:
+    "Arquivar esta viagem? Não podes adicionar despesas até a restaurares.",
+  archiveConfirmGroup:
+    "Arquivar esta viagem para todos? Ninguém pode adicionar despesas até a restaurares, mas ainda podem acertar contas.",
+  archivedTrip: "Viagem arquivada",
+  archivedHint: "Sem novas despesas. Ainda se pode acertar o que falta.",
+  archivedTrips: "Arquivadas",
+  hideArchived: "Esconder arquivadas",
+  restore: "Restaurar",
+  delete: "Apagar",
+  deleteTrip: "Apagar viagem",
+  deleteTripConfirm: "Apagar esta viagem e as suas despesas para sempre?",
+  budgetCopiesStay: "O que já foi copiado para um orçamento fica lá.",
+  cannotDelete: "Há registos de outras pessoas, por isso não pode ser apagada.",
+  transferToLeave: "Para saíres, transfere primeiro a viagem a outra pessoa.",
+  leave: "Sair da viagem",
+  leftTrip: "saiu da viagem",
+  leaveConfirm: "Sair desta viagem? Para voltares, precisas de novo convite.",
+  settleToLeave: "Para saíres, acerta primeiro as contas.",
+  deleteExpense: "Apagar despesa",
+  deleteExpenseConfirm: "Apagar esta despesa para sempre?",
+  formerMemberExpense:
+    "Não pode ser alterada: inclui alguém que saiu da viagem.",
 };
 export function useTripCopy() {
   const { i18n } = useTranslation();

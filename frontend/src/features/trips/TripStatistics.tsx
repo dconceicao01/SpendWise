@@ -225,11 +225,13 @@ function Totals({
           <Text style={s.muted}>
             {day(summary.startsOn)} – {day(summary.endsOn)} · {summary.dayCount}{" "}
             {summary.dayCount === 1 ? c.day : c.days}
-            {trip.startsOn ? "" : `. ${c.noDatesHint}`}
+            {trip.startsOn || trip.archivedAt ? "" : `. ${c.noDatesHint}`}
           </Text>
-          <TripButton disabled={trips.busy} onPress={() => setEditing(true)}>
-            {trip.startsOn ? c.changeDates : c.setDates}
-          </TripButton>
+          {!trip.archivedAt && (
+            <TripButton disabled={trips.busy} onPress={() => setEditing(true)}>
+              {trip.startsOn ? c.changeDates : c.setDates}
+            </TripButton>
+          )}
         </>
       )}
     </View>

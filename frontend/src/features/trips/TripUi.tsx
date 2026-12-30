@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { ReactNode } from "react";
 import { modeColors } from "@/features/modes/mode-colors";
+import { useTripCopy } from "./trip-copy";
 
 const { strong, soft, border } = modeColors.trips;
 
@@ -9,11 +10,14 @@ export function TripButton({
   onPress,
   selected = false,
   disabled = false,
+  danger = false,
 }: {
   children: ReactNode;
   onPress: () => void;
   selected?: boolean;
   disabled?: boolean;
+  /** For what takes something away. */
+  danger?: boolean;
 }) {
   return (
     <Pressable
@@ -23,14 +27,59 @@ export function TripButton({
       onPress={onPress}
       style={[
         styles.button,
-        selected && styles.selected,
+        danger && styles.danger,
+        selected && (danger ? styles.dangerSelected : styles.selected),
         disabled && styles.disabled,
       ]}
     >
-      <Text style={[styles.buttonText, selected && styles.selectedText]}>
+      <Text
+        style={[
+          styles.buttonText,
+          danger && styles.dangerText,
+          selected && styles.selectedText,
+        ]}
+      >
         {children}
       </Text>
     </Pressable>
+  );
+}
+/** A question before something that can't be taken back with one tap. */
+export function TripConfirm({
+  busy,
+  confirmLabel,
+  danger = false,
+  onCancel,
+  onConfirm,
+  text,
+}: {
+  busy: boolean;
+  confirmLabel: string;
+  danger?: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+  text: string;
+}) {
+  const c = useTripCopy();
+  return (
+    <>
+      <Text accessibilityRole="alert" style={tripStyles.text}>
+        {text}
+      </Text>
+      <View style={tripStyles.row}>
+        <TripButton
+          selected
+          danger={danger}
+          disabled={busy}
+          onPress={onConfirm}
+        >
+          {confirmLabel}
+        </TripButton>
+        <TripButton disabled={busy} onPress={onCancel}>
+          {c.cancel}
+        </TripButton>
+      </View>
+    </>
   );
 }
 export function TripField({
@@ -136,6 +185,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   selected: { backgroundColor: strong, borderColor: strong },
+  danger: { borderColor: "#d9a3a3" },
+  dangerSelected: { backgroundColor: "#a32424", borderColor: "#a32424" },
+  dangerText: { color: "#a32424" },
   disabled: { opacity: 0.5 },
   buttonText: { color: strong, fontWeight: "600", fontSize: 15 },
   selectedText: { color: "#fff" },

@@ -10,7 +10,8 @@ import type { TripDetail, TripExpense } from "./trip-api";
 import { useTripCopy } from "./trip-copy";
 import { useTripMoney } from "./trip-money-format";
 import { TripBudgetLink } from "./TripBudgetLink";
-import { TripButton, TripField, tripStyles as s } from "./TripUi";
+import { TripRemoval } from "./TripRemoval";
+import { TripButton, TripConfirm, TripField, tripStyles as s } from "./TripUi";
 import type { Trips } from "./useTrips";
 
 type Props = { token: string; trip: TripDetail; trips: Trips };
@@ -46,6 +47,21 @@ export function TripOverview({ token, trip, trips }: Props) {
       : `${balance > 0 ? c.owedToYou : c.youOwe}: ${money(Math.abs(balance))}`;
   return (
     <>
+      {trip.archivedAt ? (
+        <View style={s.card}>
+          <Text style={s.heading}>{c.archivedTrip}</Text>
+          <Text style={s.text}>{c.archivedHint}</Text>
+          {trip.role === "OWNER" ? (
+            <TripButton
+              selected
+              disabled={busy}
+              onPress={() => void run("restore")}
+            >
+              {c.restore}
+            </TripButton>
+          ) : null}
+        </View>
+      ) : null}
       <View style={[s.card, s.highlight]}>
         <Text style={s.text}>{c.total}</Text>
         <Text style={s.total}>{money(trip.statistics.total)}</Text>
@@ -56,7 +72,9 @@ export function TripOverview({ token, trip, trips }: Props) {
         {trip.members.map((m) => (
           <View key={m.id} style={s.line}>
             <Text style={s.text}>
-              {m.role === "OWNER" ? `${m.name} · ${c.owner}` : m.name}
+              {m.name}
+              {m.role === "OWNER" ? ` · ${c.owner}` : ""}
+              {m.active ? "" : ` · ${c.leftTrip}`}
             </Text>
             {isManaging && canManage(m) && (
               <View style={s.row}>
@@ -99,9 +117,11 @@ export function TripOverview({ token, trip, trips }: Props) {
         )}
         {trip.role === "OWNER" && (
           <View style={s.row}>
-            <TripButton disabled={busy} onPress={() => void run("invite")}>
-              {c.invite}
-            </TripButton>
+            {!trip.archivedAt && (
+              <TripButton disabled={busy} onPress={() => void run("invite")}>
+                {c.invite}
+              </TripButton>
+            )}
             {trip.members.some(canManage) && (
               <TripButton
                 onPress={() => {
@@ -114,7 +134,7 @@ export function TripOverview({ token, trip, trips }: Props) {
             )}
           </View>
         )}
-        {!!inviteUrl && (
+        {!!inviteUrl && !trip.archivedAt && (
           <>
             <Text style={s.muted}>{c.linkHint}</Text>
             <InvitationShare
@@ -125,7 +145,10 @@ export function TripOverview({ token, trip, trips }: Props) {
           </>
         )}
       </View>
-      <TripBudgetLink token={token} trip={trip} busy={busy} run={run} />
+      {!trip.archivedAt && (
+        <TripBudgetLink token={token} trip={trip} busy={busy} run={run} />
+      )}
+      <TripRemoval key={trip.id} trip={trip} trips={trips} />
     </>
   );
 }
@@ -141,14 +164,31 @@ export function TripExpenses({
 }) {
   const { t } = useTranslation();
   const { c, memberName, money } = useTripText(trip);
-  const { busy } = trips;
+  const { busy, run } = trips;
+  const [deletingId, setDeletingId] = useState("");
+  const canChange = (expense: TripExpense) =>
+    !trip.archivedAt &&
+    (trip.role === "OWNER" || expense.authorId === trip.myMemberId);
+  // Who left can't see the trip, so what they settled stays as it was.
+  const hasFormerMember = (expense: TripExpense) =>
+    trip.archivedAt !== undefined &&
+    trip.members.some(
+      (member) =>
+        !member.active &&
+        (expense.paidBy === member.id ||
+          expense.shares.some(
+            (share) => share.memberId === member.id && share.amount > 0,
+          )),
+    );
   return (
     <>
-      <View style={s.row}>
-        <TripButton selected onPress={onAdd}>
-          {c.add}
-        </TripButton>
-      </View>
+      {!trip.archivedAt && (
+        <View style={s.row}>
+          <TripButton selected onPress={onAdd}>
+            {c.add}
+          </TripButton>
+        </View>
+      )}
       <View style={s.card}>
         <Text style={s.heading}>{c.expenses}</Text>
         {!trip.expenses.length && <Text style={s.muted}>{c.noData}</Text>}
@@ -160,8 +200,38 @@ export function TripExpenses({
             <Text style={s.muted}>
               {e.date} · {e.category} · {c.paidBy}: {memberName(e.paidBy)}
             </Text>
-            {(trip.role === "OWNER" || e.authorId === trip.myMemberId) && (
-              <TripButton onPress={() => onEdit(e)}>{c.edit}</TripButton>
+            {!canChange(e) ? null : hasFormerMember(e) ? (
+              <Text style={s.muted}>{c.formerMemberExpense}</Text>
+            ) : deletingId === e.id ? (
+              <TripConfirm
+                busy={busy}
+                confirmLabel={c.deleteExpense}
+                danger
+                onCancel={() => setDeletingId("")}
+                onConfirm={() =>
+                  void run("deleteExpense", { expenseId: e.id }).then(
+                    (ok) => ok && setDeletingId(""),
+                  )
+                }
+                text={
+                  trip.syncMode
+                    ? `${c.deleteExpenseConfirm} ${c.budgetCopiesStay}`
+                    : c.deleteExpenseConfirm
+                }
+              />
+            ) : (
+              <View style={s.row}>
+                <TripButton onPress={() => onEdit(e)}>{c.edit}</TripButton>
+                {trip.archivedAt !== undefined && (
+                  <TripButton
+                    danger
+                    disabled={busy}
+                    onPress={() => setDeletingId(e.id)}
+                  >
+                    {c.delete}
+                  </TripButton>
+                )}
+              </View>
             )}
           </View>
         ))}

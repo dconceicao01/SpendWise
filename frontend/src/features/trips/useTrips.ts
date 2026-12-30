@@ -69,11 +69,12 @@ export function useTrips(token: string, startingTripId?: string) {
         if (!isCurrent()) return;
         setList(trips);
         setLoaded(true);
+        const active = trips.filter((item) => !item.archivedAt);
         const first =
-          trips.find((item) => item.id === (startingTripId ?? lastTrip)) ??
-          (trips.length === 1 && startingTripId === undefined
-            ? trips[0]
-            : undefined);
+          startingTripId === undefined
+            ? (active.find((item) => item.id === lastTrip) ??
+              (active.length === 1 ? active[0] : undefined))
+            : trips.find((item) => item.id === startingTripId);
         if (!hasStarted.current && first) void openTrip(first.id);
         hasStarted.current = true;
       } catch (error) {
@@ -112,7 +113,12 @@ export function useTrips(token: string, startingTripId?: string) {
         { tripId, ...payload },
       );
       if (result.url) setInviteUrl(result.url);
-      if (action === "create" && result.id) {
+      if (action === "delete" || action === "leave" || action === "archive") {
+        if (action !== "archive")
+          setList((current) => current.filter((item) => item.id !== tripId));
+        rememberLastTrip("");
+        closeTrip();
+      } else if (action === "create" && result.id) {
         await refreshList();
         await openTrip(result.id);
       } else {
