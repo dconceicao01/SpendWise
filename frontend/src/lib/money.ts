@@ -1,3 +1,22 @@
+/**
+ * Writes amounts of money the way people read them in the language.
+ *
+ * In Portugal that is 1.676,22 €. Neither Portuguese locale gives it: "pt" is
+ * Brazil's and puts the currency first, and "pt-PT" writes 1676,22 € with no
+ * separator. German has exactly this form, for the numbers and signs only.
+ */
+export function moneyFormat(
+  language: string,
+  currency: string,
+  options?: Pick<Intl.NumberFormatOptions, "maximumFractionDigits">,
+) {
+  return new Intl.NumberFormat(language.startsWith("pt") ? "de" : language, {
+    ...options,
+    style: "currency",
+    currency,
+  });
+}
+
 /** The decimals a currency has: two for the euro, none for the yen. */
 export function currencyDecimals(currency: string) {
   try {

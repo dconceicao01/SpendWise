@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { currentExpenseAmount } from "@/features/budget/expense-amount";
 import { toPayment, type ExpenseSplit } from "@/features/budget/expense-split";
+import { moneyFormat } from "@/lib/money";
 import {
   SpendWiseApiError,
   spendwiseApi,
@@ -129,10 +130,7 @@ export function useSettlement({
   }
 
   const formatAmount = (amount: number) =>
-    new Intl.NumberFormat(i18n.language, {
-      style: "currency",
-      currency,
-    }).format(amount);
+    moneyFormat(i18n.language, currency).format(amount);
 
   function memberName(memberId: string) {
     if (memberId === myMemberId) return t("settlement.you");

@@ -1,5 +1,6 @@
 import i18n, { i18nReady } from "@/i18n/i18n";
 import type { CategoryBalance } from "@/features/budget/budget-summary";
+import { moneyFormat } from "@/lib/money";
 import { widgetBudget, widgetMessage } from "./widget-content";
 
 const category = (name: string, allocated: number, spent: number) =>
@@ -96,10 +97,7 @@ describe("the budget on the widget", () => {
   });
 
   it("keeps the currency where the language writes it when hidden", () => {
-    const formatAmount = new Intl.NumberFormat("pt-PT", {
-      style: "currency",
-      currency: "EUR",
-    });
+    const formatAmount = moneyFormat("pt", "EUR");
     expect(content({ formatAmount })!.hidden.amount).toBe("•••• €");
   });
 });
