@@ -12,6 +12,8 @@ import {
   shareHousehold,
 } from "./test-support/fake-spendwise-api";
 
+const mockCopy = jest.fn();
+const mockOpenMbWay = jest.fn();
 let mockFake: ReturnType<typeof createFakeApi>;
 let screen: RenderResult;
 
@@ -20,6 +22,13 @@ jest.mock("react-i18next", () => {
   const i18n = { language: "en" };
   return { useTranslation: () => ({ t, i18n }) };
 });
+jest.mock("expo-clipboard", () => ({
+  setStringAsync: (text: string) => mockCopy(text),
+}));
+jest.mock("@/features/mbway/mbway-app", () => ({
+  canOpenMbWay: () => true,
+  openMbWay: () => mockOpenMbWay(),
+}));
 jest.mock("expo-router", () => ({
   useFocusEffect: jest.requireActual("react").useEffect,
 }));
@@ -200,6 +209,73 @@ it("records a payment, never above the debt", async () => {
   expect(screen.getByText("settlement.saved")).toBeTruthy();
   expect(screen.getByText("settlement.allSettled")).toBeTruthy();
   expect(screen.getByText("settlement.undo")).toBeTruthy();
+});
+
+/** Ana owes Rui, instead of the other way around. */
+async function openWithDebt(currency = "EUR") {
+  shareHousehold(mockFake);
+  const { budgets, settlement } = mockFake.state;
+  budgets[0] = { ...budgets[0], currency_code: currency };
+  for (const member of settlement!.members) member.balance *= -1;
+  settlement!.suggestions = [
+    { from_member_id: "me", to_member_id: "rui", amount: 40 },
+  ];
+  await open();
+  await press("mobileNav.more");
+  await press("settlement.title");
+}
+
+it("copies what is owed, opens MB WAY and only records after a yes", async () => {
+  mockCopy.mockResolvedValue(true);
+  await openWithDebt();
+  await press("mbway.open");
+  expect(mockCopy).toHaveBeenLastCalledWith("40.00");
+  expect(mockOpenMbWay).toHaveBeenCalledTimes(1);
+  expect(screen.getByText("mbway.copied")).toBeTruthy();
+
+  await press("mbway.notYet");
+  expect(mockFake.callsTo("recordSettlement")).toEqual([]);
+
+  await press("mbway.open");
+  await press("mbway.yes");
+  expect(mockFake.callsTo("recordSettlement")).toEqual([
+    ["home", { from_member_id: "me", to_member_id: "rui", amount: 40 }],
+  ]);
+  expect(screen.getByText("settlement.saved")).toBeTruthy();
+});
+
+it("shows the amount when it could not be copied", async () => {
+  mockCopy.mockRejectedValue(new Error("denied"));
+  await openWithDebt();
+  await press("mbway.open");
+  expect(screen.getByText("mbway.copyError")).toBeTruthy();
+  expect(screen.getByText("mbway.yes")).toBeTruthy();
+});
+
+it("keeps the payment in the form when it could not be recorded", async () => {
+  mockCopy.mockResolvedValue(true);
+  await openWithDebt();
+  mockFake.failures.set("recordSettlement", 503);
+  await press("mbway.open");
+  await press("mbway.yes");
+  expect(screen.getByText("settlement.saveError")).toBeTruthy();
+  expect(screen.getByLabelText("settlement.amount").props.value).toBe("40");
+});
+
+it("offers MB WAY only to who has to pay, in euros", async () => {
+  await openWithDebt("GBP");
+  expect(screen.getByText("settlement.useSuggestion")).toBeTruthy();
+  expect(screen.queryByText("mbway.open")).toBeNull();
+  await screen.unmount();
+
+  mockFake = createFakeApi();
+  seedHousehold(mockFake);
+  shareHousehold(mockFake);
+  await open();
+  await press("mobileNav.more");
+  await press("settlement.title");
+  expect(screen.getByText("settlement.useSuggestion")).toBeTruthy();
+  expect(screen.queryByText("mbway.open")).toBeNull();
 });
 
 it("changes who paid a recorded expense", async () => {

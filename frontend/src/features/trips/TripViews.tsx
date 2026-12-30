@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { InvitationShare } from "@/features/invitations/InvitationShare";
+import { MbWayPayment } from "@/features/mbway/MbWayPayment";
+import { transfersFrom } from "@/features/mbway/mbway-transfers";
 import { modeColors } from "@/features/modes/mode-colors";
 import { amountUnits } from "@/lib/money";
 import type { TripDetail, TripExpense } from "./trip-api";
@@ -210,6 +212,30 @@ export function TripBalances({ trip, trips }: Omit<Props, "token">) {
           </Text>
         </View>
       ))}
+      {transfersFrom(trip.myMemberId, trip.statistics.participants).map(
+        (transfer) => (
+          <View key={transfer.to} style={s.line}>
+            <Text style={s.text}>
+              {memberName(trip.myMemberId)} → {memberName(transfer.to)} ·{" "}
+              {money(transfer.amount)}
+            </Text>
+            <MbWayPayment
+              amount={transfer.amount}
+              colors={modeColors.trips}
+              currency={trip.currency}
+              disabled={busy}
+              name={memberName(transfer.to)}
+              onPaid={(paid) =>
+                void run("settle", {
+                  from: trip.myMemberId,
+                  to: transfer.to,
+                  amount: String(paid),
+                })
+              }
+            />
+          </View>
+        ),
+      )}
       <Text style={s.heading}>{c.settle}</Text>
       <Text style={s.text}>{c.from}</Text>
       <View style={s.row}>

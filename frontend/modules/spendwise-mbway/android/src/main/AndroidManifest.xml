@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Android hides the other apps on the phone, except the ones named here. -->
+  <queries>
+    <package android:name="pt.sibs.android.mbway" />
+  </queries>
+</manifest>
