@@ -203,6 +203,7 @@ it("sets up a recurring expense, then pauses it", async () => {
   await open();
   await press("mobileNav.add");
   expect(screen.queryByText("schedule.expense.title")).toBeNull();
+  await press("movement.moreDetails");
   await press("schedule.recurring");
   expect(screen.queryByText("movement.invoiceStatus")).toBeNull();
   await type("movement.amount", "650");
@@ -619,6 +620,8 @@ it("adds an expense from the bottom menu, for today", async () => {
   await fireEvent.press(screen.getByLabelText("common.previous"));
   await settle();
   await press("mobileNav.add");
+  expect(screen.getByText("movement.today")).toBeTruthy();
+  await press("movement.moreDetails");
   expect(screen.getByLabelText("movement.date").props.value).toBe("2026-12-15");
   await type("movement.amount", "12,50");
   await press("Food");
@@ -651,7 +654,7 @@ it("keeps the description and invoice under more details", async () => {
   await press("movement.moreDetails");
   await type("movement.description", "Lunch");
   await press("movement.invoiceRequested");
-  await press("movement.lessDetails");
+  await press("movement.closeDetails");
   await type("movement.amount", "3");
   await press("common.save");
   // A problem with a hidden field has to be visible.
@@ -685,8 +688,13 @@ it("saves a quick expense in the period of its date", async () => {
   seedHousehold(mockFake);
   await open();
   await press("mobileNav.add");
+  await press("movement.moreDetails");
   await type("movement.date", "2026-11-20");
   await settle();
+  // A day that is not today stays visible when the details are closed.
+  await press("movement.closeDetails");
+  expect(screen.queryByLabelText("movement.date")).toBeNull();
+  expect(screen.queryByText("movement.today")).toBeNull();
   await type("movement.amount", "5");
   await press("Food");
   await press("Groceries");

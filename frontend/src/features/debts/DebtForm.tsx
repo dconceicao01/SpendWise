@@ -11,6 +11,7 @@ import {
 } from "@/features/budget/workspace/WorkspaceUi";
 import { styles } from "@/features/budget/workspace/styles";
 import { today } from "@/features/budget/workspace/workspace-rules";
+import { currencyDecimals } from "@/lib/money";
 import type { Debt, DebtInput, DebtPerson } from "@/lib/spendwise-api";
 import {
   hasJointPayment,
@@ -150,7 +151,11 @@ export function DebtForm({
       <FieldError
         message={
           errors.amount
-            ? t("debts.amountInvalid")
+            ? t("debts.amountInvalid", {
+                decimals: currencyDecimals(
+                  values.currency.trim().toUpperCase(),
+                ),
+              })
             : errors.amountPaid
               ? t("debts.amountBelowPaid")
               : undefined

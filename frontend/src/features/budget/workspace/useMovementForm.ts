@@ -11,6 +11,7 @@ import {
   suggestClassification,
   type ReceiptExpense,
 } from "@/features/budget/receipt-qr";
+import { currencyDecimals } from "@/lib/money";
 import {
   spendwiseApi,
   type ExpenseEntry,
@@ -64,7 +65,9 @@ export function useMovementForm({
     selectedPeriod,
     selectedPeriodId,
     setExpenseLabelsByCategory,
+    selectedBudget,
   } = data;
+  const currency = selectedBudget?.currency_code ?? "EUR";
   const { expenses, loadMovements, selectPeriod } = movements;
   const { setAnnualRefreshKey } = annual;
 
@@ -234,7 +237,7 @@ export function useMovementForm({
       setAmount(isPt ? spoken.amount.replace(".", ",") : spoken.amount);
       setInvoiceStatus("NOT_REQUESTED");
       setSupplierNipc("");
-    } else if (!numberValue(amount)) {
+    } else if (!numberValue(amount, currency)) {
       errors.movementAmount = t("voice.missingAmount");
     }
 
@@ -303,10 +306,12 @@ export function useMovementForm({
     setNotice("");
     setIsError(false);
     setMovementNotice(null);
-    const parsedAmount = numberValue(amount);
+    const parsedAmount = numberValue(amount, currency);
     const nextFieldErrors: Record<string, string> = {};
     if (!parsedAmount)
-      nextFieldErrors.movementAmount = t("movement.amountInvalid");
+      nextFieldErrors.movementAmount = t("movement.amountInvalid", {
+        decimals: currencyDecimals(currency),
+      });
     if (
       !isValidDate(movementDate) ||
       (tab === "income" &&

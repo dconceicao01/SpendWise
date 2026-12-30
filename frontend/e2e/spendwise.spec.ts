@@ -969,7 +969,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await signIn(page);
 
   await page.getByLabel("Budget name").fill("Household pilot");
-  await page.getByLabel("Currency (ISO code, e.g. EUR)").fill("EUR");
+  await page.getByLabel("Currency").fill("EUR");
   await page.getByLabel("Start date").fill(`${year}-01-01`);
   await page.getByRole("button", { name: "Yearly" }).click();
   await page.getByRole("button", { name: "Set an end date" }).click();
@@ -990,8 +990,8 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   expect(initialAudit.violations).toEqual([]);
 
   await page.getByLabel("Amount").fill("900");
-  await page.getByLabel("Date (YYYY-MM-DD)").fill(`${year}-06-01`);
-  await page.getByLabel("Income description (optional)").fill("June salary");
+  await page.getByLabel("Date").fill(`${year}-06-01`);
+  await page.getByLabel("Description (optional)").fill("June salary");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Income recorded.")).toBeVisible();
   await page.getByRole("tab", { name: "Activity" }).click();
@@ -1013,10 +1013,8 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await page.getByRole("button", { name: "Income", exact: true }).click();
   await page.getByRole("button", { name: "Recurring", exact: true }).click();
   await page.getByLabel("Amount").fill("900");
-  await page.getByLabel("First entry date (YYYY-MM-DD)").fill(`${year}-07-01`);
-  await page
-    .getByLabel("Income description (optional)")
-    .fill("Recurring salary");
+  await page.getByLabel("First date").fill(`${year}-07-01`);
+  await page.getByLabel("Description (optional)").fill("Recurring salary");
   await page.getByRole("button", { name: "Create recurring income" }).click();
   await expect(page.getByText("Recurring income created.")).toBeVisible();
   await openMore(page, /^Recurring payments/);
@@ -1030,22 +1028,22 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await expect(page.getByRole("button", { name: "Travel" })).toBeVisible();
   await page.getByRole("button", { name: "Groceries" }).click();
   await page.getByLabel("Amount").fill("200");
-  await page.getByLabel("Date (YYYY-MM-DD)").fill(`${year}-06-10`);
   await page.getByRole("button", { name: "More details" }).click();
+  await page.getByLabel("Date").fill(`${year}-06-10`);
   await page.getByLabel("Description (optional)").fill("Groceries");
   await page.getByRole("button", { name: "Requested", exact: true }).click();
-  await page.getByLabel("Issuing company NIPC").fill("509123456");
+  await page.getByLabel("NIPC").fill("509123456");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Expense recorded.")).toBeVisible();
   await page.getByRole("tab", { name: "Activity" }).click();
   await page.getByRole("button", { name: /Groceries.*General/ }).click();
   await expect(
-    page.getByText(/Invoice requested · Issuing company NIPC: 509123456/),
+    page.getByText(/Invoice requested · NIPC: 509123456/),
   ).toBeVisible();
   await page
     .getByRole("button", { name: `Edit expense: Groceries, ${year}-06-10` })
     .click();
-  await page.getByLabel("Correct expense amount").fill("150");
+  await page.getByLabel("Amount").fill("150");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Expense updated.")).toBeVisible();
   await expect(page.getByText("-€150.00")).toBeVisible();
@@ -1058,11 +1056,10 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   expect(state.movements.expenses[0]?.amount).toBe(200);
 
   await page.getByRole("tab", { name: "Add an expense or income" }).click();
+  await page.getByRole("button", { name: "More details" }).click();
   await page.getByRole("button", { name: "Recurring", exact: true }).click();
   await page.getByLabel("Amount").fill("650");
-  await page
-    .getByLabel("First entry date (YYYY-MM-DD)")
-    .fill(`${year + 1}-01-01`);
+  await page.getByLabel("First date").fill(`${year + 1}-01-01`);
   await page.getByLabel("Description (optional)").fill("Rent");
   const recurringAudit = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -1085,6 +1082,7 @@ test("creates a budget, records virtual movements and reviews annual totals", as
   await expect(page.getByText("509123456")).toBeVisible();
   await page.getByRole("tab", { name: "Statistics" }).click();
   await expect(page.getByText("Statistics").first()).toBeVisible();
+  await page.getByRole("button", { name: /^Annual summary/ }).click();
   await page.getByRole("button", { name: "View summary" }).click();
   await expect(page.getByText(/1,000\.00/).last()).toBeVisible();
   await expect(page.getByText(/200\.00/).last()).toBeVisible();
@@ -1149,7 +1147,7 @@ test("fills in an expense from the QR code of a Portuguese invoice", async ({
   await page.goto("/");
   await signIn(page);
   await page.getByLabel("Budget name").fill("Household pilot");
-  await page.getByLabel("Currency (ISO code, e.g. EUR)").fill("EUR");
+  await page.getByLabel("Currency").fill("EUR");
   await page.getByLabel("Start date").fill("2026-01-01");
   await page.getByRole("button", { name: "Yearly" }).click();
   await page.getByRole("button", { name: "Set an end date" }).click();
@@ -1172,10 +1170,8 @@ test("fills in an expense from the QR code of a Portuguese invoice", async ({
   await choosePhoto("invoice-qr.png");
   await expect(page.getByText(/We filled in the expense\./)).toBeVisible();
   await expect(page.getByLabel("Amount")).toHaveValue("12.50");
-  await expect(page.getByLabel("Date (YYYY-MM-DD)")).toHaveValue("2026-06-10");
-  await expect(page.getByLabel("Issuing company NIPC")).toHaveValue(
-    "509123456",
-  );
+  await expect(page.getByLabel("Date")).toHaveValue("2026-06-10");
+  await expect(page.getByLabel("NIPC")).toHaveValue("509123456");
   expect(state.movements.expenses).toHaveLength(0);
   const audit = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -1237,7 +1233,7 @@ test("fills in an expense from what the person says", async ({ page }) => {
   await page.goto("/");
   await signIn(page);
   await page.getByLabel("Budget name").fill("Household pilot");
-  await page.getByLabel("Currency (ISO code, e.g. EUR)").fill("EUR");
+  await page.getByLabel("Currency").fill("EUR");
   await page.getByLabel("Start date").fill("2026-01-01");
   await page.getByRole("button", { name: "Yearly" }).click();
   await page.getByRole("button", { name: "Set an end date" }).click();
@@ -1262,7 +1258,7 @@ test("fills in an expense from what the person says", async ({ page }) => {
   await page.getByRole("button", { name: "Done", exact: true }).click();
 
   await expect(page.getByLabel("Amount")).toHaveValue("12.50");
-  await expect(page.getByLabel("Date (YYYY-MM-DD)")).toHaveValue("2026-06-10");
+  await expect(page.getByLabel("Date")).toHaveValue("2026-06-10");
   await expect(page.getByLabel("Description (optional)")).toHaveValue("Lunch");
   expect(state.movements.expenses).toHaveLength(0);
 
@@ -1330,7 +1326,7 @@ test("creates and revokes a one-time invitation for a shared budget", async ({
 
   await page.getByLabel("Budget name").fill("Shared pilot");
   await page.getByRole("button", { name: "Shared", exact: true }).click();
-  await page.getByLabel("Currency (ISO code, e.g. EUR)").fill("EUR");
+  await page.getByLabel("Currency").fill("EUR");
   await page.getByLabel("Start date").fill(`${year}-01-01`);
   await page.getByRole("button", { name: "Set an end date" }).click();
   await page.getByLabel("End date (optional)").fill(`${year}-12-31`);
@@ -1355,14 +1351,12 @@ test("creates and revokes a one-time invitation for a shared budget", async ({
     page.getByText("Robin no longer has access to this budget."),
   ).toBeVisible();
   expect(state.members).toHaveLength(1);
-  await expect(page.getByText("Manage invitations")).toBeVisible();
-  await page.getByLabel("Invited email").fill("friend@example.test");
+  await expect(page.getByText("Invite", { exact: true })).toBeVisible();
+  await page.getByLabel("Person's email").fill("friend@example.test");
   await page.getByRole("radio", { name: "View only" }).click();
   await page.getByRole("button", { name: "Create invitation" }).click();
 
-  await expect(
-    page.getByText(/Invitation created\. Hand it over now/),
-  ).toBeVisible();
+  await expect(page.getByText("Send this link now")).toBeVisible();
   await expect(page.getByText("friend@example.test")).toBeVisible();
   const link =
     "https://spendwise.example.test/invitations/accept#token=synthetic-one-time-token";
@@ -1821,13 +1815,13 @@ test("shows goal progress, a period estimate and the goal's reservation history"
   await openMore(page, /^Savings goals/);
   const card = page.getByRole("button", { name: /Holiday fund/ });
   await expect(card).toBeVisible();
-  await expect(card).toContainText("Confirmed progress: 25%");
-  await expect(card).toContainText(/Estimate at period close:.*30/);
+  await expect(card).toContainText("€250.00 of €1,000.00 · 25%");
+  await expect(card).toContainText(/About \+€30\.00 on/);
   await card.click();
   await expect(page.getByText("Reservation history")).toBeVisible();
-  await expect(page.getByText("One-off reservation")).toBeVisible();
+  await expect(page.getByText("one-off", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Back to Savings goals" }).click();
-  await expect(page.getByText("Reserve in this period")).toBeVisible();
+  await expect(page.getByText("Your goals")).toBeVisible();
 });
 
 test("compares the month with the one before it", async ({ page }) => {

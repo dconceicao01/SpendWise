@@ -65,7 +65,6 @@ export function InvoicesView({
         placeholder={t("movement.invoiceMonthPlaceholder")}
       />
       <FieldError message={fieldErrors.invoiceMonth} />
-      <Text style={styles.muted}>{t("movement.invoiceMonthHelp")}</Text>
       <ActionButton
         disabled={isLoadingInvoices}
         label={

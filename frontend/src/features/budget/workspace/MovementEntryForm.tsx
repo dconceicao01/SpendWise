@@ -1,6 +1,7 @@
 import { Pressable, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { DateInput } from "@/components/DateInput";
+import { formatDay } from "@/features/budget/format-date";
 import { ReceiptScanner } from "@/features/budget/ReceiptScanner";
 import { VoiceExpense } from "@/features/budget/VoiceExpense";
 import {
@@ -12,7 +13,14 @@ import {
 import { ExpenseSplitFields } from "./ExpenseSplitFields";
 import { styles } from "./styles";
 import type { BudgetWorkspaceState } from "./useBudgetWorkspace";
-import { numberValue, today } from "./workspace-rules";
+import { isValidDate, numberValue, today } from "./workspace-rules";
+
+const detailFields = [
+  "movementDate",
+  "scheduleEndDate",
+  "expenseSplit",
+  "supplierNipc",
+];
 
 export function MovementEntryForm({
   workspace,
@@ -26,20 +34,18 @@ export function MovementEntryForm({
   const { selectedBudget, selectedBudgetId } = workspace.data;
   const {
     amount,
-    canRepeatExpenses,
-    changeMovementDate,
     fillFromReceipt,
     fillFromSpeech,
     incomeDescription,
     incomeRecurring,
     isRecurring,
-    movementDate,
     setAmount,
-    setExpenseRecurring,
     setIncomeDescription,
     setIncomeRecurring,
     submitMovement,
   } = workspace.movementForm;
+
+  const canScanReceipts = selectedBudget?.currency_code === "EUR";
 
   const amountField = (
     <>
@@ -70,19 +76,26 @@ export function MovementEntryForm({
 
   return (
     <View style={styles.card}>
-      {tab === "expense" && selectedBudget?.currency_code === "EUR" ? (
-        <ReceiptScanner
-          key={selectedBudgetId}
-          disabled={isSaving}
-          onReceipt={fillFromReceipt}
-        />
-      ) : null}
       {tab === "expense" ? (
-        <VoiceExpense
-          key={`voice:${selectedBudgetId}`}
-          disabled={isSaving}
-          onSpoken={fillFromSpeech}
-        />
+        <View style={styles.quickEntry}>
+          <View style={styles.rowWrap}>
+            {canScanReceipts ? (
+              <ReceiptScanner
+                key={selectedBudgetId}
+                disabled={isSaving}
+                onReceipt={fillFromReceipt}
+              />
+            ) : null}
+            <VoiceExpense
+              key={`voice:${selectedBudgetId}`}
+              disabled={isSaving}
+              onSpoken={fillFromSpeech}
+            />
+          </View>
+          <Text style={styles.muted}>
+            {t(canScanReceipts ? "receipt.help" : "voice.help")}
+          </Text>
+        </View>
       ) : null}
       {tab === "expense" ? amountField : null}
       {tab === "income" ? (
@@ -99,53 +112,17 @@ export function MovementEntryForm({
               onPress={() => setIncomeRecurring(true)}
             />
           </View>
-          <Text style={styles.muted}>
-            {incomeRecurring
-              ? t("schedule.recurringDescription")
-              : t("movement.activeAllocation")}
-          </Text>
+          {incomeRecurring ? (
+            <Text style={styles.muted}>
+              {t("schedule.recurringDescription")}
+            </Text>
+          ) : null}
         </>
       ) : (
         <MovementCategoryFields workspace={workspace} />
       )}
       {tab !== "expense" ? amountField : null}
-      <Text style={styles.label}>
-        {isRecurring ? t("schedule.startDate") : t("movement.date")}
-      </Text>
-      <DateInput
-        accessibilityLabel={
-          isRecurring ? t("schedule.startDate") : t("movement.date")
-        }
-        onChangeText={(value) => {
-          changeMovementDate(value);
-          clearFieldError("movementDate");
-          clearFieldError("scheduleEndDate");
-        }}
-        style={[styles.input, fieldErrors.movementDate && styles.inputInvalid]}
-        value={movementDate}
-      />
-      <FieldError message={fieldErrors.movementDate} />
-      {tab === "expense" && canRepeatExpenses ? (
-        <>
-          <View style={styles.rowWrap}>
-            <Choice
-              label={t("schedule.single")}
-              selected={!isRecurring}
-              onPress={() => setExpenseRecurring(false)}
-            />
-            <Choice
-              label={t("schedule.recurring")}
-              selected={isRecurring}
-              onPress={() => setExpenseRecurring(true)}
-            />
-          </View>
-          {isRecurring ? (
-            <Text style={styles.muted}>
-              {t("schedule.expense.recurringDescription")}
-            </Text>
-          ) : null}
-        </>
-      ) : null}
+      {tab !== "expense" ? <DateField workspace={workspace} /> : null}
       {tab === "income" ? (
         <>
           <Text style={styles.label}>{t("movement.incomeDescription")}</Text>
@@ -159,11 +136,11 @@ export function MovementEntryForm({
           />
         </>
       ) : null}
-      {isRecurring ? <RecurringFields workspace={workspace} /> : null}
       {tab === "expense" ? (
-        <NewExpenseSplit workspace={workspace} isRecurring={isRecurring} />
+        <ExpenseDetails workspace={workspace} />
+      ) : isRecurring ? (
+        <RecurringFields workspace={workspace} />
       ) : null}
-      {tab === "expense" ? <ExpenseFields workspace={workspace} /> : null}
       {tab === "adjustment" ? <AdjustmentFields workspace={workspace} /> : null}
       {movementNotice ? (
         <Text
@@ -316,14 +293,18 @@ function NewExpenseSplit({
       <InlineLoadFailure
         message={t("settlement.payerLoadError")}
         retryLabel={t("common.retry")}
-        onRetry={() => void reload()}
+        onRetry={() => {
+          // Keeps the fields open once there is nothing left to retry.
+          workspace.movementForm.setShowExpenseDetails(true);
+          void reload();
+        }}
       />
     );
   }
   if (!isAvailable) return null;
   return (
     <ExpenseSplitFields
-      amount={numberValue(amount)}
+      amount={numberValue(amount, workspace.settlement.currency)}
       error={fieldErrors.expenseSplit}
       split={newSplit}
       workspace={workspace}
@@ -409,39 +390,138 @@ function RecurringFields({ workspace }: { workspace: BudgetWorkspaceState }) {
   );
 }
 
-function ExpenseFields({ workspace }: { workspace: BudgetWorkspaceState }) {
+function DateField({ workspace }: { workspace: BudgetWorkspaceState }) {
   const { t } = useTranslation();
-  const { isRecurring, setShowExpenseDetails, showExpenseDetails } =
+  const { clearFieldError, fieldErrors } = workspace.feedback;
+  const { changeMovementDate, isRecurring, movementDate } =
     workspace.movementForm;
-  // Generated expenses never ask for an invoice, so only the description is left.
-  if (isRecurring) return <DescriptionField workspace={workspace} />;
+
+  return (
+    <>
+      <Text style={styles.label}>
+        {isRecurring ? t("schedule.startDate") : t("movement.date")}
+      </Text>
+      <DateInput
+        accessibilityLabel={
+          isRecurring ? t("schedule.startDate") : t("movement.date")
+        }
+        onChangeText={(value) => {
+          changeMovementDate(value);
+          clearFieldError("movementDate");
+          clearFieldError("scheduleEndDate");
+        }}
+        style={[styles.input, fieldErrors.movementDate && styles.inputInvalid]}
+        value={movementDate}
+      />
+      <FieldError message={fieldErrors.movementDate} />
+    </>
+  );
+}
+
+/** What will be saved with the expense, for when the fields are closed. */
+function useExpenseSummary(workspace: BudgetWorkspaceState) {
+  const { t, i18n } = useTranslation();
+  const { description, invoiceStatus, isRecurring, movementDate } =
+    workspace.movementForm;
+  const { isAvailable, memberName, myMemberId, newSplit } =
+    workspace.settlement;
+  const now = today();
+  const lowerFirst = (text: string) =>
+    text.charAt(0).toLocaleLowerCase(i18n.language) + text.slice(1);
+
+  const parts = [
+    movementDate === now
+      ? t("movement.today")
+      : isValidDate(movementDate)
+        ? formatDay(movementDate, i18n.language, now)
+        : movementDate,
+  ];
+  if (isRecurring) parts.push(lowerFirst(t("schedule.recurring")));
+  else {
+    if (isAvailable && newSplit.payerId)
+      parts.push(
+        lowerFirst(
+          newSplit.payerId === myMemberId
+            ? t("settlement.paidByYou")
+            : t("settlement.paidByValue", {
+                name: memberName(newSplit.payerId),
+              }),
+        ),
+        t("settlement.splitShort", { count: newSplit.participantIds.length }),
+      );
+    else if (isAvailable) parts.push(lowerFirst(t("settlement.paidFromPot")));
+    if (invoiceStatus === "REQUESTED")
+      parts.push(lowerFirst(t("movement.invoiceRequestedValue")));
+  }
+  if (description.trim()) parts.push(description.trim());
+  return parts.join(" · ");
+}
+
+/** The choices that are usually right, closed until somebody changes them. */
+function ExpenseDetails({ workspace }: { workspace: BudgetWorkspaceState }) {
+  const { t } = useTranslation();
+  const { fieldErrors } = workspace.feedback;
+  const {
+    canRepeatExpenses,
+    isRecurring,
+    setExpenseRecurring,
+    setShowExpenseDetails,
+    showExpenseDetails,
+  } = workspace.movementForm;
+  const summary = useExpenseSummary(workspace);
+  // A problem with one of these fields has to be visible.
+  const isOpen =
+    showExpenseDetails ||
+    workspace.settlement.hasFailed ||
+    detailFields.some((field) => Boolean(fieldErrors[field]));
 
   return (
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ expanded: showExpenseDetails }}
-        onPress={() => setShowExpenseDetails((current) => !current)}
-        style={styles.inlineAction}
+        aria-expanded={isOpen}
+        onPress={() => setShowExpenseDetails(!isOpen)}
+        style={styles.expenseDetails}
       >
+        <View style={styles.entryText}>
+          <Text style={styles.entryTitle}>{t("movement.moreDetails")}</Text>
+          <Text style={styles.muted}>{summary}</Text>
+        </View>
         <Text style={styles.link}>
-          {t(
-            showExpenseDetails
-              ? "movement.lessDetails"
-              : "movement.moreDetails",
-          )}
+          {t(isOpen ? "movement.closeDetails" : "movement.changeDetails")}
         </Text>
       </Pressable>
-      {showExpenseDetails ? <ExpenseDetails workspace={workspace} /> : null}
-    </>
-  );
-}
-
-function ExpenseDetails({ workspace }: { workspace: BudgetWorkspaceState }) {
-  return (
-    <>
-      <DescriptionField workspace={workspace} />
-      <InvoiceFields workspace={workspace} />
+      {isOpen ? (
+        <>
+          <DateField workspace={workspace} />
+          {canRepeatExpenses ? (
+            <>
+              <View style={styles.rowWrap}>
+                <Choice
+                  label={t("schedule.single")}
+                  selected={!isRecurring}
+                  onPress={() => setExpenseRecurring(false)}
+                />
+                <Choice
+                  label={t("schedule.recurring")}
+                  selected={isRecurring}
+                  onPress={() => setExpenseRecurring(true)}
+                />
+              </View>
+              {isRecurring ? (
+                <Text style={styles.muted}>
+                  {t("schedule.expense.recurringDescription")}
+                </Text>
+              ) : null}
+            </>
+          ) : null}
+          {isRecurring ? <RecurringFields workspace={workspace} /> : null}
+          <NewExpenseSplit workspace={workspace} isRecurring={isRecurring} />
+          <DescriptionField workspace={workspace} />
+          {/* Generated expenses never ask for an invoice. */}
+          {isRecurring ? null : <InvoiceFields workspace={workspace} />}
+        </>
+      ) : null}
     </>
   );
 }
@@ -490,7 +570,6 @@ function InvoiceFields({ workspace }: { workspace: BudgetWorkspaceState }) {
           onPress={() => setInvoiceStatus("REQUESTED")}
         />
       </View>
-      <Text style={styles.muted}>{t("movement.invoiceRequestedHelp")}</Text>
       {invoiceStatus === "REQUESTED" ? (
         <>
           <Text style={styles.label}>{t("movement.supplierNipc")}</Text>

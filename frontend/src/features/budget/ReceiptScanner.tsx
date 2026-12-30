@@ -117,7 +117,6 @@ export function ReceiptScanner({ disabled = false, onReceipt }: Props) {
           <Text style={styles.buttonText}>{t("receipt.choosePhoto")}</Text>
         </Pressable>
       </View>
-      <Text style={styles.help}>{t("receipt.help")}</Text>
       {/* Full screen: browsers pause a camera that opens out of view. */}
       <Modal
         accessibilityLabel={t("receipt.cameraLabel")}
@@ -161,19 +160,18 @@ export function ReceiptScanner({ disabled = false, onReceipt }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 8 },
+  container: { gap: 8, maxWidth: "100%" },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   button: {
     minHeight: 44,
     justifyContent: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: 10,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: "#285c3c",
   },
   buttonText: { color: "#285c3c", fontSize: 14, fontWeight: "700" },
   disabled: { opacity: 0.5 },
-  help: { color: "#627168", fontSize: 14, lineHeight: 20 },
   cameraScreen: {
     flex: 1,
     gap: 16,

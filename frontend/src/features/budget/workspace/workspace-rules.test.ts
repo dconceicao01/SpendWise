@@ -9,10 +9,10 @@ import {
 } from "./workspace-rules";
 
 it("reads amounts with a comma or a point and refuses the rest", () => {
-  expect(numberValue(" 12,50 ")).toBe(12.5);
-  expect(numberValue("12.3456")).toBe(12.3456);
-  for (const value of ["", "0", "-5", "1.234,50", "12.34567", "abc"])
-    expect(numberValue(value)).toBeNull();
+  expect(numberValue(" 12,50 ", "EUR")).toBe(12.5);
+  expect(numberValue("0.01", "EUR")).toBe(0.01);
+  for (const value of ["", "0", "-5", "1.234,50", "12.345", "abc"])
+    expect(numberValue(value, "EUR")).toBeNull();
 });
 
 it("accepts only dates that exist", () => {

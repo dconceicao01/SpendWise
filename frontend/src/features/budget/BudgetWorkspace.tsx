@@ -274,7 +274,6 @@ function PeriodView({ workspace }: { workspace: BudgetWorkspaceState }) {
   if (workspaceView === "adjustments")
     return (
       <>
-        <ViewDescription text="more.adjustmentsHint" />
         {selectedBudget?.current_user_role !== "VIEWER" ? (
           <MovementEntryForm workspace={workspace} />
         ) : null}
@@ -311,8 +310,7 @@ function ViewDescription({
   text:
     | "settlement.description"
     | "movement.invoiceListDescription"
-    | "more.recurringHelp"
-    | "more.adjustmentsHint";
+    | "more.recurringHelp";
 }) {
   const { t } = useTranslation();
   return <Text style={styles.muted}>{t(text)}</Text>;

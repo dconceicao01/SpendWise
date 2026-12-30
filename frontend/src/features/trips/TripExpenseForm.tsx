@@ -3,11 +3,11 @@ import { Text, View } from "react-native";
 import { DateInput } from "@/components/DateInput";
 import { splitEqually } from "@/features/budget/expense-split";
 import { ExpenseDestination } from "@/features/modes/ExpenseDestination";
+import { amountUnits } from "@/lib/money";
 import { useTripCopy } from "./trip-copy";
 import { today } from "./trip-dates";
 import { TripButton, TripField, tripStyles as s } from "./TripUi";
 import type { TripExpense, TripMember } from "./trip-api";
-import { units } from "./trip-money";
 
 function equalShares(
   members: TripMember[],
@@ -15,7 +15,7 @@ function equalShares(
   payer: string,
   currency: string,
 ) {
-  const total = units(amount);
+  const total = amountUnits(amount, currency);
   const parts = total
     ? splitEqually(
         total / 10000,
@@ -73,7 +73,7 @@ export function TripExpenseForm({
       currency,
     );
     return active.every(
-      (m) => units(parts[m.id]) === units(typedShares[m.id] || "0"),
+      (m) => Number(parts[m.id]) === Number(typedShares[m.id] || "0"),
     );
   });
   const shares = equal
@@ -81,10 +81,12 @@ export function TripExpenseForm({
     : typedShares;
   const [invalid, setInvalid] = useState(false);
   function submit() {
-    const total = units(amount);
+    const total = amountUnits(amount, currency);
     const values = active.map((m) => ({
       memberId: m.id,
-      amount: units(shares[m.id] ?? "") ?? (shares[m.id]?.trim() ? null : 0),
+      amount:
+        amountUnits(shares[m.id] ?? "", currency) ??
+        (shares[m.id]?.trim() ? null : 0),
     }));
     if (
       !description.trim() ||

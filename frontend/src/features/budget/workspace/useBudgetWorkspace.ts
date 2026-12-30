@@ -109,7 +109,6 @@ export function useBudgetWorkspace(accessToken: string, initialBudgetId = "") {
         style: "currency",
         // Not the code being typed in the budget form: an incomplete one throws.
         currency: selectedBudget?.currency_code ?? "EUR",
-        maximumFractionDigits: 4,
       }),
     [i18n.language, selectedBudget?.currency_code],
   );

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import {
@@ -127,6 +128,7 @@ function Suggestions({ workspace }: Props) {
 
 function TransferForm({ workspace }: Props) {
   const { t } = useTranslation();
+  const [isOpen, setIsOpen] = useState(false);
   const { isSaving } = workspace.feedback;
   const {
     canSettle,
@@ -146,6 +148,14 @@ function TransferForm({ workspace }: Props) {
     ),
   );
   if (!isPossible) return <FieldError message={transferError} />;
+  // A suggestion fills in who pays whom, which also opens the form.
+  if (!isOpen && !transfer.from && !transfer.to)
+    return (
+      <SecondaryActionButton
+        label={t("settlement.recordOther")}
+        onPress={() => setIsOpen(true)}
+      />
+    );
 
   const change = (values: Partial<typeof transfer>) => {
     setTransfer({ ...transfer, ...values });
@@ -154,7 +164,6 @@ function TransferForm({ workspace }: Props) {
   return (
     <View style={styles.card}>
       <Text style={styles.sectionTitle}>{t("settlement.record")}</Text>
-      <Text style={styles.muted}>{t("settlement.recordHelp")}</Text>
       {(
         [
           ["from", debtors, transfer.to],
@@ -216,6 +225,7 @@ function TransferHistory({ workspace }: Props) {
   } = workspace.settlement;
   const isOwner = workspace.data.selectedBudget?.current_user_role === "OWNER";
   const settlements = settlement?.settlements ?? [];
+  if (!settlements.length && !transferNotice) return null;
   return (
     <View style={styles.card}>
       <Text style={styles.sectionTitle}>{t("settlement.history")}</Text>
@@ -223,9 +233,6 @@ function TransferHistory({ workspace }: Props) {
         <Text accessibilityLiveRegion="polite" style={styles.notice}>
           {transferNotice}
         </Text>
-      ) : null}
-      {!settlements.length ? (
-        <Text style={styles.muted}>{t("settlement.historyEmpty")}</Text>
       ) : null}
       {settlements.map((item) => (
         <View key={item.id} style={styles.scheduleItem}>
