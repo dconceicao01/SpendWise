@@ -2,6 +2,8 @@ import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { SpendWiseApiError, type Debt } from "@/lib/spendwise-api";
 import { DebtsWorkspace } from "./DebtsWorkspace";
 
+const mockCopy = jest.fn();
+const mockOpenMbWay = jest.fn();
 const mockApi = {
   getProfile: jest.fn(),
   listDebts: jest.fn(),
@@ -27,6 +29,13 @@ jest.mock("@/lib/spendwise-api", () => ({
     {},
     { get: (_target, method) => Reflect.get(mockApi, method) },
   ),
+}));
+jest.mock("expo-clipboard", () => ({
+  setStringAsync: (text: string) => mockCopy(text),
+}));
+jest.mock("@/features/mbway/mbway-app", () => ({
+  canOpenMbWay: () => true,
+  openMbWay: () => mockOpenMbWay(),
 }));
 jest.mock("@/components/DateInput", () => ({
   DateInput: jest.requireActual("react-native").TextInput,
@@ -123,6 +132,79 @@ it("pays everything between both at once, up to the balance", async () => {
       }),
     ),
   );
+});
+
+const loan: Debt = {
+  ...dinner,
+  id: "loan",
+  direction: "I_OWE",
+  amount: 25,
+  remaining: 25,
+  payments: [],
+};
+
+it("copies the whole balance for MB WAY and only records after a yes", async () => {
+  mockCopy.mockResolvedValue(true);
+  mockApi.listDebts.mockResolvedValue(listed(dinner, loan));
+  mockApi.recordDebtPersonPayment
+    .mockRejectedValueOnce(new SpendWiseApiError(503))
+    .mockResolvedValueOnce(listed());
+  const screen = await render(debtsView("ana"));
+  await fireEvent.press(await screen.findByText("mbway.open"));
+  expect(mockCopy).toHaveBeenLastCalledWith("15.00");
+  expect(mockOpenMbWay).toHaveBeenCalledTimes(1);
+  await fireEvent.press(await screen.findByText("mbway.notYet"));
+  expect(mockApi.recordDebtPersonPayment).not.toHaveBeenCalled();
+
+  await fireEvent.press(screen.getByText("mbway.open"));
+  await fireEvent.press(await screen.findByText("mbway.yes"));
+  expect(await screen.findByText("debts.unavailable")).toBeTruthy();
+  await fireEvent.press(screen.getByText("mbway.open"));
+  await fireEvent.press(await screen.findByText("mbway.yes"));
+  expect(await screen.findByText("debts.noDebts")).toBeTruthy();
+  expect(mockApi.recordDebtPersonPayment).toHaveBeenLastCalledWith(
+    "token",
+    "ana",
+    expect.objectContaining({ direction: "I_OWE", amount: 15 }),
+  );
+});
+
+it("copies only the part of a debt that is being paid", async () => {
+  mockCopy.mockResolvedValue(true);
+  mockApi.listDebts.mockResolvedValue(listed(loan));
+  mockApi.recordDebtPayment.mockResolvedValue(
+    listed({ ...loan, remaining: 14.5 }),
+  );
+  const screen = await render(debtsView("ana"));
+  await fireEvent.press(await screen.findByText("debts.recordPayment"));
+  const type = (value: string) =>
+    fireEvent.changeText(screen.getByLabelText("debts.paymentAmount"), value);
+  // The balance has its own button, above the one in the form.
+  const openInForm = () => screen.getAllByText("mbway.open")[1];
+  await type("25,01");
+  expect(screen.getAllByText("mbway.open")).toHaveLength(1);
+  await type("10");
+  await fireEvent.press(openInForm());
+  expect(await screen.findByText("mbway.paid")).toBeTruthy();
+  // What was copied is no longer what is being paid.
+  await type("10,5");
+  expect(screen.queryByText("mbway.paid")).toBeNull();
+  await fireEvent.press(openInForm());
+  expect(mockCopy).toHaveBeenLastCalledWith("10.50");
+  await fireEvent.press(await screen.findByText("mbway.yes"));
+  await waitFor(() =>
+    expect(mockApi.recordDebtPayment).toHaveBeenCalledWith(
+      "token",
+      "loan",
+      expect.objectContaining({ amount: 10.5 }),
+    ),
+  );
+});
+
+it("does not offer MB WAY to receive money", async () => {
+  const screen = await render(debtsView("ana"));
+  await fireEvent.press(await screen.findByText("debts.recordPayment"));
+  expect(screen.queryByText("mbway.open")).toBeNull();
 });
 
 it("removes a payment for several debts as a whole, and protects its debts", async () => {

@@ -13,6 +13,7 @@ import {
   numberValue,
   today,
 } from "@/features/budget/workspace/workspace-rules";
+import { MbWayPayment } from "@/features/mbway/MbWayPayment";
 import type { DebtList } from "@/lib/spendwise-api";
 import { formatMoney } from "./debt-rules";
 import type { Debts } from "./useDebts";
@@ -20,12 +21,15 @@ import type { Debts } from "./useDebts";
 export function PaymentForm({
   currency,
   debts,
+  payTo,
   remaining,
   onClose,
   onSave,
 }: {
   currency: string;
   debts: Debts;
+  /** Who receives it, when the person is the one who pays. */
+  payTo?: string;
   /** The most that can be paid. */
   remaining: number;
   onClose: () => void;
@@ -38,6 +42,8 @@ export function PaymentForm({
   const [amount, setAmount] = useState(String(remaining));
   const [paidOn, setPaidOn] = useState(today());
   const [error, setError] = useState("");
+
+  const typed = numberValue(amount, currency) ?? 0;
 
   function save() {
     const value = numberValue(amount, currency);
@@ -71,6 +77,17 @@ export function PaymentForm({
         style={[styles.input, error ? styles.inputInvalid : null]}
         value={amount}
       />
+      {payTo && typed <= remaining ? (
+        // Another amount has to be copied again.
+        <MbWayPayment
+          key={typed}
+          amount={typed}
+          currency={currency}
+          disabled={debts.isSaving}
+          name={payTo}
+          onPaid={save}
+        />
+      ) : null}
       <Text style={styles.label}>{t("debts.paymentDate")}</Text>
       <DateInput
         accessibilityLabel={t("debts.paymentDate")}
