@@ -677,6 +677,14 @@ export const styles = StyleSheet.create({
     borderBottomColor: "#edf1ed",
     borderBottomWidth: 1,
   },
+  // An entry with something below it, inside the same line.
+  entryGroup: {
+    gap: 6,
+    paddingBottom: 12,
+    borderBottomColor: "#edf1ed",
+    borderBottomWidth: 1,
+  },
+  entryOpen: { borderBottomWidth: 0 },
   entryText: { flex: 1, gap: 3 },
   entryTitle: { color: "#26382d", fontSize: 14, fontWeight: "600" },
   entryAmount: { color: "#18291f", fontSize: 14, fontWeight: "700" },

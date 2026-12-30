@@ -130,6 +130,15 @@
     "youOwe": "You owe",
     "recurringFromPot": "Each recurring expense starts as paid from the shared pot. You can change who paid it once it is recorded."
   },
+  "mbway": {
+    "open": "Copy amount and open MB WAY",
+    "copied": "{{amount}} copied.",
+    "copyError": "Could not copy. The amount is {{amount}}.",
+    "openError": "Could not open MB WAY. The amount is {{amount}}.",
+    "paid": "Have you paid {{amount}} to {{name}}?",
+    "yes": "Yes, record it",
+    "notYet": "Not yet"
+  },
   "debts": {
     "title": "Debts",
     "intro": "Money you lent or borrowed. Only you can see this list. It stays out of your budgets, and no real money is moved.",

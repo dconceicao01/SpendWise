@@ -130,6 +130,15 @@
     "youOwe": "Deves",
     "recurringFromPot": "Cada despesa recorrente começa como paga do fundo comum. Podes mudar quem pagou depois de ficar registada."
   },
+  "mbway": {
+    "open": "Copiar valor e abrir MB WAY",
+    "copied": "{{amount}} copiado.",
+    "copyError": "Não foi possível copiar. O valor é {{amount}}.",
+    "openError": "Não foi possível abrir o MB WAY. O valor é {{amount}}.",
+    "paid": "Já pagaste {{amount}} a {{name}}?",
+    "yes": "Sim, registar",
+    "notYet": "Ainda não"
+  },
   "debts": {
     "title": "Dívidas",
     "intro": "Dinheiro que emprestaste ou pediste emprestado. Só tu vês esta lista. Fica fora dos teus orçamentos e não movimenta dinheiro real.",

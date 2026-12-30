@@ -203,6 +203,10 @@ export function useSettlement({
 
   function chooseSuggestion(suggestion: SettlementTransfer) {
     setTransferError("");
+    fillTransfer(suggestion);
+  }
+
+  function fillTransfer(suggestion: SettlementTransfer) {
     setTransfer({
       from: suggestion.from_member_id,
       to: suggestion.to_member_id,
@@ -229,9 +233,22 @@ export function useSettlement({
     } catch {
       setTransferError(t("settlement.saveError"));
       await reload();
+      return false;
     } finally {
       setIsSaving(false);
     }
+    return true;
+  }
+
+  /** Records what the person says was already paid of a suggestion. */
+  async function recordPaid(suggestion: SettlementTransfer) {
+    const isSaved = await saveChange(
+      () =>
+        spendwiseApi.recordSettlement(accessToken, sharedBudgetId, suggestion),
+      t("settlement.saved"),
+    );
+    // Left in the form, so that the payment isn't forgotten.
+    if (!isSaved) fillTransfer(suggestion);
   }
 
   async function saveTransfer() {
@@ -314,6 +331,7 @@ export function useSettlement({
     setTransferError,
     transferNotice,
     chooseSuggestion,
+    recordPaid,
     saveTransfer,
     undoTransfer,
   };
