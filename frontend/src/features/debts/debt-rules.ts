@@ -107,7 +107,6 @@ export function formatMoney(
   return new Intl.NumberFormat(language, {
     style: "currency",
     currency,
-    maximumFractionDigits: 4,
   }).format(amount);
 }
 
@@ -138,8 +137,8 @@ export function validateDebt(
 ): { input: DebtInput } | { errors: DebtFormErrors } {
   const errors: DebtFormErrors = {};
   const person = values.person.trim();
-  const amount = numberValue(values.amount);
   const currency = values.currency.trim().toUpperCase();
+  const amount = numberValue(values.amount, currency);
   if (!person) errors.person = true;
   if (amount === null) errors.amount = true;
   else if (amount < alreadyPaid) errors.amountPaid = true;

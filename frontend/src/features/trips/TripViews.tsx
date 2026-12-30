@@ -3,9 +3,9 @@ import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { InvitationShare } from "@/features/invitations/InvitationShare";
 import { modeColors } from "@/features/modes/mode-colors";
+import { amountUnits } from "@/lib/money";
 import type { TripDetail, TripExpense } from "./trip-api";
 import { useTripCopy } from "./trip-copy";
-import { units } from "./trip-money";
 import { useTripMoney } from "./trip-money-format";
 import { TripBudgetLink } from "./TripBudgetLink";
 import { TripButton, TripField, tripStyles as s } from "./TripUi";
@@ -170,7 +170,7 @@ export function TripBalances({ trip, trips }: Omit<Props, "token">) {
   const [formError, setFormError] = useState(false);
 
   async function settle() {
-    const n = units(amount);
+    const n = amountUnits(amount, trip.currency);
     if (!from || !to || from === to || n === null || n <= 0) {
       setFormError(true);
       return;
