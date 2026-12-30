@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { formatDay } from "@/features/budget/format-date";
 import type { IncomeSchedule } from "@/lib/spendwise-api";
 import { styles } from "./styles";
 import type { BudgetWorkspaceState } from "./useBudgetWorkspace";
@@ -18,7 +19,6 @@ export function IncomeSchedules({
     <ScheduleList
       workspace={workspace}
       title={t("schedule.title")}
-      description={t("schedule.description")}
       schedules={incomeSchedules}
       hasMore={hasMoreSchedules}
       loadMore={loadMoreSchedules}
@@ -47,7 +47,6 @@ export function ExpenseSchedules({
     <ScheduleList
       workspace={workspace}
       title={t("schedule.expense.title")}
-      description={t("schedule.expense.description")}
       schedules={expenseSchedules}
       hasMore={hasMoreExpenseSchedules}
       loadMore={loadMoreExpenseSchedules}
@@ -75,7 +74,6 @@ export function ExpenseSchedules({
 function ScheduleList<T extends IncomeSchedule>({
   workspace,
   title,
-  description,
   schedules,
   hasMore,
   loadMore,
@@ -84,7 +82,6 @@ function ScheduleList<T extends IncomeSchedule>({
 }: {
   workspace: BudgetWorkspaceState;
   title: string;
-  description: string;
   schedules: T[];
   hasMore: boolean;
   loadMore: () => Promise<void>;
@@ -97,7 +94,7 @@ function ScheduleList<T extends IncomeSchedule>({
     pendingReason?: string;
   };
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { formatAmount } = workspace.format;
   const { isLoadingMore, isSaving } = workspace.feedback;
 
@@ -106,7 +103,6 @@ function ScheduleList<T extends IncomeSchedule>({
       <Text accessibilityRole="header" style={styles.sectionTitle}>
         {title}
       </Text>
-      <Text style={styles.muted}>{description}</Text>
       {schedules.length ? (
         <View style={styles.scheduleList}>
           {schedules.map((schedule) => {
@@ -118,20 +114,20 @@ function ScheduleList<T extends IncomeSchedule>({
               <View key={schedule.id} style={styles.scheduleItem}>
                 <View style={styles.entryText}>
                   <Text style={styles.entryTitle}>
+                    {schedule.description || details?.classification || title}
+                  </Text>
+                  <Text style={styles.muted}>
                     {formatAmount.format(schedule.amount)} ·{" "}
                     {t(`schedule.frequencies.${schedule.frequency}`)}
                   </Text>
-                  {details ? (
-                    <Text style={styles.muted}>{details.classification}</Text>
-                  ) : null}
                   <Text style={styles.muted}>
-                    {t(`schedule.statuses.${schedule.status}`)} ·{" "}
-                    {t("schedule.nextDate")}: {schedule.next_occurrence_on}
+                    {schedule.status === "ACTIVE"
+                      ? `${t("schedule.nextDate")}: ${formatDay(schedule.next_occurrence_on, i18n.language, today())}`
+                      : t(`schedule.statuses.${schedule.status}`)}
                   </Text>
-                  {schedule.description ? (
-                    <Text style={styles.muted}>{schedule.description}</Text>
-                  ) : null}
-                  {schedule.frequency === "MONTHLY" ? (
+                  {/* Every month has the other days. */}
+                  {schedule.frequency === "MONTHLY" &&
+                  Number(schedule.start_date.slice(8, 10)) > 28 ? (
                     <Text style={styles.muted}>
                       {t("schedule.shortMonths")}:{" "}
                       {t(

@@ -330,11 +330,11 @@ function ExpenseDetails({
 
   return (
     <View style={styles.movementDetails}>
-      <Text style={styles.muted}>
-        {expense.invoice_status === "REQUESTED"
-          ? `${t("movement.invoiceRequestedValue")} · ${t("movement.supplierNipc")}: ${expense.supplier_nipc}`
-          : t("movement.invoiceNotRequestedValue")}
-      </Text>
+      {expense.invoice_status === "REQUESTED" ? (
+        <Text style={styles.muted}>
+          {`${t("movement.invoiceRequestedValue")} · ${t("movement.supplierNipc")}: ${expense.supplier_nipc}`}
+        </Text>
+      ) : null}
       {currentExpenseAmount(expense) !== expense.amount ? (
         <Text style={styles.muted}>
           {t("movement.expenseCorrectedFrom", {

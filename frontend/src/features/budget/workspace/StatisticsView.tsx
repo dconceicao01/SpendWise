@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { PeriodOverview } from "./PeriodOverview";
@@ -30,6 +31,35 @@ function AnnualStatisticsCard({
 }: {
   workspace: BudgetWorkspaceState;
 }) {
+  const { t } = useTranslation();
+  const [isOpen, setIsOpen] = useState(false);
+  const { annualYear } = workspace.annual;
+
+  return (
+    <View style={styles.card}>
+      <Pressable
+        accessibilityRole="button"
+        aria-expanded={isOpen}
+        onPress={() => setIsOpen((current) => !current)}
+        style={styles.disclaimerToggle}
+      >
+        <Text style={styles.sectionTitle}>
+          {/^\d{4}$/.test(annualYear)
+            ? t("dashboard.annualTitleForYear", {
+                year: annualYear,
+              })
+            : t("dashboard.annualTitle")}
+        </Text>
+        <Text style={styles.link}>
+          {t(isOpen ? "schedule.collapse" : "schedule.expand")}
+        </Text>
+      </Pressable>
+      {isOpen ? <AnnualStatistics workspace={workspace} /> : null}
+    </View>
+  );
+}
+
+function AnnualStatistics({ workspace }: { workspace: BudgetWorkspaceState }) {
   const { t, i18n } = useTranslation();
   const { formatAmount, percentageFormat } = workspace.format;
   const { fieldErrors } = workspace.feedback;
@@ -51,15 +81,7 @@ function AnnualStatisticsCard({
   } = workspace.annual;
 
   return (
-    <View style={styles.card}>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>
-        {/^\d{4}$/.test(annualYear)
-          ? t("dashboard.annualTitleForYear", {
-              year: annualYear,
-            })
-          : t("dashboard.annualTitle")}
-      </Text>
-      <Text style={styles.muted}>{t("dashboard.annualDescription")}</Text>
+    <>
       <View style={styles.annualRow}>
         <View style={styles.annualInput}>
           <Text style={styles.label}>{t("dashboard.year")}</Text>
@@ -222,6 +244,6 @@ function AnnualStatisticsCard({
           {formatAmount.format(annualSummary.adjustment)}
         </Text>
       ) : null}
-    </View>
+    </>
   );
 }

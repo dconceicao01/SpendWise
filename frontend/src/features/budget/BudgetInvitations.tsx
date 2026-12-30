@@ -73,8 +73,8 @@ export function BudgetInvitations({ accessToken, budgetId }: Props) {
   const formattedExpiry = useMemo(
     () =>
       new Intl.DateTimeFormat(i18n.language, {
-        dateStyle: "medium",
-        timeStyle: "short",
+        day: "numeric",
+        month: "short",
       }),
     [i18n.language],
   );
@@ -104,9 +104,10 @@ export function BudgetInvitations({ accessToken, budgetId }: Props) {
       );
       if (invitation.invitation_link) {
         setCreated({ id: invitation.id, link: invitation.invitation_link });
+      } else {
+        setNotice(t("invitation.created"));
       }
       setEmail("");
-      setNotice(t("invitation.created"));
       setReload((current) => current + 1);
     } catch {
       setIsError(true);
@@ -166,7 +167,9 @@ export function BudgetInvitations({ accessToken, budgetId }: Props) {
 
       {created ? (
         <View style={styles.linkCard}>
-          <Text style={styles.linkTitle}>{t("invitation.linkReady")}</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.linkTitle}>
+            {t("invitation.linkReady")}
+          </Text>
           <Text style={styles.description}>{t("invitation.linkWarning")}</Text>
           <InvitationShare key={created.link} link={created.link} />
         </View>
@@ -215,11 +218,10 @@ export function BudgetInvitations({ accessToken, budgetId }: Props) {
         onPress={() => void createInvitation()}
       />
 
-      <Text style={styles.sectionTitle}>{t("invitation.pendingTitle")}</Text>
-      {isLoading ? <ActivityIndicator color="#285c3c" /> : null}
-      {!isLoading && invitations.length === 0 ? (
-        <Text style={styles.description}>{t("invitation.empty")}</Text>
+      {invitations.length ? (
+        <Text style={styles.sectionTitle}>{t("invitation.pendingTitle")}</Text>
       ) : null}
+      {isLoading ? <ActivityIndicator color="#285c3c" /> : null}
       {invitations.slice(0, visibleInvitationCount).map((invitation) => {
         const pending =
           !invitation.accepted_at &&
@@ -230,7 +232,9 @@ export function BudgetInvitations({ accessToken, budgetId }: Props) {
           : invitation.accepted_at
             ? t("invitation.statuses.accepted")
             : pending
-              ? t("invitation.statuses.pending")
+              ? t("invitation.expiresAt", {
+                  date: formattedExpiry.format(new Date(invitation.expires_at)),
+                })
               : t("invitation.statuses.expired");
         return (
           <View key={invitation.id} style={styles.invitationRow}>
@@ -240,11 +244,6 @@ export function BudgetInvitations({ accessToken, budgetId }: Props) {
               </Text>
               <Text style={styles.description}>
                 {t(`invitation.roles.${invitation.role}`)} · {status}
-              </Text>
-              <Text style={styles.description}>
-                {t("invitation.expiresAt", {
-                  date: formattedExpiry.format(new Date(invitation.expires_at)),
-                })}
               </Text>
             </View>
             {pending ? (

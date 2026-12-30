@@ -219,7 +219,6 @@ export function VoiceExpense({ disabled = false, onSpoken }: Props) {
           <Text style={styles.buttonText}>{t("voice.start")}</Text>
         </Pressable>
       </View>
-      <Text style={styles.help}>{t("voice.help")}</Text>
       {heard ? (
         <Text style={styles.heard}>{t("voice.heard", { text: heard })}</Text>
       ) : null}
@@ -236,8 +235,9 @@ export function VoiceExpense({ disabled = false, onSpoken }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 8 },
+  container: { gap: 8, maxWidth: "100%" },
   listening: {
+    width: "100%",
     padding: 16,
     borderRadius: 12,
     borderWidth: 1,
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   button: {
     minHeight: 44,
     justifyContent: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: 10,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: "#285c3c",

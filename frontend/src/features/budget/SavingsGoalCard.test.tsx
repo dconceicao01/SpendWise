@@ -37,7 +37,7 @@ it("shows confirmed progress and opens the goal", async () => {
       onPress={onPress}
     />,
   );
-  expect(screen.getByText("savings.progressPercent")).toBeTruthy();
+  expect(screen.getByText("savings.confirmedTarget")).toBeTruthy();
   expect(screen.getByText("savings.periodEstimate")).toBeTruthy();
   await fireEvent.press(screen.getByRole("button"));
   expect(onPress).toHaveBeenCalledTimes(1);
@@ -52,7 +52,9 @@ it("shows an open goal without a target progress bar", async () => {
       formatAmount={currency}
     />,
   );
-  expect(screen.queryByText("savings.progressPercent")).toBeNull();
+  expect(screen.queryByText("savings.confirmedTarget")).toBeNull();
+  // Without an estimate, the percentage is still written.
+  expect(screen.getByText("savings.automaticPercentage")).toBeTruthy();
   expect(screen.getByText("savings.confirmedOpen")).toBeTruthy();
 });
 
