@@ -132,10 +132,12 @@
   },
   "mbway": {
     "open": "Copy amount and open MB WAY",
+    "request": "Copy amount and request in MB WAY",
     "copied": "{{amount}} copied.",
     "copyError": "Could not copy. The amount is {{amount}}.",
     "openError": "Could not open MB WAY. The amount is {{amount}}.",
     "paid": "Have you paid {{amount}} to {{name}}?",
+    "received": "Have you received {{amount}} from {{name}}?",
     "yes": "Yes, record it",
     "notYet": "Not yet"
   },

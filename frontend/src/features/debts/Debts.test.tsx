@@ -201,10 +201,27 @@ it("copies only the part of a debt that is being paid", async () => {
   );
 });
 
-it("does not offer MB WAY to receive money", async () => {
+it("asks for what is owed and records it once it was received", async () => {
+  mockCopy.mockResolvedValue(true);
+  mockApi.recordDebtPersonPayment.mockResolvedValue(listed());
   const screen = await render(debtsView("ana"));
-  await fireEvent.press(await screen.findByText("debts.recordPayment"));
+  await fireEvent.press(await screen.findByText("mbway.request"));
   expect(screen.queryByText("mbway.open")).toBeNull();
+  expect(mockCopy).toHaveBeenLastCalledWith("10.00");
+  expect(await screen.findByText("mbway.received")).toBeTruthy();
+  await fireEvent.press(screen.getByText("mbway.notYet"));
+  expect(screen.queryByText("mbway.received")).toBeNull();
+  expect(mockApi.recordDebtPersonPayment).not.toHaveBeenCalled();
+
+  await fireEvent.press(screen.getByText("mbway.request"));
+  await fireEvent.press(await screen.findByText("mbway.yes"));
+  await waitFor(() =>
+    expect(mockApi.recordDebtPersonPayment).toHaveBeenCalledWith(
+      "token",
+      "ana",
+      expect.objectContaining({ direction: "OWED_TO_ME", amount: 10 }),
+    ),
+  );
 });
 
 it("removes a payment for several debts as a whole, and protects its debts", async () => {

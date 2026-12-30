@@ -1,4 +1,4 @@
-import { mbWayAmount, transfersFrom, typedAmount } from "./mbway-transfers";
+import { mbWayAmount, transfersOf, typedAmount } from "./mbway-transfers";
 
 it("only offers whole cents in euros, never above what is owed", () => {
   expect(mbWayAmount(12.3367, "EUR")).toBe(12.33);
@@ -12,17 +12,19 @@ it("writes the amount as it is typed in each language", () => {
   expect(typedAmount(1234.5, "en")).toBe("1234.50");
 });
 
-it("says who each person pays until everybody is settled", () => {
+it("says who each person pays or is paid by until everybody is settled", () => {
   const balances = [
     { memberId: "ana", balance: 30.1 },
     { memberId: "rui", balance: -25 },
     { memberId: "eva", balance: 9.9 },
     { memberId: "gil", balance: -15 },
   ];
-  expect(transfersFrom("rui", balances)).toEqual([{ to: "ana", amount: 25 }]);
-  expect(transfersFrom("gil", balances)).toEqual([
-    { to: "ana", amount: 5.1 },
-    { to: "eva", amount: 9.9 },
+  const fromRui = { from: "rui", to: "ana", amount: 25 };
+  const fromGil = { from: "gil", to: "ana", amount: 5.1 };
+  expect(transfersOf("rui", balances)).toEqual([fromRui]);
+  expect(transfersOf("gil", balances)).toEqual([
+    fromGil,
+    { from: "gil", to: "eva", amount: 9.9 },
   ]);
-  expect(transfersFrom("ana", balances)).toEqual([]);
+  expect(transfersOf("ana", balances)).toEqual([fromRui, fromGil]);
 });

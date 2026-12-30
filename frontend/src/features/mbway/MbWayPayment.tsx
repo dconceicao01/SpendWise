@@ -9,14 +9,19 @@ import { mbWayAmount, typedAmount } from "./mbway-transfers";
 type Notice = "mbway.copied" | "mbway.copyError" | "mbway.openError";
 
 /**
- * Copies what is owed and opens MB WAY, where the person chooses who to pay.
- * SpendWise can't know if it was paid, so it asks before recording anything.
+ * Copies what is owed and opens MB WAY, where the person chooses who to pay or
+ * who to ask for the money. SpendWise can't know if it was paid, so it asks
+ * before recording anything. A request can take days: leaving or "Not yet"
+ * drops the question, and the payment is then recorded like any other.
+ *
+ * Give it the amount as `key`: another amount has to be copied again.
  */
 export function MbWayPayment({
   amount: owed,
   colors = modeColors.budget,
   currency,
   disabled,
+  isRequest = false,
   name,
   onPaid,
 }: {
@@ -24,6 +29,8 @@ export function MbWayPayment({
   colors?: ModeColors;
   currency: string;
   disabled: boolean;
+  /** The money is owed to the person, who asks for it. */
+  isRequest?: boolean;
   name: string;
   onPaid: (amount: number) => void;
 }) {
@@ -76,7 +83,10 @@ export function MbWayPayment({
   if (!notice)
     return (
       <View style={styles.row}>
-        {button(t("mbway.open"), () => void start())}
+        {button(
+          t(isRequest ? "mbway.request" : "mbway.open"),
+          () => void start(),
+        )}
       </View>
     );
   return (
@@ -85,7 +95,10 @@ export function MbWayPayment({
         {t(notice, { amount: money })}
       </Text>
       <Text style={styles.question}>
-        {t("mbway.paid", { amount: money, name })}
+        {t(isRequest ? "mbway.received" : "mbway.paid", {
+          amount: money,
+          name,
+        })}
       </Text>
       <View style={styles.row}>
         {button(t("mbway.yes"), () => {

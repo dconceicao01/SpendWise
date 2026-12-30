@@ -19,9 +19,10 @@ fora do SpendWise.
    falta. **Acertar contas** regista um só pagamento do saldo, que cobre as
    dívidas mais antigas primeiro. Pagar o saldo todo fecha também as dívidas no sentido contrário. Quando os dois
    lados já são iguais, **Dar como acertado** fecha tudo sem pagamento.
-   Quem deve, em euros e no telemóvel, pode copiar o valor e abrir o MB WAY: o
+   Em euros e no telemóvel, é possível copiar o valor e abrir o MB WAY, para
+   pagar o que se deve ou pedir o que devem: o
    saldo todo na página da pessoa, ou o valor escrito ao registar um pagamento.
-   O pagamento só fica registado depois de a pessoa confirmar que o fez (ver
+   O pagamento só fica registado depois de a pessoa confirmar que pagou ou recebeu (ver
    [contas de um orçamento partilhado](shared-balances.md)).
 5. Uma dívida paga passa para **Pagas**. Uma dívida por pagar depois da data
    limite aparece em atraso.

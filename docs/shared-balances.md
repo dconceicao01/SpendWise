@@ -19,7 +19,10 @@ pagamentos são feitos fora do SpendWise.
 5. Nas despesas já registadas, o autor ou o dono pode alterar quem pagou.
 
 Quem tem a pagar, em euros e no telemóvel, vê também **Copiar valor e abrir MB
-WAY**. O valor fica copiado; a pessoa escolhe a quem paga e cola-o no MB WAY. O
+WAY**. Quem tem a receber vê **Copiar valor e pedir no MB WAY**. O valor fica
+copiado; a pessoa escolhe a quem paga ou a quem pede e cola-o no MB WAY. Um
+pedido pode demorar a ser pago: nesse caso, o pagamento regista-se mais tarde
+como qualquer outro. O
 SpendWise não envia nada ao MB WAY nem sabe se o pagamento foi feito, por isso
 pergunta antes de o registar. Na aplicação Android o MB WAY abre diretamente; no
 site e em iPhone abre a página do MB WAY na loja, que tem o botão para o abrir,
