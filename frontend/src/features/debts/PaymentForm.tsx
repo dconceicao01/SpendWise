@@ -40,7 +40,7 @@ export function PaymentForm({
   const [error, setError] = useState("");
 
   function save() {
-    const value = numberValue(amount);
+    const value = numberValue(amount, currency);
     if (value === null || value > remaining) {
       setError(
         t("debts.paymentInvalid", {

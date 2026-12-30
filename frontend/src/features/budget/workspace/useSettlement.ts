@@ -132,7 +132,6 @@ export function useSettlement({
     new Intl.NumberFormat(i18n.language, {
       style: "currency",
       currency,
-      maximumFractionDigits: 4,
     }).format(amount);
 
   function memberName(memberId: string) {
@@ -235,7 +234,7 @@ export function useSettlement({
   }
 
   async function saveTransfer() {
-    const amount = numberValue(transfer.amount);
+    const amount = numberValue(transfer.amount, currency);
     const { from, to } = transfer;
     if (!amount || !from || !to) {
       setTransferError(t("settlement.invalid"));

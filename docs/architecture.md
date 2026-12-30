@@ -90,7 +90,7 @@ erDiagram
   AUTH_USER ||--o{ AUDIT_EVENT : actor
 ```
 
-Valores de planeamento usam `NUMERIC`/`DECIMAL`, nunca ponto flutuante binário. Guardar moeda como código ISO 4217 e data/hora em UTC; apresentar na zona horária do utilizador. Definir política de arredondamento e atribuição determinística do resto de cêntimos. O saldo é derivado dos snapshots de rendimento, despesas e ajustes; não se mantém um contador mutável como fonte de verdade.
+Valores de planeamento usam `NUMERIC`/`DECIMAL`, nunca ponto flutuante binário. Guardar moeda como código ISO 4217 e data/hora em UTC; apresentar na zona horária do utilizador. Cada valor só tem as casas decimais da sua moeda (duas no euro). Ao dividir um rendimento pelas percentagens, cada categoria recebe cêntimos inteiros e os que sobram vão para os maiores restos, com desempate pelo identificador da categoria, para a soma ser exata. As poupanças automáticas arredondam para baixo. O saldo é derivado dos snapshots de rendimento, despesas e ajustes; não se mantém um contador mutável como fonte de verdade.
 
 ## Separação de ambientes
 

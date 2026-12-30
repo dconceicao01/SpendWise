@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { currencyDecimals } from "@/lib/money";
 import { spendwiseApi, type IncomeEntry } from "@/lib/spendwise-api";
 import type { AnnualStatistics } from "./useAnnualStatistics";
 import type { BudgetData } from "./useBudgetData";
@@ -22,7 +23,8 @@ export function useIncomeCorrection({
 }) {
   const { t } = useTranslation();
   const { setFieldErrors, setIsError, setIsSaving, setNotice } = feedback;
-  const { periods, selectedBudgetId, selectedPeriodId } = data;
+  const { periods, selectedBudget, selectedBudgetId, selectedPeriodId } = data;
+  const currency = selectedBudget?.currency_code ?? "EUR";
   const { loadMovements, setCorrectionEntryId } = movements;
   const { setAnnualRefreshKey } = annual;
 
@@ -35,13 +37,15 @@ export function useIncomeCorrection({
     if (!selectedBudgetId) return;
     setNotice("");
     setIsError(false);
-    const parsedAmount = numberValue(correctionAmount);
+    const parsedAmount = numberValue(correctionAmount, currency);
     const nextFieldErrors: Record<string, string> = {};
     const selectedPeriod = periods.find(
       (period) => period.id === selectedPeriodId,
     );
     if (!parsedAmount) {
-      nextFieldErrors.incomeCorrectionAmount = t("movement.amountInvalid");
+      nextFieldErrors.incomeCorrectionAmount = t("movement.amountInvalid", {
+        decimals: currencyDecimals(currency),
+      });
     }
     if (
       !selectedPeriod ||

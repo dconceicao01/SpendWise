@@ -1,3 +1,5 @@
+import { currencyDecimals } from "@/lib/money";
+
 /** Estimate the same positive remainder used when a period closes. */
 export function estimateSavingsContribution(
   remaining: number,
@@ -5,10 +7,14 @@ export function estimateSavingsContribution(
   percentage: number | null,
   target: number | null,
   confirmed: number,
+  currency: string,
 ): number | null {
   if (percentage === null) return null;
   const available = Math.max(remaining - periodReserved, 0);
-  const estimate = Math.round(((available * percentage) / 100) * 10000) / 10000;
+  // Rounded down like the database does. toFixed hides binary rounding errors.
+  const scale = 10 ** currencyDecimals(currency);
+  const parts = Number(((available * percentage * scale) / 100).toFixed(4));
+  const estimate = Math.floor(parts) / scale;
   return target === null
     ? estimate
     : Math.min(estimate, Math.max(target - confirmed, 0));

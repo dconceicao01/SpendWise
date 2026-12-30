@@ -4,6 +4,7 @@ import {
   currentExpenseAmount,
   expenseCorrection,
 } from "@/features/budget/expense-amount";
+import { currencyDecimals } from "@/lib/money";
 import { spendwiseApi, type ExpenseEntry } from "@/lib/spendwise-api";
 import type { AnnualStatistics } from "./useAnnualStatistics";
 import type { BudgetData } from "./useBudgetData";
@@ -29,7 +30,8 @@ export function useExpenseEdit({
 }) {
   const { t, i18n } = useTranslation();
   const { setFieldErrors, setIsError, setIsSaving, setNotice } = feedback;
-  const { selectedBudgetId } = data;
+  const { selectedBudget, selectedBudgetId } = data;
+  const currency = selectedBudget?.currency_code ?? "EUR";
   const { loadMovements } = movements;
   const { setAnnualRefreshKey } = annual;
 
@@ -67,9 +69,13 @@ export function useExpenseEdit({
     // Zero cancels an expense that should not have been recorded.
     const newAmount = /^0+([.,]0{1,4})?$/.test(editedAmount.trim())
       ? 0
-      : numberValue(editedAmount);
+      : numberValue(editedAmount, currency);
     if (newAmount === null) {
-      setFieldErrors({ editedExpenseAmount: t("movement.editAmountInvalid") });
+      setFieldErrors({
+        editedExpenseAmount: t("movement.editAmountInvalid", {
+          decimals: currencyDecimals(currency),
+        }),
+      });
       return;
     }
     setFieldErrors({});
