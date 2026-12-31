@@ -1056,6 +1056,8 @@
       "new_other": "{{count}} new to confirm",
       "out": "Out {{amount}}",
       "in": "In {{amount}}",
+      "waitingText_one": "Still waiting for your answer.",
+      "waitingText_other": "Still waiting for your answer.",
       "tap": "Tap to see.",
       "permission": "Your bank permission ends on {{date}}",
       "permissionText": "Tap to renew."

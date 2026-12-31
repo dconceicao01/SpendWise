@@ -1056,6 +1056,8 @@
       "new_other": "{{count}} novos por confirmar",
       "out": "Saíram {{amount}}",
       "in": "Entraram {{amount}}",
+      "waitingText_one": "Continua à espera da tua resposta.",
+      "waitingText_other": "Continuam à espera da tua resposta.",
       "tap": "Toca para ver.",
       "permission": "A autorização do banco termina a {{date}}",
       "permissionText": "Toca para renovar."
