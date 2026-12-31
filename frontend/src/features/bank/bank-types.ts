@@ -114,6 +114,8 @@ export type BankAnswer = {
 /** What the phone announces. Empty when there is nothing new. */
 export type BankNotice = {
   count?: number;
+  /** Already seen but unanswered: a reminder, at most once a day. */
+  waiting?: number;
   hide_amounts?: boolean;
   currency_code?: string;
   money_out?: number;

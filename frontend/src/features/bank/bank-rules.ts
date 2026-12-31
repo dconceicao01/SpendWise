@@ -315,6 +315,12 @@ export function noticeTexts(
       opens: "list",
     });
   }
+  if (notice.waiting)
+    texts.push({
+      title: t("bank.waiting", { count: notice.waiting }),
+      body: t("bank.notice.waitingText", { count: notice.waiting }),
+      opens: "list",
+    });
   if (notice.permission_ends_on)
     texts.push({
       title: t("bank.notice.permission", {

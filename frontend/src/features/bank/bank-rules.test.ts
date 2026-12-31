@@ -140,6 +140,18 @@ describe("notifications", () => {
     expect(noticeTexts({}, i18n.t, "pt-PT")).toEqual([]);
     expect(noticeTexts({ count: 0 }, i18n.t, "pt-PT")).toEqual([]);
   });
+  it("reminds of what still waits for an answer", () => {
+    expect(noticeTexts({ waiting: 3 }, i18n.t, "pt-PT")).toEqual([
+      {
+        title: "3 por confirmar",
+        body: "Continuam à espera da tua resposta.",
+        opens: "list",
+      },
+    ]);
+    expect(noticeTexts({ waiting: 1 }, i18n.t, "pt-PT")[0].body).toBe(
+      "Continua à espera da tua resposta.",
+    );
+  });
   it("warns that the permission is ending", () => {
     expect(
       noticeTexts({ permission_ends_on: "2027-01-06" }, i18n.t, "pt-PT"),

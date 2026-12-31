@@ -30,6 +30,8 @@ A autorização do banco dura até 180 dias. A app avisa 7 dias antes de termina
   tempos se há novidades. Os valores não passam por nenhum serviço de notificações. O
   Android decide quando corre a tarefa, por isso o aviso pode chegar mais tarde. O
   website não tem notificações.
+- Enquanto houver movimentos por confirmar, mesmo já vistos, há um lembrete no máximo
+  uma vez por dia. Não há lembrete nos dias que já tiveram um aviso.
 
 ## Quem pode usar
 
@@ -44,7 +46,7 @@ contrato, revisão jurídica e avaliação de impacto (RGPD).
 |---|---|
 | Enable Banking | Aplicação com o redirect `https://<domínio-web>/bank/callback` e as contas do dono ligadas |
 | Vercel, projeto da API | `ENABLE_BANKING_APPLICATION_ID`, `ENABLE_BANKING_PRIVATE_KEY` (PEM PKCS#8; as mudanças de linha podem ser `\n`), `SUPABASE_SECRET_KEY` |
-| Base de dados | Migração `20261230120000_bank_connections.sql` |
+| Base de dados | Migrações `20261230120000_bank_connections.sql` e `20261231100000_bank_reminders.sql` |
 | `private.bank_settings.sync_url` | `https://<domínio-api>/api/v1/bank/scheduled-update` |
 | `private.bank_access` | O `user_id` de quem pode ligar bancos |
 
