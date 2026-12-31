@@ -21,7 +21,12 @@ function healthyFetch(overrides = {}) {
         ]);
       }
       return new Response("<!doctype html><html><body>SpendWise</body></html>", {
-        headers: { "content-type": "text/html; charset=utf-8" },
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "content-security-policy":
+            overrides.policy ??
+            `default-src 'self'; connect-src 'self' ${apiOrigin}; frame-ancestors 'none'`,
+        },
       });
     }
     if (url.pathname === "/api/v1/health" && options.method === "OPTIONS") {
@@ -56,7 +61,7 @@ test("passes when web, API health, CORS, and anonymous protection are healthy", 
     fetchImpl: healthyFetch(),
     log: (message) => messages.push(message),
   });
-  assert.equal(messages.length, 9);
+  assert.equal(messages.length, 10);
 });
 
 test("fails when a direct auth callback or invitation link is missing", async () => {
@@ -88,6 +93,20 @@ test("fails when the Android link association falls back to the web page", async
     }),
     /Android link association file/,
   );
+});
+
+test("fails when the web security headers are missing or leave the API out", async () => {
+  for (const policy of ["", "connect-src 'self'; frame-ancestors 'none'"]) {
+    await assert.rejects(
+      runStagingSmoke({
+        webUrl: webOrigin,
+        apiUrl: apiOrigin,
+        fetchImpl: healthyFetch({ policy }),
+        log: () => {},
+      }),
+      /security headers/,
+    );
+  }
 });
 
 test("rejects a non-HTTPS staging origin before making a request", async () => {

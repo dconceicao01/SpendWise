@@ -43,6 +43,7 @@ Com uma connection string do Postgres antigo, usar antes `scripts/supabase-backu
 | Onde | O que mudar |
 | --- | --- |
 | Vercel `spendwise-web` | `SPENDWISE_ACTIVE_SUPABASE_URL`, `SPENDWISE_ACTIVE_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
+| `frontend/vercel.json` | O endereço `https://<ref>.supabase.co` em `connect-src` (`Content-Security-Policy`). Publicar com a troca das variáveis: sem isto, o browser recusa a ligação ao projeto novo |
 | Vercel `spendwise-api` | `SUPABASE_URL`, `SUPABASE_ISSUER_URI` (`https://<ref>.supabase.co/auth/v1`), `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` |
 | Google Cloud | Acrescentar `https://<ref>.supabase.co/auth/v1/callback` ao cliente OAuth |
 | GitHub, se os backups estiverem configurados | Secret `SPENDWISE_SUPABASE_DB_PASSWORD` no Environment `spendwise-backup`, e `SUPABASE_PROJECT_REF` e `SUPABASE_REGION` em `supabase-backup.yml` (em `main` e `develop`) |

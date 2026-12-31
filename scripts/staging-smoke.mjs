@@ -103,6 +103,18 @@ export async function runStagingSmoke({
   }
   log("PASS web application responds with HTML");
 
+  // The browser refuses to call an address that this header does not list, so it
+  // has to follow the API when that moves.
+  const policy = webResponse.headers.get("content-security-policy") ?? "";
+  const connections = policy
+    .split(";")
+    .map((directive) => directive.trim().split(/\s+/))
+    .find(([name]) => name === "connect-src");
+  if (!connections?.includes(apiOrigin) || !policy.includes("frame-ancestors 'none'")) {
+    throw new Error("Web staging security headers are missing or do not allow the staging API");
+  }
+  log("PASS web security headers");
+
   // Direct navigation must work after an external redirect or an invitation link.
   // Never send real authorization codes or invitation tokens in a smoke check.
   for (const path of WEB_DEEP_LINKS) {
