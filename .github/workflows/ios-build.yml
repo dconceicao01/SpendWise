@@ -1,0 +1,137 @@
+name: iOS build
+
+# Builds the iPhone app on a Mac. Nothing is signed, so no Apple account or
+# secret is used. The device build cannot be installed until it is signed.
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/ios-build.yml
+      - frontend/app.json
+      - frontend/eas.json
+      - frontend/package.json
+      - frontend/pnpm-lock.yaml
+      - frontend/modules/**
+      - frontend/targets/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: iPhone ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: simulator
+            runner: macos-26
+            sdk: iphonesimulator
+            destination: generic/platform=iOS Simulator
+          - target: device
+            runner: xcode-27
+            sdk: iphoneos
+            destination: generic/platform=iOS
+    env:
+      # Public staging addresses, the same that the staging website serves.
+      EXPO_PUBLIC_RUNTIME_CONFIG_URL: https://spendwise-web-staging.vercel.app/api/runtime-config
+      EXPO_NO_TELEMETRY: "1"
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.20.0
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Create the Xcode project
+        run: |
+          xcodebuild -version
+          pnpm exec expo prebuild --platform ios --no-install
+          cd ios && pod install
+
+      - name: Build without signing
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -workspace ios/SpendWise.xcworkspace \
+            -scheme SpendWise \
+            -configuration Release \
+            -sdk ${{ matrix.sdk }} \
+            -destination '${{ matrix.destination }}' \
+            -derivedDataPath "$RUNNER_TEMP/build" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=${{ matrix.target == 'simulator' && 'YES' || 'NO' }} \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            > "$RUNNER_TEMP/xcodebuild.log" 2>&1 \
+            || { grep -E "error:|BUILD FAILED" -A3 "$RUNNER_TEMP/xcodebuild.log" | tail -60; tail -40 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
+          tail -3 "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Open the app on a simulated iPhone
+        if: matrix.target == 'simulator'
+        timeout-minutes: 15
+        run: |
+          app="$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/SpendWise.app"
+          out="$RUNNER_TEMP/out" && mkdir -p "$out"
+          # Stops a simulator command that hangs, and says which one it was.
+          limit() {
+            local seconds=$1; shift
+            echo "$(date +%T) $*"
+            perl -e 'alarm shift; exec @ARGV' "$seconds" "$@"
+          }
+          limit 60 xcrun simctl list devices available
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          limit 60 xcrun simctl boot "$device"
+          limit 420 xcrun simctl bootstatus "$device" || echo "Still starting, trying anyway"
+          limit 120 xcrun simctl install "$device" "$app"
+          limit 90 xcrun simctl launch "$device" com.dconceicao01.spendwise
+          sleep 30
+          limit 60 xcrun simctl io "$device" screenshot "$out/opened.png"
+          # The app must still be running, not closed by a crash.
+          limit 30 xcrun simctl spawn "$device" launchctl list | grep com.dconceicao01.spendwise
+
+      - name: Check and pack the unsigned device build
+        if: matrix.target == 'device'
+        run: |
+          app="$RUNNER_TEMP/build/Build/Products/Release-iphoneos/SpendWise.app"
+          plutil -p "$app/Info.plist" | grep -E "CFBundleIdentifier|CFBundleVersion|ShortVersion|MinimumOSVersion|Localizations" -A3
+          lipo -info "$app/SpendWise"
+          # It must talk to staging and carry no one's signature.
+          grep -aq "https://spendwise-web-staging.vercel.app/api/runtime-config" "$app/main.jsbundle"
+          test ! -e "$app/embedded.mobileprovision"
+          mkdir -p "$RUNNER_TEMP/out" "$RUNNER_TEMP/pack/Payload"
+          cp -R "$app" "$RUNNER_TEMP/pack/Payload/"
+          cd "$RUNNER_TEMP/pack" && zip -qry "$RUNNER_TEMP/out/spendwise-staging-unsigned.ipa" Payload
+          ls -l "$RUNNER_TEMP/out"
+
+      - name: Keep the result
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: iphone-${{ matrix.target }}
+          path: ${{ runner.temp }}/out
+          retention-days: 7
+          if-no-files-found: error

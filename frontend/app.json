@@ -7,7 +7,13 @@
     "icon": "./assets/images/icon.png",
     "scheme": "spendwise",
     "ios": {
-      "bundleIdentifier": "com.dconceicao01.spendwise"
+      "bundleIdentifier": "com.dconceicao01.spendwise",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleLocalizations": ["pt-PT", "en"]
+      }
     },
     "android": {
       "package": "com.dconceicao01.spendwise",
@@ -69,7 +75,12 @@
           "imageWidth": 112
         }
       ],
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "O SpendWise usa o Face ID para proteger a tua sessão neste iPhone."
+        }
+      ],
       "expo-background-task",
       ["expo-notifications", { "color": "#285c3c" }],
       "@react-native-community/datetimepicker",
