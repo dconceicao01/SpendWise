@@ -70,7 +70,9 @@ O identificador é `com.dconceicao01.spendwise` e a versão mínima é a predefi
 
 O workflow `.github/workflows/ios-build.yml` compila a app num Mac do GitHub, sem assinatura e sem segredos, quando um pull request muda a configuração nativa. Abre-a num iPhone simulado, guarda uma imagem do ecrã e guarda também um `.ipa` por assinar, ligado a staging. Esse `.ipa` prova que a app compila para iPhone, mas não se instala sem ser assinado.
 
-Para outra pessoa instalar a app é preciso uma conta paga do Apple Developer Program. O caminho recomendado é o TestFlight, com o perfil `testflight`, que usa staging:
+Sem conta paga, esse `.ipa` pode ser assinado com um Apple ID gratuito no Sideloadly (Windows ou Mac). A app deixa de abrir ao fim de 7 dias e tem de ser instalada outra vez.
+
+Para outra pessoa instalar a app sem um computador é preciso uma conta paga do Apple Developer Program. O caminho recomendado é o TestFlight, com o perfil `testflight`, que usa staging:
 
 ```sh
 cd frontend

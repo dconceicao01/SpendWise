@@ -94,22 +94,37 @@ jobs:
         timeout-minutes: 15
         run: |
           app="$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/SpendWise.app"
-          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
-          xcrun simctl bootstatus "$device" -b
-          xcrun simctl install "$device" "$app"
-          mkdir -p "$RUNNER_TEMP/out"
-          xcrun simctl launch "$device" com.dconceicao01.spendwise
-          sleep 45
-          xcrun simctl io "$device" screenshot "$RUNNER_TEMP/out/opened.png"
+          out="$RUNNER_TEMP/out" && mkdir -p "$out"
+          # Stops a simulator command that hangs, and says which one it was.
+          limit() {
+            local seconds=$1; shift
+            echo "$(date +%T) $*"
+            perl -e 'alarm shift; exec @ARGV' "$seconds" "$@"
+          }
+          limit 60 xcrun simctl list devices available
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          limit 60 xcrun simctl boot "$device"
+          limit 420 xcrun simctl bootstatus "$device" || echo "Still starting, trying anyway"
+          limit 120 xcrun simctl install "$device" "$app"
+          limit 90 xcrun simctl launch "$device" com.dconceicao01.spendwise
+          sleep 30
+          limit 60 xcrun simctl io "$device" screenshot "$out/opened.png"
           # The app must still be running, not closed by a crash.
-          xcrun simctl spawn "$device" launchctl list | grep com.dconceicao01.spendwise
+          limit 30 xcrun simctl spawn "$device" launchctl list | grep com.dconceicao01.spendwise
 
-      - name: Pack the unsigned device build
+      - name: Check and pack the unsigned device build
         if: matrix.target == 'device'
         run: |
+          app="$RUNNER_TEMP/build/Build/Products/Release-iphoneos/SpendWise.app"
+          plutil -p "$app/Info.plist" | grep -E "CFBundleIdentifier|CFBundleVersion|ShortVersion|MinimumOSVersion|Localizations" -A3
+          lipo -info "$app/SpendWise"
+          # It must talk to staging and carry no one's signature.
+          grep -aq "https://spendwise-web-staging.vercel.app/api/runtime-config" "$app/main.jsbundle"
+          test ! -e "$app/embedded.mobileprovision"
           mkdir -p "$RUNNER_TEMP/out" "$RUNNER_TEMP/pack/Payload"
-          cp -R "$RUNNER_TEMP/build/Build/Products/Release-iphoneos/SpendWise.app" "$RUNNER_TEMP/pack/Payload/"
+          cp -R "$app" "$RUNNER_TEMP/pack/Payload/"
           cd "$RUNNER_TEMP/pack" && zip -qry "$RUNNER_TEMP/out/spendwise-staging-unsigned.ipa" Payload
+          ls -l "$RUNNER_TEMP/out"
 
       - name: Keep the result
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
