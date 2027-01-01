@@ -10,6 +10,7 @@ import {
   isAddRequested,
   subscribeAddRequest,
 } from "@/features/widget/add-request";
+import { watchWidgetAdd } from "@/features/widget/widget-storage";
 import { TripsWorkspace } from "@/features/trips/TripsWorkspace";
 import { startAt, storePlace } from "@/lib/app-place";
 import { setAppMode, useAppMode } from "./app-mode";
@@ -34,6 +35,7 @@ export function AppModes({
   );
   useBankUpdates(accessToken);
   useEffect(() => startBankNotices(), []);
+  useEffect(() => watchWidgetAdd(), []);
   const bankRequested = useSyncExternalStore(
     subscribeBankPlace,
     requestedBankPlace,

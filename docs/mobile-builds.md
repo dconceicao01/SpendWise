@@ -39,7 +39,16 @@ O widget está em `frontend/modules/spendwise-widget`, um módulo Expo local em 
 - **Conteúdo:** a app escreve os textos já prontos (`frontend/src/features/widget/widget-content.ts`) quando mostra o período atual; o código nativo só escolhe o que mostrar. O widget não contacta a API, por isso uma despesa registada por outra pessoa só aparece depois de abrir a app.
 - **Mudança de dia:** a app escreve uma linha para cada dia até ao fim do período. Um alarme que não acorda o telemóvel muda a linha à meia-noite, e quando o período acaba o widget pede para abrir a app.
 - **Botão +:** abre `spendwise://widget/add`, que `frontend/src/app/+native-intent.ts` transforma num pedido para abrir "Adicionar", sem perder o ecrã onde a app estava.
-- **iOS:** não há widget; o módulo nativo não existe lá e a app ignora-o.
+
+## Widget iPhone
+
+Mostra o mesmo que o widget Android, com os mesmos textos e cores, nos tamanhos pequeno e médio. Precisa de iOS 17; em versões anteriores a app funciona, sem widget.
+
+- **Onde está:** o widget é uma extensão em SwiftUI, em `frontend/targets/widget`. O plugin `@bacons/apple-targets` junta-a ao projeto Xcode no `expo prebuild`. A parte da app que lhe entrega o conteúdo está em `frontend/modules/spendwise-widget/ios`.
+- **Identificadores:** a extensão é `com.dconceicao01.spendwise.widget`, e a app e a extensão partilham o grupo `group.com.dconceicao01.spendwise`. A assinatura tem de incluir os dois identificadores e o grupo; sem o grupo, a app funciona na mesma e o widget pede sempre para abrir a app. Ao instalar com um Apple ID gratuito o grupo pode mudar de nome: `AppGroup.swift`, que existe igual na app e na extensão, lê o nome em uso no perfil de assinatura e, se não houver perfil, usa `group.` seguido do identificador da app.
+- **Mudança de dia:** o widget entrega ao iOS uma versão para cada dia, e o iOS troca-a à meia-noite.
+- **Botão +:** no tamanho pequeno o iOS não deixa um botão abrir um endereço. O botão corre `AddExpenseIntent` dentro da app, que avisa o JavaScript (`watchWidgetAdd`), e daí segue o mesmo caminho do Android.
+- **Sem fundo:** nos ecrãs iniciais com cor ou transparentes e no modo StandBy, o iOS retira o fundo e o widget passa a texto claro.
 
 ## Links de convite
 
