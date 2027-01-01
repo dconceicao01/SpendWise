@@ -12,6 +12,14 @@
         "gradleCommand": ":app:assembleRelease -PreactNativeArchitectures=arm64-v8a"
       }
     },
+    "testflight": {
+      "distribution": "store",
+      "environment": "preview",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_RUNTIME_CONFIG_URL": "https://spendwise-web-staging.vercel.app/api/runtime-config"
+      }
+    },
     "preview-arm64": {
       "extends": "preview"
     },

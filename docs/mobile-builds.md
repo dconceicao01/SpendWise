@@ -66,7 +66,18 @@ No iOS os convites abrem o site. Para abrirem a aplicação falta uma conta Appl
 
 ## iOS
 
-A configuração Android não altera os builds iOS. O EAS continua a produzir os artefactos iOS a partir do mesmo código Expo, usando as arquiteturas iOS suportadas pelo respetivo destino.
+O identificador é `com.dconceicao01.spendwise` e a versão mínima é a predefinida do Expo (iOS 16.4).
+
+O workflow `.github/workflows/ios-build.yml` compila a app num Mac do GitHub, sem assinatura e sem segredos, quando um pull request muda a configuração nativa. Abre-a num iPhone simulado, guarda uma imagem do ecrã e guarda também um `.ipa` por assinar, ligado a staging. Esse `.ipa` prova que a app compila para iPhone, mas não se instala sem ser assinado.
+
+Para outra pessoa instalar a app é preciso uma conta paga do Apple Developer Program. O caminho recomendado é o TestFlight, com o perfil `testflight`, que usa staging:
+
+```sh
+cd frontend
+eas build --platform ios --profile testflight --auto-submit
+```
+
+O perfil `preview` também serve iPhones, mas só os que forem registados antes do build (`eas device:create`).
 
 ## Staging web e CORS
 
