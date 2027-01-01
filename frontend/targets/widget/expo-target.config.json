@@ -1,0 +1,9 @@
+{
+  "type": "widget",
+  "name": "HomeWidget",
+  "displayName": "SpendWise",
+  "bundleIdentifier": ".widget",
+  "deploymentTarget": "17.0",
+  "frameworks": ["AppIntents"],
+  "entitlements": {}
+}

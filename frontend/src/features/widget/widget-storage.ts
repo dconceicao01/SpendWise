@@ -1,12 +1,17 @@
 import { requireOptionalNativeModule } from "expo";
+import { requestAdd } from "./add-request";
 import type { WidgetContent } from "./widget-content";
 
 type WidgetModule = {
   save(content: string): void;
   read(): string | null;
+  /** Only on iPhones, where the "+" opens the app without an address. */
+  takeAddRequest?(): boolean;
+  addListener?(event: "onAddRequest", listener: () => void): Subscription;
 };
+type Subscription = { remove(): void };
 
-/** Only in the Android app; the website and iPhones have no widget. */
+/** Only in the apps for phones; the website has no widget. */
 const widget = requireOptionalNativeModule<WidgetModule>("SpendwiseWidget");
 
 export function saveWidget(content: WidgetContent) {
@@ -26,4 +31,17 @@ export function widgetBudgetId(): string | null {
   } catch {
     return null;
   }
+}
+
+/** Hears the "+" of the iPhone widget. Android's arrives as an address. */
+export function watchWidgetAdd() {
+  const takeRequest = () => {
+    if (widget?.takeAddRequest?.()) requestAdd();
+  };
+  // Listens first, so that a touch while this runs is not missed.
+  const subscription = widget?.takeAddRequest
+    ? widget.addListener?.("onAddRequest", takeRequest)
+    : undefined;
+  takeRequest();
+  return () => subscription?.remove();
 }

@@ -10,10 +10,14 @@ function update(next: boolean) {
   listeners.forEach((listener) => listener());
 }
 
+export function requestAdd() {
+  update(true);
+}
+
 /** Returns true when the address is the widget's, and remembers the request. */
 export function requestAddFrom(address: string) {
   if (!addAddress.test(address)) return false;
-  update(true);
+  requestAdd();
   return true;
 }
 

@@ -125,6 +125,17 @@ jobs:
           test ! -e "$app/embedded.mobileprovision"
           mkdir -p "$RUNNER_TEMP/out" "$RUNNER_TEMP/pack/Payload"
           cp -R "$app" "$RUNNER_TEMP/pack/Payload/"
+          # Carries no one's identity: it only tells the tool that will sign the
+          # app that the app and its widget share this group.
+          group="$RUNNER_TEMP/group.plist"
+          plutil -create xml1 "$group"
+          plutil -insert 'com\.apple\.security\.application-groups' -json '["group.com.dconceicao01.spendwise"]' "$group"
+          packed="$RUNNER_TEMP/pack/Payload/SpendWise.app"
+          # What is inside is signed before what holds it.
+          find "$packed/Frameworks" -maxdepth 1 \( -name "*.framework" -o -name "*.dylib" \) -exec codesign --force --sign - {} \;
+          codesign --force --sign - --entitlements "$group" "$packed/PlugIns/HomeWidget.appex"
+          codesign --force --sign - --entitlements "$group" "$packed"
+          codesign --display --entitlements - "$packed/PlugIns/HomeWidget.appex" "$packed"
           cd "$RUNNER_TEMP/pack" && zip -qry "$RUNNER_TEMP/out/spendwise-staging-unsigned.ipa" Payload
           ls -l "$RUNNER_TEMP/out"
 

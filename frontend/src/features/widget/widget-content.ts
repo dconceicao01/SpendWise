@@ -11,7 +11,7 @@ import {
 type WidgetMessage = { title: string; text: string; button: string };
 
 /**
- * What the Android widget shows, already written in the app's language. The
+ * What the phone's widget shows, already written in the app's language. The
  * widget has no access to the account: it only chooses what to show from this.
  */
 export type WidgetContent = {

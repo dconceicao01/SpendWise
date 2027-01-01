@@ -8,6 +8,11 @@
     "scheme": "spendwise",
     "ios": {
       "bundleIdentifier": "com.dconceicao01.spendwise",
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.dconceicao01.spendwise"
+        ]
+      },
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -84,6 +89,7 @@
       "expo-background-task",
       ["expo-notifications", { "color": "#285c3c" }],
       "@react-native-community/datetimepicker",
+      "@bacons/apple-targets",
       [
         "expo-camera",
         {
