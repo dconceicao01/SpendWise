@@ -12,6 +12,7 @@ on:
       - frontend/package.json
       - frontend/pnpm-lock.yaml
       - frontend/modules/**
+      - frontend/targets/**
   workflow_dispatch:
 
 permissions:
