@@ -67,7 +67,7 @@ O widget Android mostra valores no ecrã inicial, onde qualquer pessoa que veja 
 - A app usa PKCE. iOS/Android guardam a sessão em blocos no Expo SecureStore para respeitar o limite de tamanho por valor, acessível com o dispositivo desbloqueado; a web usa `sessionStorage` para terminar a persistência quando o separador fecha. A sessão web continua acessível a JavaScript e não resiste a XSS; proteger a aplicação e os seus fornecedores de scripts é obrigatório. Nunca guardar palavras-passe.
 - O callback recebe apenas o código PKCE de utilização única, troca-o imediatamente por uma sessão e limpa-o da rota através de navegação substitutiva. Access/refresh tokens não são colocados em URLs, telemetria, crash reports ou logs. Restringir URLs de redirect a cada ambiente.
 - Publicar CSP como cabeçalho HTTP na hospedagem web, com `default-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'` e listas explícitas de `connect-src` para a API e o projeto Supabase do ambiente. Restringir também scripts, estilos, imagens e fontes ao que o build Expo realmente exige; validar o build final e remover exceções de desenvolvimento antes de produção. Não usar um domínio Supabase/API wildcard nem considerar CSP meta tag um substituto para cabeçalhos de resposta.
-- A CSP concreta ainda depende do fornecedor de hosting escolhido; rever cabeçalhos e redirects de produção antes do lançamento.
+- A CSP de staging e os restantes cabeçalhos estão em `frontend/vercel.json`. O hash em `script-src` é do script de uma linha que o Expo põe em cada página: recalcular se uma atualização do Expo o mudar. `connect-src` lista a API e o Supabase de staging; acrescentar os endereços de produção antes do lançamento.
 
 ## Dados, auditoria e resposta
 
